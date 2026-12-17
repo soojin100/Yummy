@@ -1,0 +1,6 @@
+{
+  "Rows": [
+    {"EnemyID":1,"Name":"Cube","Stats":{"MaxHP":40,"MaxSP":0,"ATK":15,"DEF":3}},
+    {"EnemyID":2,"Name":"Heavy","Stats":{"MaxHP":65,"MaxSP":0,"ATK":20,"DEF":5}}
+  ]
+}

@@ -1,0 +1,16 @@
+using System;
+
+public sealed class EmployeeTable : TableBase<EmployeeTable.Row>
+{
+    [Serializable]
+    public sealed class Row
+    {
+        public int CharacterID;
+        public EmployeeType Type;
+        public string Name;
+        public EmployeeStat Stats;
+    }
+
+    protected override string RelativePath => "EmployeeTable";
+    protected override int GetID(Row row) => row.CharacterID;
+}

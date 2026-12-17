@@ -1,0 +1,7 @@
+{
+  "Rows": [
+    {"CharacterID":1,"Type":1,"Name":"Hamster","Stats":{"MaxHP":85,"MaxSP":20,"ATK":24,"DEF":5}},
+    {"CharacterID":2,"Type":2,"Name":"Cat","Stats":{"MaxHP":75,"MaxSP":25,"ATK":28,"DEF":4}},
+    {"CharacterID":3,"Type":3,"Name":"Dog","Stats":{"MaxHP":100,"MaxSP":15,"ATK":21,"DEF":7}}
+  ]
+}
