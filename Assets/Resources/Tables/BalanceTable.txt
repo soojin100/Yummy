@@ -1,0 +1,16 @@
+key|value
+restaurant.minCustomersPerWave|2
+restaurant.maxCustomersPerWave|3
+restaurant.maxWaves|3
+restaurant.initialSatisfaction|100
+restaurant.reputationMin|0
+restaurant.reputationMax|100
+restaurant.goodSatisfaction|80
+restaurant.badSatisfaction|50
+employee.restStressReduction|20
+employee.workStressReduction|5
+battle.maxAllies|3
+battle.minEnemies|4
+battle.maxEnemies|5
+merge.normalMaterialDropCount|1
+merge.normalIngredientDropCount|1
