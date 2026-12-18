@@ -1,0 +1,12 @@
+{
+    "Rows": [
+        {
+            "id": 1,
+            "minScore": 0.0,
+            "maxScore": 100.0,
+            "transitionSeconds": 0.800000011920929,
+            "starterRecipeId": "pancake",
+            "resultHoldSeconds": 1.0
+        }
+    ]
+}

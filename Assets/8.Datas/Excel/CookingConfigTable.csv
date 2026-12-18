@@ -1,0 +1,2 @@
+﻿id,minScore,maxScore,transitionSeconds,starterRecipeId,resultHoldSeconds
+1,0,100,0.8,pancake,1

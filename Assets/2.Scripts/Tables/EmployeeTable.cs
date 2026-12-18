@@ -7,6 +7,8 @@ public sealed class EmployeeTable : TableBase<EmployeeTable.Row>
     public sealed class Row
     {
         public int CharacterID;
+        public string SpeciesId;
+        public Species Species;
         public EmployeeType Type;
         public string Name;
         public EmployeeStat Stats;

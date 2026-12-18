@@ -121,6 +121,7 @@ public sealed class BattleUIManager : MonoBehaviour
         if (!_skillFont)
             _skillFont = Font.CreateDynamicFontFromOSFont(
                 new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 24);
+        if (_skillFont) _portraitLabel.font = _skillFont;
         _feedback = Instantiate(Label(_top,"BattleStatusPanel/PhaseText"), _safe);
         _feedback.name = "BattleFeedback";
         _feedback.raycastTarget = false;
