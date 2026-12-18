@@ -1,6 +1,5 @@
 using System;
 
-// MVP에서 양 진영이 공유하는 기본 수치 형식
 [Serializable]
 public sealed class EmployeeStat
 {

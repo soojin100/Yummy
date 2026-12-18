@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 
+namespace RainbowBridge
+{
 public static class JsonTableLoader
 {
     [Serializable]
@@ -12,7 +14,7 @@ public static class JsonTableLoader
     public static bool TryLoad<T>(string relativePath, out T[] rows)
     {
         rows = null;
-        string path = ConstDefine.TableRoot + relativePath;
+        string path = DefineHelper.ResourceTablePath + relativePath;
         TextAsset asset = Resources.Load<TextAsset>(path);
         if (asset == null)
         {
@@ -38,4 +40,5 @@ public static class JsonTableLoader
 
         return true;
     }
+}
 }

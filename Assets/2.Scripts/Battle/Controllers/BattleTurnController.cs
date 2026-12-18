@@ -11,7 +11,6 @@ public sealed class BattleTurnController
         Phase = BattlePhase.Allies;
     }
 
-    // MVP 임시 규칙: 생존 직원당 한 번
     public bool CanAct(GuardEmployee guard)
     {
         return Phase == BattlePhase.Allies && guard != null &&

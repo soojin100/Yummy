@@ -75,7 +75,8 @@ public sealed class BattleManager : MonoBehaviour
         Enemies = GetComponent<EnemyManager>();
 
         var tables = TableManager.Instance;
-        if (!tables.Initialize(new EmployeeTable(), new EnemyTable(), new BattleConfigTable()))
+        if (!tables.EnsureTable<EmployeeTable>() || !tables.EnsureTable<EnemyTable>() ||
+            !tables.EnsureTable<BattleConfigTable>())
             return false;
 
         _config = tables.GetTable<BattleConfigTable>().GetData(1);

@@ -68,7 +68,6 @@ public sealed class ExplorationManager : MonoBehaviour
             _defeated.Add((_pending.MapID, _pending.EncounterID));
             ReturnToMap(true);
         }
-        // 패배 후 이동은 결정된 정책이 있을 때 처리한다.
         BattleEnded?.Invoke(result);
     }
 

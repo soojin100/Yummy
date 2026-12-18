@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using RainbowBridge;
 using UnityEngine;
 using UnityEngine.Scripting;
 
-public sealed class TableManager : TSingleton<TableManager>
+public sealed class TableManager : Singleton<TableManager>
 {
     private Dictionary<Type, TableBase> _tables = new Dictionary<Type, TableBase>();
 
@@ -32,6 +33,11 @@ public sealed class TableManager : TSingleton<TableManager>
     public bool RegisterTable(TableBase table)
     {
         return Register(_tables, table);
+    }
+
+    public bool EnsureTable<T>() where T : TableBase, new()
+    {
+        return _tables.ContainsKey(typeof(T)) || Register(_tables, new T());
     }
 
     private static bool Register(Dictionary<Type, TableBase> tables, TableBase table)

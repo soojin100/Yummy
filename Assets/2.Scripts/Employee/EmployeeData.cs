@@ -1,4 +1,5 @@
 using System;
+using RainbowBridge;
 
 public sealed class EmployeeData
 {
@@ -14,7 +15,6 @@ public sealed class EmployeeData
         Job = job;
     }
 
-    // 임시 탐사 및 에디터 직접 실행용
     public static EmployeeData[] CreateSampleGuards(int[] ids)
     {
         return Array.ConvertAll(ids, id =>

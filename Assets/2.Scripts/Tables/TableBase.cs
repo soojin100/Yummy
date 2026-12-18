@@ -1,53 +1,40 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class TableBase
+namespace RainbowBridge
 {
-    internal abstract bool Load();
-}
-
-public abstract class TableBase<TRow> : TableBase where TRow : class
-{
-    private Dictionary<int, TRow> _rows = new Dictionary<int, TRow>();
-
-    // Resources/Tables 기준 경로이며 확장자는 제외한다.
-    protected abstract string RelativePath { get; }
-    protected abstract int GetID(TRow row);
-
-    public TRow GetData(int id)
+    public abstract class TableBase
     {
-        if (_rows.TryGetValue(id, out TRow row))
-            return row;
-
-        Debug.LogError($"[{RelativePath}] ID {id} 데이터를 찾을 수 없습니다.");
-        return null;
+        internal abstract bool Load();
     }
 
-    internal sealed override bool Load()
+    public abstract class TableBase<TRow> : TableBase where TRow : class
     {
-        if (!JsonTableLoader.TryLoad(RelativePath, out TRow[] rows))
-            return false;
+        Dictionary<string, TRow> _rows = new();
+        protected abstract string RelativePath { get; }
+        protected virtual int GetID(TRow row) => 0;
+        protected virtual string GetKey(TRow row) => GetID(row).ToString();
 
-        var next = new Dictionary<int, TRow>(rows.Length);
-        for (int i = 0; i < rows.Length; i++)
+        public TRow GetData(int id) => GetData(id.ToString());
+
+        public TRow GetData(string id) =>
+            id != null && _rows.TryGetValue(id, out var row) ? row : null;
+
+        internal sealed override bool Load()
         {
-            TRow row = rows[i];
-            if (row == null)
+            if (!JsonTableLoader.TryLoad(RelativePath, out TRow[] rows)) return false;
+            var next = new Dictionary<string, TRow>(rows.Length);
+            foreach (var row in rows)
             {
-                Debug.LogError($"[{RelativePath}] Rows[{i}] 데이터가 없습니다.");
-                return false;
+                var key = row == null ? null : GetKey(row);
+                if (string.IsNullOrWhiteSpace(key) || !next.TryAdd(key, row))
+                {
+                    Debug.LogError($"[{RelativePath}] 잘못되거나 중복된 ID {key}");
+                    return false;
+                }
             }
-
-            int id = GetID(row);
-            if (!next.TryAdd(id, row))
-            {
-                Debug.LogError($"[{RelativePath}] Rows[{i}] 중복 ID {id}");
-                return false;
-            }
+            _rows = next;
+            return true;
         }
-
-        // 전체 로딩에 성공한 경우에만 기존 데이터를 교체한다.
-        _rows = next;
-        return true;
     }
 }
