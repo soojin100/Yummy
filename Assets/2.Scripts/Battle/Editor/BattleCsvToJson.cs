@@ -9,8 +9,8 @@ using UnityEngine;
 
 public static class BattleCsvToJson
 {
-    private const string Source = "Assets/8.Data/CSV/";
-    private const string Output = "Assets/8.Data/Resources/Tables/";
+    private const string Source = "Assets/8.Datas/CSV/";
+    private const string Output = "Assets/8.Datas/Resources/Tables/";
 
     [Serializable]
     private sealed class TableFile<T> { public T[] Rows; }

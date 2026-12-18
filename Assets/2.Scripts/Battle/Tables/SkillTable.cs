@@ -1,4 +1,5 @@
 using System;
+using RainbowBridge;
 
 public enum SkillTarget { SingleEnemy, AllEnemies, Self }
 public enum SkillEffect { Damage, Buff }

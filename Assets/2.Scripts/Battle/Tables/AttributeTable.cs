@@ -1,4 +1,8 @@
 using System;
+using RainbowBridge;
+
+// Numeric values are persisted in the battle JSON tables.
+public enum AttributeType { None = 0, Sharp = 1, Squishy = 2, Damp = 3, Fluffy = 4, Hard = 5 }
 
 public enum Affinity { Neutral, Weak, Resist }
 

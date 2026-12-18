@@ -1,4 +1,5 @@
 using System;
+using RainbowBridge;
 using System.Linq;
 
 public sealed class EmployeeSkillTable : TableBase<EmployeeSkillTable.Row>
