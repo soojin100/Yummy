@@ -40,6 +40,9 @@ namespace RainbowBridge.CookingExam
     {
         protected override string RelativePath => nameof(CookingStepTable);
         protected override int GetID(StepRow row) => row.id;
+        public System.Collections.Generic.IEnumerable<string> RecipeIds =>
+            Rows.Where(row => row.targetStar == 1).Select(row => row.recipeId).Distinct();
+
         public StepRow[] SelectSteps(string recipe, int star) => Rows
             .Where(r => r.recipeId == recipe && r.targetStar == star).OrderBy(r => r.stepOrder).ToArray();
     }

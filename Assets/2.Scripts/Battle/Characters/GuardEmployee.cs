@@ -12,6 +12,7 @@ public sealed class GuardEmployee : EmployeeBase, IBattleUnit
         var tables = TableManager.Instance;
         Skills = tables.GetTable<EmployeeSkillTable>().Resolve(row.Type, tables.GetTable<SkillTable>());
         Stats = new BattleStat(row.Stats);
-        Label = string.IsNullOrEmpty(data.Name) ? row.Name : data.Name;
+        string displayName = string.IsNullOrEmpty(row.DisplayName) ? row.Name : row.DisplayName;
+        Label = string.IsNullOrEmpty(data.Name) ? displayName : data.Name;
     }
 }

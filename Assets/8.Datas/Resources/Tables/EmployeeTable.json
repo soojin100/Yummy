@@ -1,8 +1,8 @@
 {
   "Rows": [
-    {"CharacterID":1,"SpeciesId":"hamster","Species":0,"Type":1,"Name":"햄스터","Stats":{"MaxHP":85,"MaxSP":20,"ATK":24,"DEF":5},"Attribute":4},
-    {"CharacterID":2,"SpeciesId":"cat","Species":1,"Type":2,"Name":"고양이","Stats":{"MaxHP":75,"MaxSP":25,"ATK":28,"DEF":4},"Attribute":1},
-    {"CharacterID":3,"SpeciesId":"dog","Species":2,"Type":3,"Name":"강아지","Stats":{"MaxHP":100,"MaxSP":15,"ATK":21,"DEF":7},"Attribute":5},
+    {"CharacterID":1,"Type":1,"Name":"Hamster","Stats":{"MaxHP":85,"MaxSP":20,"ATK":24,"DEF":5},"SpeciesId":"hamster","Species":0,"Attribute":4,"DisplayName":"햄스터"},
+    {"CharacterID":2,"Type":2,"Name":"Cat","Stats":{"MaxHP":75,"MaxSP":25,"ATK":28,"DEF":4},"SpeciesId":"cat","Species":1,"Attribute":1,"DisplayName":"고양이"},
+    {"CharacterID":3,"Type":3,"Name":"Dog","Stats":{"MaxHP":100,"MaxSP":15,"ATK":21,"DEF":7},"SpeciesId":"dog","Species":2,"Attribute":5,"DisplayName":"강아지"},
     {"CharacterID":5,"SpeciesId":"ferret","Species":3,"Type":5,"Name":"족제비","Stats":{"MaxHP":78,"MaxSP":22,"ATK":27,"DEF":4},"Attribute":1},
     {"CharacterID":6,"SpeciesId":"otter","Species":4,"Type":6,"Name":"수달","Stats":{"MaxHP":92,"MaxSP":19,"ATK":23,"DEF":6},"Attribute":3},
     {"CharacterID":7,"SpeciesId":"red_panda","Species":5,"Type":7,"Name":"랫퍼판다","Stats":{"MaxHP":96,"MaxSP":18,"ATK":22,"DEF":7},"Attribute":4},

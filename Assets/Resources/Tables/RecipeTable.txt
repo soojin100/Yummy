@@ -1,3 +1,0 @@
-id|displayName|sellPrice|testScore|maxStar|expPerSale|star1Exp|star2Exp|star3Exp|star4Exp|star5Exp
-pancake|팬케이크|100|70|5|1|5|10|20|35|0
-cookie|쿠키|80|65|5|1|5|10|20|35|0

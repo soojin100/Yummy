@@ -113,17 +113,19 @@ namespace RainbowBridge.CookingExam
         private readonly CookingUIManager _ui;
         private readonly ConfigRow _config;
         private readonly CookingStepTable _steps;
+        private readonly RecipeTable _recipes;
         private readonly GameObject _page;
         private readonly ScrollRect _list;
         private readonly Text _notice, _count;
         private bool _visible, _leaving;
 
-        public RecipeExamMenu(CookingExamManager owner, ConfigRow config, CookingStepTable steps)
+        public RecipeExamMenu(CookingExamManager owner, ConfigRow config, CookingStepTable steps, RecipeTable recipes)
         {
             _owner = owner;
             _ui = owner.UI;
             _config = config;
             _steps = steps;
+            _recipes = recipes;
             _page = UIHelper.Panel(_ui.Safe, "RecipeBook", UIColor.BG);
             UIHelper.Stretch((RectTransform)_page.transform);
             var page = _page.transform;
@@ -180,8 +182,8 @@ namespace RainbowBridge.CookingExam
             }
             // 머지 보상은 표시 이름으로도 전달된다. IsUnlocked는 샘플 두 개를 자동 생성한다.
             var acquired = RestaurantManager.Instance.GetUnlockedRecipes();
-            var recipes = RecipeTableData.Instance.Rows.Values
-                .Where(r => _steps.SelectSteps(r.id, 1).Length > 0)
+            var recipes = _steps.RecipeIds.Select(id => _recipes.Get(id))
+                .Where(r => r != null)
                 .OrderByDescending(r => r.id == _config.starterRecipeId).ThenBy(r => r.id).ToArray();
             bool Owned(RecipeTableRow r) => r.id == _config.starterRecipeId ||
                 acquired.Contains(r.id) || acquired.Contains(r.displayName);

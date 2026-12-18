@@ -11,6 +11,8 @@ public sealed class EmployeeTable : TableBase<EmployeeTable.Row>
         public Species Species;
         public EmployeeType Type;
         public string Name;
+        // 추가: 공용 Name과 전투 화면의 한글 표시 이름을 분리한다.
+        public string DisplayName;
         public EmployeeStat Stats;
         public AttributeType Attribute;
     }

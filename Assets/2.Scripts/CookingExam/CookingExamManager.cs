@@ -16,9 +16,10 @@ namespace RainbowBridge.CookingExam
     #endif
         private static CookingRequestData _pending;
         private static Action<CookingResult> _callback;
-        private static CookingStepTable _steps;
-        private static CookingMiniGameTable _games;
-        private static CookingConfigTable _configuration;
+        private CookingStepTable _steps;
+        private CookingMiniGameTable _games;
+        private CookingConfigTable _configuration;
+        private RecipeTable _recipes;
         private CookingRequestData _request;
         private Action<CookingResult> _complete;
         private RecipeTableRow _recipe;
@@ -38,9 +39,6 @@ namespace RainbowBridge.CookingExam
         {
             _pending = null;
             _callback = null;
-            _steps = null;
-            _games = null;
-            _configuration = null;
             RecipeExamMenu.ResetSession();
         }
 
@@ -74,30 +72,35 @@ namespace RainbowBridge.CookingExam
                 Debug.LogWarning("Editor Request의 레시피, 목적, 등급을 확인하세요.", this);
             }
     #endif
-            if (!Register(ref _configuration) || !Register(ref _steps) || !Register(ref _games)) return;
-            _menu = new RecipeExamMenu(this, _configuration.GetData(1), _steps);
+            if (!LoadTables()) return;
+            _menu = new RecipeExamMenu(this, _configuration.GetData(1), _steps, _recipes);
             _menu.Show();
         }
 
-        private static bool Register<T>(ref T table) where T : TableBase, new()
+        // 추가: main의 공용 레시피 테이블과 시험 전용 테이블을 함께 사용한다.
+        private bool LoadTables()
         {
-            // Keep the loaded instance across visits without replacing other managers' tables.
-            if (table != null) return true;
-            var next = new T();
-            if (!TableManager.Instance.RegisterTable(next)) return false;
-            table = next;
-            return true;
+            var tables = TableManager.Instance;
+            if (!tables.EnsureTable<RecipeTable>() || !tables.EnsureTable<CookingConfigTable>() ||
+                !tables.EnsureTable<CookingStepTable>() || !tables.EnsureTable<CookingMiniGameTable>())
+                return false;
+
+            _recipes = tables.GetTable<RecipeTable>();
+            _configuration = tables.GetTable<CookingConfigTable>();
+            _steps = tables.GetTable<CookingStepTable>();
+            _games = tables.GetTable<CookingMiniGameTable>();
+            return _configuration.GetData(1) != null;
         }
 
         public bool TryBegin(CookingRequestData request, Action<CookingResult> callback = null)
         {
             if (_running || request == null || string.IsNullOrWhiteSpace(request.RecipeID)) return false;
-            var recipe = RecipeTableData.Instance?.Get(request.RecipeID);
+            if (!LoadTables()) return false;
+            var recipe = _recipes.Get(request.RecipeID);
             if (recipe == null || request.CurrentStar < 0 || request.CurrentStar >= recipe.maxStar ||
                 request.TargetStar != request.CurrentStar + 1 ||
                 request.CookingPurpose != (request.CurrentStar == 0 ? CookingPurpose.Unlock : CookingPurpose.Upgrade))
                 return false;
-            if (!Register(ref _steps) || !Register(ref _games) || !Register(ref _configuration)) return false;
             _config = _configuration.GetData(1);
             _sequence = _steps.SelectSteps(request.RecipeID, request.TargetStar);
             if (_config == null || _sequence.Length == 0 || _config.transitionSeconds <= 0) return false;

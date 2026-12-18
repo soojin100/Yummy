@@ -76,8 +76,10 @@ public sealed class BattleManager : MonoBehaviour
         Enemies = GetComponent<EnemyManager>();
 
         var tables = TableManager.Instance;
-        if (!tables.Initialize(new EmployeeTable(), new EnemyTable(), new BattleConfigTable(),
-            new AttributeTable(), new SkillTable(), new EmployeeSkillTable()))
+        // 추가: 매장 공용 테이블을 유지하면서 전투에 필요한 테이블만 등록한다.
+        if (!tables.EnsureTable<EmployeeTable>() || !tables.EnsureTable<EnemyTable>() ||
+            !tables.EnsureTable<BattleConfigTable>() || !tables.EnsureTable<AttributeTable>() ||
+            !tables.EnsureTable<SkillTable>() || !tables.EnsureTable<EmployeeSkillTable>())
             return false;
 
         _config = tables.GetTable<BattleConfigTable>().GetData(1);

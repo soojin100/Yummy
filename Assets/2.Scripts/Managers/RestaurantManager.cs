@@ -97,8 +97,8 @@ namespace RainbowBridge
             var cashiers = empMgr.GetByRole(EmployeeRole.Cashier);
             var cleaners = empMgr.GetByRole(EmployeeRole.Cleaner);
 
-            int minCustomers = GameBalanceTable.Instance?.GetInt("restaurant.minCustomersPerWave", 2) ?? 2;
-            int maxCustomers = GameBalanceTable.Instance?.GetInt("restaurant.maxCustomersPerWave", customersPerWave) ?? customersPerWave;
+            int minCustomers = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.minCustomersPerWave", 2) ?? 2;
+            int maxCustomers = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.maxCustomersPerWave", customersPerWave) ?? customersPerWave;
             int count = Random.Range(minCustomers, maxCustomers + 1);
 
             for (int i = 0; i < count; i++)
@@ -120,7 +120,7 @@ namespace RainbowBridge
                 var customer = new Customer(template, orderId);
                 _activeCustomers.Add(customer);
                 OnCustomerArrived?.Invoke(customer);
-                float satisfaction = GameBalanceTable.Instance?.GetInt("restaurant.initialSatisfaction", 100) ?? 100;
+                float satisfaction = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.initialSatisfaction", 100) ?? 100;
                 satisfaction *= CookingManager.Instance?.GetSatisfactionMultiplier(orderId) ?? 1f;
 
                 if (cooks.Count == 0)
@@ -171,11 +171,11 @@ namespace RainbowBridge
                 TotalCustomersServed++;
                 OnIncomeEarned?.Invoke(income);
 
-                int goodSatisfaction = GameBalanceTable.Instance?.GetInt("restaurant.goodSatisfaction", 80) ?? 80;
-                int badSatisfaction = GameBalanceTable.Instance?.GetInt("restaurant.badSatisfaction", 50) ?? 50;
+                int goodSatisfaction = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.goodSatisfaction", 80) ?? 80;
+                int badSatisfaction = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.badSatisfaction", 50) ?? 50;
                 int repChange = satisfaction > goodSatisfaction ? 1 : satisfaction < badSatisfaction ? -1 : 0;
-                int reputationMin = GameBalanceTable.Instance?.GetInt("restaurant.reputationMin", 0) ?? 0;
-                int reputationMax = GameBalanceTable.Instance?.GetInt("restaurant.reputationMax", 100) ?? 100;
+                int reputationMin = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.reputationMin", 0) ?? 0;
+                int reputationMax = TableManager.Instance.GetTable<GameBalanceTable>()?.GetInt("restaurant.reputationMax", 100) ?? 100;
                 Reputation = Mathf.Clamp(Reputation + repChange, reputationMin, reputationMax);
                 if (repChange != 0) OnReputationChanged?.Invoke(Reputation);
 

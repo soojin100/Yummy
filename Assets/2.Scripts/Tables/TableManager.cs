@@ -35,6 +35,11 @@ public sealed class TableManager : Singleton<TableManager>
         return Register(_tables, table);
     }
 
+    public bool EnsureTable<T>() where T : TableBase, new()
+    {
+        return _tables.ContainsKey(typeof(T)) || Register(_tables, new T());
+    }
+
     private static bool Register(Dictionary<Type, TableBase> tables, TableBase table)
     {
         if (table == null)
