@@ -1,77 +1,69 @@
-using System.Collections;
+
 using UnityEngine;
-using UnityEngine.AI;
-using Unity.AI.Navigation;
+using System.Collections;
 
-namespace RainbowBridge
+public class CustomerSpawner : MonoBehaviour
 {
-    public sealed class CustomerSpawner : MonoBehaviour
+    [Header("Customer")]
+    [SerializeField] private GameObject customerPrefab;
+    [SerializeField] private Transform spawnPoint;
+
+    [Header("Manager")]
+    [SerializeField] private SeatManager seatManager;
+    [SerializeField] private OrderManager orderManager;
+
+    [Header("Spawn Settings")]
+    [SerializeField] private float spawnInterval = 5f;
+    [SerializeField] private int maxCustomerCount = 4;
+
+    private int currentCustomerCount;
+
+    private void Start()
     {
-        [SerializeField] GameObject _customerPrefab;
-        [SerializeField] Transform _spawnPoint;
-        [SerializeField] Transform _counter;
-        [SerializeField] SeatManager _seatManager;
-        [SerializeField] OrderManager _orderManager;
-        [SerializeField] float _spawnInterval = 5f;
-        [SerializeField] int _maxCustomerCount = 4;
-        int _currentCustomerCount;
-        CustomerController _customerAtCounter;
+        StartCoroutine(SpawnCustomer());
+    }
 
-        void Start()
+    private IEnumerator SpawnCustomer()
+    {
+        while (true)
         {
-            if (_counter == null)
+            yield return new WaitForSeconds(spawnInterval);
+
+            if (currentCustomerCount >= maxCustomerCount)
+                continue;
+
+            GameObject customer = Instantiate(
+                customerPrefab,
+                spawnPoint.position,
+                spawnPoint.rotation
+            );
+
+            CustomerController controller =
+                customer.GetComponent<CustomerController>();
+
+            if (controller == null)
             {
-                var counter = GameObject.Find("CheckoutCounter");
-                if (counter != null) _counter = counter.transform;
+                Debug.LogError("CustomerController가 없습니다.");
+                Destroy(customer);
+                continue;
             }
-            if (!NavMesh.SamplePosition(_spawnPoint != null ? _spawnPoint.position : transform.position, out _, 1f, NavMesh.AllAreas))
-            {
-                var surface = gameObject.AddComponent<NavMeshSurface>();
-                surface.collectObjects = CollectObjects.All;
-                surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-                surface.BuildNavMesh();
-            }
-            StartCoroutine(SpawnLoop());
-        }
 
-        IEnumerator SpawnLoop()
-        {
-            while (true)
-            {
-                yield return new WaitForSeconds(_spawnInterval);
-                if (_customerAtCounter != null && !_customerAtCounter.HasPaid) continue;
-                if (_currentCustomerCount >= _maxCustomerCount || _spawnPoint == null) continue;
-                if (!NavMesh.SamplePosition(_spawnPoint.position, out var hit, 2f, NavMesh.AllAreas)) continue;
-                var customer = _customerPrefab != null
-                    ? Instantiate(_customerPrefab, hit.position, _spawnPoint.rotation)
-                    : CreatePrototypeCustomer(hit.position);
-                var controller = customer.GetComponent<CustomerController>();
-                if (controller == null)
-                {
-                    Destroy(customer);
-                    continue;
-                }
-                _currentCustomerCount++;
-                _customerAtCounter = controller;
-                controller.Initialize(_seatManager, _orderManager, _counter, _spawnPoint);
-                StartCoroutine(TrackCustomer(customer));
-            }
-        }
+            currentCustomerCount++;
 
-        GameObject CreatePrototypeCustomer(Vector3 position)
-        {
-            var customer = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            customer.name = "CustomerRuntime";
-            customer.transform.SetPositionAndRotation(position, _spawnPoint.rotation);
-            customer.AddComponent<NavMeshAgent>();
-            customer.AddComponent<CustomerController>();
-            return customer;
-        }
+            controller.Initialize(
+                seatManager,
+                orderManager
+            );
 
-        IEnumerator TrackCustomer(GameObject customer)
-        {
-            while (customer != null) yield return null;
-            _currentCustomerCount--;
+            StartCoroutine(WaitForCustomerExit(customer));
         }
+    }
+
+    private IEnumerator WaitForCustomerExit(GameObject customer)
+    {
+        while (customer != null)
+            yield return null;
+
+        currentCustomerCount--;
     }
 }

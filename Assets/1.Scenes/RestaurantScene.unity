@@ -128,6 +128,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 37771251}
+  - component: {fileID: 37771252}
   m_Layer: 0
   m_Name: SeatPoint
   m_TagString: Untagged
@@ -150,6 +151,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 944299052}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &37771252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37771249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2c9fb65d364e32a1b2efc3a7f80d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatPoint
 --- !u!1 &83814877
 GameObject:
   m_ObjectHideFlags: 0
@@ -418,6 +431,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 251839261}
+  - component: {fileID: 251839262}
   m_Layer: 0
   m_Name: SeatPoint
   m_TagString: Untagged
@@ -440,6 +454,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 512680907}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &251839262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 251839259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2c9fb65d364e32a1b2efc3a7f80d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatPoint
 --- !u!1 &512680906
 GameObject:
   m_ObjectHideFlags: 0
@@ -678,6 +704,7 @@ GameObject:
   - component: {fileID: 680383697}
   - component: {fileID: 680383696}
   - component: {fileID: 680383695}
+  - component: {fileID: 680383699}
   m_Layer: 0
   m_Name: Plane
   m_TagString: Untagged
@@ -779,6 +806,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &680383699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680383694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 0
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_UseGeometry: 0
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.16666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 60039ed9888ce484cbc6d09bd49b1bea, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1 &944299048
 GameObject:
   m_ObjectHideFlags: 0
@@ -1127,6 +1186,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1120378417}
+  - component: {fileID: 1120378418}
   m_Layer: 0
   m_Name: SeatPoint
   m_TagString: Untagged
@@ -1149,6 +1209,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1048304296}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1120378418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1120378415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2c9fb65d364e32a1b2efc3a7f80d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatPoint
 --- !u!1 &1125763776
 GameObject:
   m_ObjectHideFlags: 0
@@ -1158,6 +1230,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1125763778}
+  - component: {fileID: 1125763779}
   m_Layer: 0
   m_Name: SeatPoint
   m_TagString: Untagged
@@ -1180,6 +1253,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 663218362}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1125763779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1125763776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2c9fb65d364e32a1b2efc3a7f80d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatPoint
 --- !u!1 &1216182669
 GameObject:
   m_ObjectHideFlags: 0
@@ -1415,7 +1500,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1287193187}
-  - component: {fileID: 2100000001}
+  - component: {fileID: 1287193188}
   m_Layer: 0
   m_Name: Ordermanager
   m_TagString: Untagged
@@ -1438,6 +1523,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1287193188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287193185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713475d438c66bd42b5231c655231b35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OrderManager
+  menuList:
+  - {fileID: 11400000, guid: dfa6c0f79f02d6a438a857c520cec874, type: 2}
+  - {fileID: 11400000, guid: e3e2edb6f6b2b8048ba5400fa3f06bf6, type: 2}
+  - {fileID: 11400000, guid: d3a6ef3b0b932d24aa586df57f88bf13, type: 2}
 --- !u!1 &1309431355
 GameObject:
   m_ObjectHideFlags: 0
@@ -1737,7 +1838,8 @@ Transform:
   m_LocalPosition: {x: -6.47, y: 0.37678, z: -6.75}
   m_LocalScale: {x: 1, y: 1, z: 2}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2119213531}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1531867139
@@ -1782,7 +1884,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1671808419}
-  - component: {fileID: 2100000005}
+  - component: {fileID: 1671808420}
   m_Layer: 0
   m_Name: SeatManager
   m_TagString: Untagged
@@ -1805,6 +1907,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1671808420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1671808417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a75d765a4b3166c4a82701823ad3c059, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SeatManager
+  seats:
+  - {fileID: 37771252}
+  - {fileID: 251839262}
+  - {fileID: 1120378418}
+  - {fileID: 1859559491}
+  - {fileID: 1125763779}
 --- !u!1 &1859559488
 GameObject:
   m_ObjectHideFlags: 0
@@ -1814,6 +1934,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1859559490}
+  - component: {fileID: 1859559491}
   m_Layer: 0
   m_Name: SeatPoint
   m_TagString: Untagged
@@ -1836,6 +1957,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1040514378}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1859559491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1859559488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2c9fb65d364e32a1b2efc3a7f80d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatPoint
 --- !u!1 &2009251116
 GameObject:
   m_ObjectHideFlags: 0
@@ -1929,18 +2062,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 62.373, y: -30.191, z: 0}
---- !u!114 &2100000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1287193185}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b4f1d2e3c5a6b7c9d0e1f2a3b4c5d6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.OrderManager
 --- !u!114 &2100000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1953,13 +2074,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1b2c3d4e5f60718293a4b5c6d7e8f90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.CustomerSpawner
-  _customerPrefab: {fileID: 0}
-  _spawnPoint: {fileID: 1309431356}
-  _counter: {fileID: 0}
-  _seatManager: {fileID: 2100000005}
-  _orderManager: {fileID: 2100000001}
-  _spawnInterval: 5
-  _maxCustomerCount: 4
+  customerPrefab: {fileID: 7480897138408435545, guid: d2c1c3bffd96e0e4491b218ec924643a, type: 3}
+  spawnPoint: {fileID: 1309431356}
+  seatManager: {fileID: 1671808420}
+  orderManager: {fileID: 1287193188}
+  spawnInterval: 5
+  maxCustomerCount: 4
 --- !u!114 &2100000003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1988,24 +2108,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.RestaurantWorldView
   _customerRoot: {fileID: 1531867140}
   _staffRoot: {fileID: 1531867140}
---- !u!114 &2100000005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1671808417}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5a7e0f3d1c4b4e6a8d9f1029384756ab, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RainbowBridge.SeatManager
-  _seats:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
 --- !u!114 &2100000006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2024,6 +2126,37 @@ MonoBehaviour:
   _maxZoom: 15
   _minPosition: {x: -15, y: -15}
   _maxPosition: {x: 15, y: 15}
+--- !u!1 &2119213530
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2119213531}
+  m_Layer: 0
+  m_Name: Counter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2119213531
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2119213530}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1505456947}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

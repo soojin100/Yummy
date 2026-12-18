@@ -1,24 +1,28 @@
+
 using UnityEngine;
 
-namespace RainbowBridge
+public class SeatPoint : MonoBehaviour
 {
-    public sealed class SeatPoint : MonoBehaviour
+    public bool IsOccupied { get; private set; }
+
+    private CustomerController currentCustomer;
+
+    // ÁÂ¼® »ç¿ë
+    public bool Reserve(CustomerController customer)
     {
-        public bool IsOccupied { get; private set; }
-        public CustomerController CurrentCustomer { get; private set; }
+        if (IsOccupied)
+            return false;
 
-        public bool Reserve(CustomerController customer)
-        {
-            if (IsOccupied) return false;
-            IsOccupied = true;
-            CurrentCustomer = customer;
-            return true;
-        }
+        IsOccupied = true;
+        currentCustomer = customer;
 
-        public void Release()
-        {
-            IsOccupied = false;
-            CurrentCustomer = null;
-        }
+        return true;
+    }
+
+    // ÁÂ¼® ¹ÝÈ¯
+    public void Release()
+    {
+        IsOccupied = false;
+        currentCustomer = null;
     }
 }

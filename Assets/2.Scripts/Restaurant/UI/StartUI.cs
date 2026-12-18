@@ -6,7 +6,7 @@ public class StartUI : MonoBehaviour
 
     public void PressToStart()
     {
-        GameSceneManager.Instance.LoadScene("MainScene");
+        GameSceneManager.Instance.LoadScene("RestaurantScene");
     }
 
     public void OpenLogin()
