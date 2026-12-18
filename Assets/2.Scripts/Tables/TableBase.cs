@@ -10,43 +10,29 @@ namespace RainbowBridge
 
     public abstract class TableBase<TRow> : TableBase where TRow : class
     {
-        private Dictionary<int, TRow> _rows = new Dictionary<int, TRow>();
-
+        Dictionary<string, TRow> _rows = new();
         protected abstract string RelativePath { get; }
-        protected abstract int GetID(TRow row);
+        protected virtual int GetID(TRow row) => 0;
+        protected virtual string GetKey(TRow row) => GetID(row).ToString();
 
-        public TRow GetData(int id)
-        {
-            if (_rows.TryGetValue(id, out TRow row))
-                return row;
+        public TRow GetData(int id) => GetData(id.ToString());
 
-            Debug.LogError($"[{RelativePath}] ID {id} 데이터를 찾을 수 없습니다.");
-            return null;
-        }
+        public TRow GetData(string id) =>
+            id != null && _rows.TryGetValue(id, out var row) ? row : null;
 
         internal sealed override bool Load()
         {
-            if (!JsonTableLoader.TryLoad(RelativePath, out TRow[] rows))
-                return false;
-
-            var next = new Dictionary<int, TRow>(rows.Length);
-            for (int i = 0; i < rows.Length; i++)
+            if (!JsonTableLoader.TryLoad(RelativePath, out TRow[] rows)) return false;
+            var next = new Dictionary<string, TRow>(rows.Length);
+            foreach (var row in rows)
             {
-                TRow row = rows[i];
-                if (row == null)
+                var key = row == null ? null : GetKey(row);
+                if (string.IsNullOrWhiteSpace(key) || !next.TryAdd(key, row))
                 {
-                    Debug.LogError($"[{RelativePath}] Rows[{i}] 데이터가 없습니다.");
-                    return false;
-                }
-
-                int id = GetID(row);
-                if (!next.TryAdd(id, row))
-                {
-                    Debug.LogError($"[{RelativePath}] Rows[{i}] 중복 ID {id}");
+                    Debug.LogError($"[{RelativePath}] 잘못되거나 중복된 ID {key}");
                     return false;
                 }
             }
-
             _rows = next;
             return true;
         }

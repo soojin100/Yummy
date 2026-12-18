@@ -16,11 +16,10 @@ namespace RainbowBridge
             var managers = new GameObject("Managers");
             Object.DontDestroyOnLoad(managers);
             managers.AddComponent<GameManager>();
-            managers.AddComponent<GameBalanceTable>();
             managers.AddComponent<UIManager>();
             managers.AddComponent<EmployeeManager>();
             managers.AddComponent<RestaurantManager>();
-            managers.AddComponent<RecipeTableData>();
+            TableManager.Instance.Initialize(new RecipeTable(), new GameBalanceTable());
             managers.AddComponent<CookingManager>();
             managers.AddComponent<MergeManager>();
         }

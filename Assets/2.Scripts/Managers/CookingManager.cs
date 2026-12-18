@@ -46,7 +46,7 @@ namespace RainbowBridge
         public void RecordSale(string recipeId, int quantity)
         {
             if (quantity <= 0) return;
-            var row = RecipeTableData.Instance?.Get(recipeId);
+            var row = TableManager.Instance.GetTable<RecipeTable>()?.Get(recipeId);
             if (row == null) return;
             var recipe = GetOrCreate(recipeId);
             if (!recipe.isUnlocked) return;
