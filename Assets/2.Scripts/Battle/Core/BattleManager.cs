@@ -20,6 +20,7 @@ public sealed class BattleManager : MonoBehaviour
     private BattleActionController _actions;
     private BattleConfigTable.Row _config;
 
+    public BattleKnowledgeController Knowledge { get; private set; }
     public BattleTurnController Turns { get; private set; } = new();
     public GuardEmployeeManager Allies { get; private set; }
     public EnemyManager Enemies { get; private set; }
@@ -75,7 +76,8 @@ public sealed class BattleManager : MonoBehaviour
         Enemies = GetComponent<EnemyManager>();
 
         var tables = TableManager.Instance;
-        if (!tables.Initialize(new EmployeeTable(), new EnemyTable(), new BattleConfigTable()))
+        if (!tables.Initialize(new EmployeeTable(), new EnemyTable(), new BattleConfigTable(),
+            new AttributeTable(), new SkillTable(), new EmployeeSkillTable()))
             return false;
 
         _config = tables.GetTable<BattleConfigTable>().GetData(1);
@@ -87,7 +89,10 @@ public sealed class BattleManager : MonoBehaviour
             return false;
         }
 
-        _actions = new BattleActionController(_config.MinimumDamage);
+        var attributes = tables.GetTable<AttributeTable>();
+        Knowledge = new BattleKnowledgeController(_config, attributes, Enemies.Members);
+        _actions = new BattleActionController(_config, attributes, Knowledge);
+        _actions.Feedback += GetComponent<BattleUIManager>().ShowFeedback;
         Turns.BeginAllies();
         return true;
     }
@@ -104,18 +109,31 @@ public sealed class BattleManager : MonoBehaviour
             Enemies.Select(enemy);
     }
 
-    public void Attack()
+    public void Attack() => UseSkill(null);
+
+    public void UseSkill(SkillTable.Row skill)
     {
-        if (!CanAttack)
-            return;
-
         var guard = Allies.Selected;
-        var enemy = Enemies.Selected;
-        if (!_actions.Attack(guard.Stats, enemy.Stats))
-            return;
+        if (Turns.CanAct(guard) && _actions.TryAct(guard, Enemies, skill))
+            EndAction(guard);
+    }
 
+    public void Defend()
+    {
+        var guard = Allies.Selected;
+        if (!Turns.CanAct(guard)) return;
+        _actions.Defend(guard);
+        EndAction(guard);
+    }
+
+    private void EndAction(GuardEmployee guard)
+    {
+        if (_actions.OneMore)
+        {
+            Turns.GrantExtra(guard);
+            return;
+        }
         Allies.Select(null);
-        Enemies.RemoveIfDefeated(enemy);
 
         if (!Enemies.HasSurvivor)
         {
@@ -137,7 +155,7 @@ public sealed class BattleManager : MonoBehaviour
 
             yield return new WaitForSeconds(_config.EnemyAttackInterval);
             var guard = Allies.RandomSurvivor();
-            _actions.Attack(enemy.Stats, guard.Stats);
+            _actions.EnemyAttack(enemy, guard);
             Allies.RemoveIfDefeated(guard);
 
             if (!Allies.HasSurvivor)
@@ -146,18 +164,22 @@ public sealed class BattleManager : MonoBehaviour
                 yield break;
             }
         }
+        foreach (var ally in Allies.Members) ally.Stats.EndRound();
         Turns.BeginAllies();
     }
 
     private void Finish(BattleResultType outcome)
     {
         Result = new BattleResult(_encounter, outcome);
+        Knowledge.Clear();
         Turns.Finish();
     }
 
     public void ResetEncounter()
     {
         StopAllCoroutines();
+        Knowledge?.Clear();
+        _actions = null;
         GetComponent<BattleUIManager>().ResetEncounter();
         Allies.ClearMembers();
         Enemies.ClearMembers();

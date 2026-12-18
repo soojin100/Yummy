@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,8 +10,12 @@ public sealed class BattleUIManager : MonoBehaviour
     [SerializeField, Range(.1f,.25f)] private float _topRatio = .15f;
     [SerializeField, Range(.15f,.32f)] private float _bottomRatio = .22f;
     [SerializeField] private Sprite _sampleLoot;
-    [SerializeField] private Sprite _sampleWeakness;
-    [SerializeField] private int[] _sampleSkillCosts = { 5, 15, 30 };
+    [SerializeField] private Font _skillFont;
+    private SkillTable.Row _pending;
+    private Button _defend;
+    private Text _feedback;
+    private float _feedbackUntil;
+    private int _feedbackFrame;
 
     private BattleManager _battle;
     private RectTransform _safe, _top, _bottom, _world, _allies, _enemies, _action, _result;
@@ -24,7 +27,7 @@ public sealed class BattleUIManager : MonoBehaviour
     private static readonly Color Selected = new Color32(255,206,93,255);
     private static readonly Color Idle = new Color32(43,60,86,255);
     public BattleUIState State { get; private set; }
-    public event Action<GuardEmployee,int> SkillPreviewSelected;
+
 
     private readonly List<GuardView> _guards = new();
     private Image _portrait;
@@ -72,6 +75,7 @@ public sealed class BattleUIManager : MonoBehaviour
         public RectTransform Hud;
         public Image Icon;
         public StatBar HP;
+        public Text Weakness;
         public bool Defeated;
     }
 
@@ -108,10 +112,37 @@ public sealed class BattleUIManager : MonoBehaviour
         _attack = ButtonAt(_action,"CommandMenu/NormalAttackButton");
         _special = ButtonAt(_action,"CommandMenu/SpecialAttackButton");
         _attack.onClick.AddListener(Attack);
+        _defend = ButtonAt(_commands, "DefenseButton");
+        _defend.onClick.AddListener(() =>
+        {
+            if (Interactive && State == BattleUIState.CommandSelect && _battle.Turns.CanAct(_battle.Allies.Selected))
+                Execute(null, true);
+        });
+        if (!_skillFont)
+            _skillFont = Font.CreateDynamicFontFromOSFont(
+                new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 24);
+        _feedback = Instantiate(Label(_top,"BattleStatusPanel/PhaseText"), _safe);
+        _feedback.name = "BattleFeedback";
+        _feedback.raycastTarget = false;
+        _feedback.alignment = TextAnchor.MiddleCenter;
+        _feedback.color = Selected;
+        _feedback.gameObject.AddComponent<Outline>();
+        _feedback.resizeTextForBestFit = true;
+        _feedback.resizeTextMaxSize = 28;
+        _feedback.resizeTextMinSize = 9;
+        var banner = _feedback.rectTransform;
+        banner.anchorMin = new Vector2(.05f, 1 - _topRatio - .08f);
+        banner.anchorMax = new Vector2(.95f, 1 - _topRatio);
+        banner.offsetMin = banner.offsetMax = Vector2.zero;
+        _feedback.text = "";
         _special.onClick.AddListener(() =>
         {
             if (Interactive && _battle.Turns.CanAct(_battle.Allies.Selected))
+            {
+                _pending = null;
+                BindSkills(_battle.Allies.Selected);
                 State = BattleUIState.SkillSelect;
+            }
         });
         ButtonAt(_action,"SkillMenu/SpecialAttackBackButton").onClick.AddListener(() =>
         {
@@ -146,6 +177,8 @@ public sealed class BattleUIManager : MonoBehaviour
         _guards.Clear();
         _views.Clear();
         _skills.Clear();
+        _feedbackUntil = 0;
+        _pending = null;
         _ready = false;
         _lockedFrame = -1;
         State = BattleUIState.CommandSelect;
@@ -157,7 +190,7 @@ public sealed class BattleUIManager : MonoBehaviour
         SetVisible(true);
         BindGuards();
         BindEnemies();
-        BindSkills();
+
     }
 
     private void BindGuards()
@@ -193,42 +226,72 @@ public sealed class BattleUIManager : MonoBehaviour
             icon.gameObject.SetActive(true);
             var hud = Instantiate(_enemyHud,_world);
             hud.name = icon.name;
-            if (_sampleWeakness)
-            {
-                hud.Find("Weakness").GetComponent<Image>().sprite = _sampleWeakness;
-                Label(hud,"Weakness/Label").text = "";
-            }
+            var badge = hud.Find("Weakness").GetComponent<Image>();
+            badge.sprite = null;
+            badge.color = Idle;
+            var text = Label(badge.transform);
+            text.color = Color.white;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 7;
             _views.Add(new EnemyView { Unit = unit, Anchor = unit.transform.Find("UIAnchor"),
-                Icon = icon.GetComponent<Image>(), Hud = hud, HP = new StatBar(hud, "HP") });
+                Weakness = text, Icon = icon.GetComponent<Image>(), Hud = hud, HP = new StatBar(hud, "HP") });
         }
     }
 
-    private void BindSkills()
+    private void BindSkills(GuardEmployee guard)
     {
+        foreach (var old in _skills)
+        {
+            old.gameObject.SetActive(false);
+            Destroy(old.gameObject);
+        }
+        _skills.Clear();
         var slots = Child(_skillMenu, "SkillButtonContainer");
-        int count = _sampleSkillCosts.Length;
+        int count = guard.Skills.Length;
         for (int i = 0; i < count; i++)
         {
-            int slot = i;
+            var skill = guard.Skills[i];
             var rect = Instantiate(Child(slots,"Template"),slots);
-            rect.name = "PreviewSkill" + i;
+            rect.name = "Skill" + skill.ID;
             rect.anchorMin = new Vector2((i+.02f)/count,.1f);
             rect.anchorMax = new Vector2((i+.98f)/count,.9f);
             rect.gameObject.SetActive(true);
-            Label(rect).text = $"SKILL {i+1}\n{_sampleSkillCosts[i]} SP";
+            var label = Label(rect);
+            if (_skillFont) label.font = _skillFont;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 8;
+            label.text = $"{skill.Name}\n{skill.SPCost} SP";
             var button = rect.GetComponent<Button>();
+            button.interactable = guard.Stats.SP >= skill.SPCost;
             button.onClick.AddListener(() =>
             {
-                if (Interactive && State == BattleUIState.SkillSelect && button.interactable)
-                    SkillPreviewSelected?.Invoke(_battle.Allies.Selected,slot);
+                if (!Interactive || State != BattleUIState.SkillSelect || !button.interactable ||
+                    _battle.Allies.Selected != guard) return;
+                if (skill.TargetType == SkillTarget.SingleEnemy)
+                {
+                    _pending = skill;
+                    _battle.SelectEnemy(null);
+                    State = BattleUIState.TargetSelect;
+                }
+                else Execute(skill);
             });
             _skills.Add(button);
         }
     }
 
+    public void ShowFeedback(string message)
+    {
+        if (_feedbackFrame != Time.frameCount) _feedback.text = "";
+        _feedbackFrame = Time.frameCount;
+        if (!_feedback.text.Contains(message))
+            _feedback.text += (_feedback.text.Length == 0 ? "" : "   ") + message;
+        _feedbackUntil = Time.unscaledTime + 1.1f;
+    }
+
     private void Select(GuardEmployee guard)
     {
         if (!Interactive || !_battle.Turns.CanAct(guard)) return;
+        _pending = null;
         _battle.SelectGuard(guard);
         State = BattleUIState.CommandSelect;
     }
@@ -244,20 +307,28 @@ public sealed class BattleUIManager : MonoBehaviour
         if (!enemy || !enemy.Stats.Alive || State == BattleUIState.SkillSelect) return;
         _battle.SelectEnemy(enemy);
         if (State == BattleUIState.TargetSelect && _battle.CanAttack)
-            Attack();
+            Execute(_pending);
     }
 
     private void Attack()
     {
         if (!Interactive || !_battle.Turns.CanAct(_battle.Allies.Selected)) return;
+        _pending = null;
         if (!_battle.CanAttack)
         {
             State = State == BattleUIState.TargetSelect ? BattleUIState.CommandSelect : BattleUIState.TargetSelect;
             return;
         }
+        Execute(null);
+    }
+
+    private void Execute(SkillTable.Row skill, bool defend = false)
+    {
+        _pending = null;
         _lockedFrame = Time.frameCount;
         State = BattleUIState.Executing;
-        _battle.Attack();
+        if (defend) _battle.Defend();
+        else _battle.UseSkill(skill);
     }
 
     private void LateUpdate()
@@ -270,6 +341,7 @@ public sealed class BattleUIManager : MonoBehaviour
         }
         if (!_ready) Bind();
 
+        _feedback.gameObject.SetActive(Time.unscaledTime < _feedbackUntil);
         UpdateLayout();
         UpdatePhase(phase);
         UpdateGuards();
@@ -351,11 +423,13 @@ public sealed class BattleUIManager : MonoBehaviour
         _commands.gameObject.SetActive(!skills);
         _portrait.gameObject.SetActive(!skills);
         _skillMenu.gameObject.SetActive(skills);
-        _attack.interactable = _special.interactable = Interactive && _battle.Turns.CanAct(selected);
+        _attack.interactable = Interactive && _battle.Turns.CanAct(selected);
+        _special.interactable = _attack.interactable && selected.Skills.Length > 0;
+        _defend.interactable = _attack.interactable && State == BattleUIState.CommandSelect;
         Label(_attack.transform).text = State == BattleUIState.TargetSelect ? "PICK TARGET\n(CANCEL)" : "ATTACK";
         if (skills && selected)
             for (int i = 0; i < _skills.Count; i++)
-                _skills[i].interactable = Interactive && selected.Stats.SP >= _sampleSkillCosts[i];
+                _skills[i].interactable = Interactive && selected.Stats.SP >= selected.Skills[i].SPCost;
     }
 
     private void UpdateEnemies()
@@ -377,6 +451,17 @@ public sealed class BattleUIManager : MonoBehaviour
                 else Label(view.Icon.transform).text = "$";
                 continue;
             }
+            var known = _battle.Knowledge.Find(view.Unit);
+            if (known != null)
+                view.Weakness.text = known.Weakness switch
+                {
+                    AttributeType.Sharp => "SH",
+                    AttributeType.Squishy => "SQ",
+                    AttributeType.Damp => "DA",
+                    AttributeType.Fluffy => "FL",
+                    AttributeType.Hard => "HA",
+                    _ => "?"
+                };
             view.Icon.color = target == view.Unit && alliesTurn ? Selected : new Color32(241,86,91,255);
             if (view.Anchor && Place(view.Hud,view.Anchor.position))
                 view.HP.Refresh(stats.HP, stats.Base.MaxHP);

@@ -10,6 +10,7 @@ public sealed class EmployeeTable : TableBase<EmployeeTable.Row>
         public EmployeeType Type;
         public string Name;
         public EmployeeStat Stats;
+        public AttributeType Attribute;
     }
 
     protected override string RelativePath => "EmployeeTable";

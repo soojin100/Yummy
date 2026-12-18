@@ -1,0 +1,4 @@
+﻿CharacterID,Type,Name,Attribute,MaxHP,MaxSP,ATK,DEF
+1,1,Hamster,Fluffy,85,20,24,5
+2,2,Cat,Sharp,75,25,28,4
+3,3,Dog,Hard,100,15,21,7

@@ -1,0 +1,9 @@
+{
+  "Rows": [
+    {"Attribute":1,"Sharp":1.0,"Squishy":1.5,"Damp":1.0,"Fluffy":1.0,"Hard":0.75},
+    {"Attribute":2,"Sharp":0.75,"Squishy":1.0,"Damp":1.5,"Fluffy":1.0,"Hard":1.0},
+    {"Attribute":3,"Sharp":1.0,"Squishy":0.75,"Damp":1.0,"Fluffy":1.5,"Hard":1.0},
+    {"Attribute":4,"Sharp":1.0,"Squishy":1.0,"Damp":0.75,"Fluffy":1.0,"Hard":1.5},
+    {"Attribute":5,"Sharp":1.5,"Squishy":1.0,"Damp":1.0,"Fluffy":0.75,"Hard":1.0}
+  ]
+}

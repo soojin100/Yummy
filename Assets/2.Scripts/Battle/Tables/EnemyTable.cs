@@ -9,6 +9,7 @@ public sealed class EnemyTable : TableBase<EnemyTable.Row>
         public int EnemyID;
         public string Name;
         public EmployeeStat Stats;
+        public AttributeType Attribute;
     }
 
     protected override string RelativePath => "EnemyTable";

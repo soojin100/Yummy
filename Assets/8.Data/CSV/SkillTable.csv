@@ -1,0 +1,10 @@
+﻿ID,Name,Attribute,TargetType,EffectType,SPCost,PowerRate,HitCount,BuffType,BuffValue,BuffDuration
+1001,볼주머니 박치기,Fluffy,SingleEnemy,Damage,4,1.5,1,None,0,0
+1002,데굴데굴,Fluffy,SingleEnemy,Damage,7,0.65,3,None,0,0
+1003,보송보송 돌격,Fluffy,AllEnemies,Damage,12,1.0,1,None,0,0
+2001,냥냥펀치,Sharp,SingleEnemy,Damage,4,1.6,1,None,0,0
+2002,날카로운 발톱,Sharp,SingleEnemy,Damage,8,2.4,1,None,0,0
+2003,사냥 본능,Sharp,SingleEnemy,Damage,12,3.0,1,None,0,0
+3001,멍멍 돌진,Hard,SingleEnemy,Damage,4,1.5,1,None,0,0
+3002,든든한 자세,Hard,Self,Buff,6,0,0,DefenseUp,0.3,2
+3003,우당탕 돌격,Hard,AllEnemies,Damage,12,1.3,1,None,0,0
