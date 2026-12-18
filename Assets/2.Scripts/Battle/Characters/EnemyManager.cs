@@ -9,7 +9,6 @@ public sealed class EnemyManager : BattleGroup<EnemyBase>
         if (!_prefab || ids == null || ids.Length == 0 || ids.Length > _points.Length)
             return false;
 
-        // 후열 좌우, 전열 좌중우 순서. 소수 편성도 중앙을 기준으로 배치한다.
         int[] slots = _points.Length == 5 ? ids.Length switch
         {
             1 => new[] { 3 },

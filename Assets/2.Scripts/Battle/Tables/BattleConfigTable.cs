@@ -1,4 +1,5 @@
 using System;
+using RainbowBridge;
 
 public sealed class BattleConfigTable : TableBase<BattleConfigTable.Row>
 {

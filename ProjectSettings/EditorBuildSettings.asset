@@ -6,6 +6,21 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/1.Scenes/TitleScene.unity
+    guid: 3141eb3b8ae04b00a79c683a556a2121
+  - enabled: 1
+    path: Assets/1.Scenes/LoadingScene.unity
+    guid: 2045ae4c3ce24667ba2db610af9c1088
+  - enabled: 1
+    path: Assets/1.Scenes/RestaurantScene.unity
+    guid: a188c860a6fa4587ab6759d1ce0cde54
+  - enabled: 1
+    path: Assets/1.Scenes/CookingScene.unity
+    guid: 6fe26cd98f59460a81ce5e734ae200bc
+  - enabled: 1
+    path: Assets/1.Scenes/MergeScene.unity
+    guid: b25af88b257c4e2ba0006e9d0c1b16d2
+  - enabled: 1
     path: Assets/1.Scenes/BattleScene.unity
     guid: 3a6ed36f7209d04419bc1e3104c6c748
   m_configObjects:

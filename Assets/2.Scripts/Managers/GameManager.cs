@@ -10,6 +10,7 @@ namespace RainbowBridge
 
         [Header("게임 상태")]
         [SerializeField] private int startingGold = 500;
+        [SerializeField] private float phaseDurationSeconds = 12f;
 
         public int Day { get; private set; } = 1;
         public int Gold { get; private set; }
@@ -18,6 +19,7 @@ namespace RainbowBridge
         public List<DayRecord> GrowthHistory { get; private set; } = new();
         private int _todayIncome;
         private int _todayExpense;
+        private float _phaseElapsed;
 
         public event Action<DayPhase> OnPhaseChanged;
         public event Action<int> OnDayChanged;
@@ -47,6 +49,15 @@ namespace RainbowBridge
             }
         }
 
+        void Update()
+        {
+            if (phaseDurationSeconds <= 0f) return;
+            _phaseElapsed += Time.deltaTime;
+            if (_phaseElapsed < phaseDurationSeconds) return;
+            _phaseElapsed = 0f;
+            AdvancePhase();
+        }
+
         public bool SpendGold(int amount)
         {
             if (Gold < amount) return false;
@@ -65,6 +76,7 @@ namespace RainbowBridge
 
         public void AdvancePhase()
         {
+            _phaseElapsed = 0f;
             switch (CurrentPhase)
             {
                 case DayPhase.Morning:
@@ -97,7 +109,7 @@ namespace RainbowBridge
             {
                 AdvancePhase();
             }
-            AdvancePhase(); // Night → EndDay
+            AdvancePhase();
         }
 
         private void ProcessCurrentPhase()

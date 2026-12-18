@@ -34,7 +34,7 @@ namespace RainbowBridge
         public void EnsurePrototypeRoster()
         {
             if (employees.Count > 0 || speciesDatabase == null || speciesDatabase.Length == 0) return;
-            var roles = new[] { EmployeeRole.Guard, EmployeeRole.Cook, EmployeeRole.Server };
+            var roles = new[] { EmployeeRole.Guard, EmployeeRole.Cook, EmployeeRole.Server, EmployeeRole.Cleaner };
             for (int i = 0; i < roles.Length; i++)
             {
                 var employee = new Employee(speciesDatabase[i % speciesDatabase.Length]);

@@ -1,4 +1,5 @@
 using System;
+using RainbowBridge;
 
 public sealed class EmployeeTable : TableBase<EmployeeTable.Row>
 {

@@ -28,6 +28,8 @@ namespace RainbowBridge
         public event Action<string> OnLog;
         public event Action<int> OnIncomeEarned;
         public event Action<int> OnReputationChanged;
+        public event Action<Customer> OnCustomerArrived;
+        public event Action<Customer> OnCustomerServed;
 
         void Awake()
         {
@@ -116,7 +118,10 @@ namespace RainbowBridge
                 if (recipe == null) continue;
 
                 var customer = new Customer(template, orderId);
+                _activeCustomers.Add(customer);
+                OnCustomerArrived?.Invoke(customer);
                 float satisfaction = GameBalanceTable.Instance?.GetInt("restaurant.initialSatisfaction", 100) ?? 100;
+                satisfaction *= CookingManager.Instance?.GetSatisfactionMultiplier(orderId) ?? 1f;
 
                 if (cooks.Count == 0)
                 {
@@ -155,10 +160,13 @@ namespace RainbowBridge
                     recipe.sellPrice
                     * (satisfaction / 100f)
                     * customer.tipMultiplier
+                    * (CookingManager.Instance?.GetRevenueMultiplier(orderId) ?? 1f)
                     * (1f + Reputation / 200f)
                 );
 
                 CookingManager.Instance?.RecordSale(orderId, 1);
+                OnCustomerServed?.Invoke(customer);
+                _activeCustomers.Remove(customer);
                 TodayIncome += income;
                 TotalCustomersServed++;
                 OnIncomeEarned?.Invoke(income);

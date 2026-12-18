@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RainbowBridge
 {
-    public abstract class TableBase
+    public abstract class LegacyTableBase
     {
         private readonly Dictionary<string, Dictionary<string, string>> _sheet = new();
         protected readonly List<string> ColumnNames = new();

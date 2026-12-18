@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RainbowBridge
 {
-    public sealed class RecipeTable : TableBase
+    public sealed class RecipeTable : LegacyTableBase
     {
         public override bool Load(TextAsset source) => LoadPipeText(source);
 

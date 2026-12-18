@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using RainbowBridge;
 using UnityEngine;
 using UnityEngine.Scripting;
 
-public sealed class TableManager : TSingleton<TableManager>
+public sealed class TableManager : Singleton<TableManager>
 {
     private Dictionary<Type, TableBase> _tables = new Dictionary<Type, TableBase>();
 

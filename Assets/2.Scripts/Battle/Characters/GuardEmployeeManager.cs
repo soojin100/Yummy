@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RainbowBridge;
 using UnityEngine;
 
 public sealed class GuardEmployeeManager : BattleGroup<GuardEmployee>

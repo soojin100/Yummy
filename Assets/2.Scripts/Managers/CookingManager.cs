@@ -12,7 +12,6 @@ namespace RainbowBridge
         public int star = 1;
         public int salesCount;
         public int experience;
-        public bool starTestReady;
     }
 
     public sealed class CookingManager : MonoBehaviour
@@ -33,23 +32,16 @@ namespace RainbowBridge
         {
             var result = progress.Find(item => item.recipeId == recipeId);
             if (result != null) return result;
-            result = new RecipeProgress { recipeId = recipeId };
+            result = new RecipeProgress
+            {
+                recipeId = recipeId,
+                isUnlocked = recipeId == "pancake" || recipeId == "cookie"
+            };
             progress.Add(result);
             return result;
         }
 
         public bool IsUnlocked(string recipeId) => GetOrCreate(recipeId).isUnlocked;
-
-        public bool CompleteCookingTest(string recipeId, int score)
-        {
-            var row = RecipeTableData.Instance?.Get(recipeId);
-            if (row == null || score < row.testScore) return false;
-            var recipe = GetOrCreate(recipeId);
-            recipe.isUnlocked = true;
-            OnRecipeChanged?.Invoke(recipe);
-            OnLog?.Invoke($"요리 테스트 통과: {row.displayName}");
-            return true;
-        }
 
         public void RecordSale(string recipeId, int quantity)
         {
@@ -60,30 +52,24 @@ namespace RainbowBridge
             if (!recipe.isUnlocked) return;
             recipe.salesCount += quantity;
             recipe.experience += quantity * Mathf.Max(1, row.expPerSale);
-            recipe.starTestReady = recipe.star < row.maxStar &&
-                recipe.experience >= row.RequiredExpForNextStar(recipe.star);
+            while (recipe.star < row.maxStar &&
+                   recipe.experience >= row.RequiredExpForNextStar(recipe.star))
+            {
+                recipe.star++;
+                OnLog?.Invoke($"레시피 성장: {row.displayName} ★{recipe.star}");
+            }
             OnRecipeChanged?.Invoke(recipe);
         }
 
-        public bool CanStartStarTest(string recipeId)
+        public float GetSatisfactionMultiplier(string recipeId)
         {
-            var row = RecipeTableData.Instance?.Get(recipeId);
-            var recipe = GetOrCreate(recipeId);
-            return row != null && recipe.isUnlocked && recipe.star < row.maxStar &&
-                   recipe.experience >= row.RequiredExpForNextStar(recipe.star);
+            return 1f + (GetOrCreate(recipeId).star - 1) * 0.08f;
         }
 
-        public bool CompleteStarTest(string recipeId, int score)
+        public float GetRevenueMultiplier(string recipeId)
         {
-            var row = RecipeTableData.Instance?.Get(recipeId);
-            var recipe = GetOrCreate(recipeId);
-            if (!CanStartStarTest(recipeId) || row == null || score < row.testScore) return false;
-            recipe.experience -= row.RequiredExpForNextStar(recipe.star);
-            recipe.star++;
-            recipe.starTestReady = false;
-            OnRecipeChanged?.Invoke(recipe);
-            OnLog?.Invoke($"성급 테스트 통과: {row.displayName} ★{recipe.star}");
-            return true;
+            return 1f + (GetOrCreate(recipeId).star - 1) * 0.12f;
         }
+
     }
 }

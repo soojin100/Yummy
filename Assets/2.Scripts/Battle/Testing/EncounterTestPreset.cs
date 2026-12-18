@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using RainbowBridge;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Yummy/Battle/Encounter Test Preset", fileName = "EncounterTest")]
@@ -78,7 +79,6 @@ public sealed class EncounterTestPreset : ScriptableObject
             }
         }
 
-        // 실행 중 바뀐 데이터가 다음 전투의 원본에 남지 않도록 매번 생성한다.
         encounter = new EncounterData
         {
             MapID = _mapID,
@@ -101,7 +101,6 @@ public sealed class EncounterTestPreset : ScriptableObject
             return;
         }
 
-        // 공용 TableManager의 등록 상태를 변경하지 않는다.
         var employees = new EmployeeTable();
         var enemies = new EnemyTable();
         if (!employees.Load() || !enemies.Load()) return;

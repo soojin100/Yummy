@@ -9,9 +9,9 @@ namespace RainbowBridge.Editor
 {
     public static class PortraitGameViewSetup
     {
-        private const string SizeName = "Prototype Portrait 720x1280";
+        private const string SizeName = "Prototype Portrait 500x800";
 
-        [MenuItem("Prototype/Set Game View/Portrait 720x1280")]
+        [MenuItem("Prototype/Set Game View/Portrait 500x800")]
         public static void SetPortraitGameView()
         {
             var assembly = typeof(EditorWindow).Assembly;
@@ -53,7 +53,7 @@ namespace RainbowBridge.Editor
             {
                 var constructor = gameViewSizeType.GetConstructor(new[] { typeof(int), typeof(int), typeof(int), typeof(string) });
                 var fixedResolution = 1;
-                var newSize = constructor?.Invoke(new object[] { fixedResolution, 720, 1280, SizeName });
+                var newSize = constructor?.Invoke(new object[] { fixedResolution, 500, 800, SizeName });
                 group.GetType().GetMethod("AddCustomSize")?.Invoke(group, new[] { newSize });
                 sizeIndex = (int)(getBuiltinCount?.Invoke(group, null) ?? 0) + (int)(getCustomCount?.Invoke(group, null) ?? 1) - 1;
             }

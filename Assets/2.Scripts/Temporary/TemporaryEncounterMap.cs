@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 기존 맵에 붙이는 임시 플레이어와 조우 지점. 전투 중에는 MapRoot와 함께 정지한다.
 public sealed class TemporaryEncounterMap : MonoBehaviour
 {
     [Serializable]
