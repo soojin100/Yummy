@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MenuData
   menuID: 2
   menuName: Hambuger
-  menuImage: {fileID: 0}
+  menuImage: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
   price: 300
+  requiredStation: 0
   cookingTime: 3
+  foodPrefab: {fileID: 4738707736155993274, guid: c9ccaf57d861e55468664a3f64db8470, type: 3}

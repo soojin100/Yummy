@@ -1,25 +1,46 @@
 
-using UnityEngine;
 using System.Collections;
+using UnityEngine;
 
 public class CustomerSpawner : MonoBehaviour
 {
-    [Header("Customer")]
+    [Header("손님 생성 설정")]
     [SerializeField] private GameObject customerPrefab;
     [SerializeField] private Transform spawnPoint;
+    [SerializeField] private float spawnInterval = 5f;
+    [SerializeField] private int maxCustomerCount = 10;
 
-    [Header("Manager")]
+    [Header("매니저 연결")]
     [SerializeField] private SeatManager seatManager;
     [SerializeField] private OrderManager orderManager;
-
-    [Header("Spawn Settings")]
-    [SerializeField] private float spawnInterval = 5f;
-    [SerializeField] private int maxCustomerCount = 4;
+    [SerializeField] private CounterManager counterManager;
+    [SerializeField] private KitchenManager kitchenManager;
 
     private int currentCustomerCount;
 
     private void Start()
     {
+        if (customerPrefab == null)
+        {
+            Debug.LogError("Customer Prefab이 설정되지 않았습니다.");
+            return;
+        }
+
+        if (spawnPoint == null)
+        {
+            Debug.LogError("Spawn Point가 설정되지 않았습니다.");
+            return;
+        }
+
+        if (seatManager == null ||
+            orderManager == null ||
+            counterManager == null ||
+            kitchenManager == null)
+        {
+            Debug.LogError("CustomerSpawner의 매니저 연결을 확인하세요.");
+            return;
+        }
+
         StartCoroutine(SpawnCustomer());
     }
 
@@ -52,7 +73,9 @@ public class CustomerSpawner : MonoBehaviour
 
             controller.Initialize(
                 seatManager,
-                orderManager
+                orderManager,
+                counterManager,
+                kitchenManager
             );
 
             StartCoroutine(WaitForCustomerExit(customer));
@@ -61,9 +84,11 @@ public class CustomerSpawner : MonoBehaviour
 
     private IEnumerator WaitForCustomerExit(GameObject customer)
     {
-        while (customer != null)
-            yield return null;
+        yield return new WaitUntil(() => customer == null);
 
         currentCustomerCount--;
+
+        if (currentCustomerCount < 0)
+            currentCustomerCount = 0;
     }
 }
