@@ -19,6 +19,10 @@ namespace RainbowBridge.CookingExam
         [Range(.15f,.32f)] public float BottomRatio = .20f;
         private readonly List<GameObject> _hidden = new();
         private Font _generatedFont;
+        private RectTransform _successBand;
+        private Image _cursor;
+        private string _rangeLabel;
+        private float _gaugeScale;
         private Vector2 _resolution;
         private CanvasScaler.ScaleMode _scaleMode;
 
@@ -74,20 +78,42 @@ namespace RainbowBridge.CookingExam
         public void BeginStep(GameRow row)
         {
             Instruction.text = row.instruction;
-            ActionButton.gameObject.SetActive(row.Kind != GameKind.Measuring);
+            ActionButton.gameObject.SetActive(row.Kind == GameKind.Timing);
             ActionButton.interactable = true;
-            ActionText.text = row.Motion == FinishMotion.Flip ? "뒤집기" :
-                row.Kind == GameKind.Timing ? "완료" : "현재 상태로 제출";
-            bool amount = row.Kind == GameKind.Measuring || row.Kind == GameKind.Timing || row.Kind == GameKind.Shaping;
-            Marker.gameObject.SetActive(amount);
-            Marker.anchorMin = new Vector2(.7f,0);
-            Marker.anchorMax = new Vector2(.7f,1);
+            ActionText.text = row.Motion == FinishMotion.Flip ? "뒤집기" : "완료";
+            if (!_successBand)
+            {
+                // 추가: 목표 구간과 실제 입력 위치를 같은 게이지 좌표로 표시한다.
+                _successBand = (RectTransform)UIHelper.Panel(Marker.parent, "SuccessBand",
+                    new Color32(44, 172, 103, 230)).transform;
+                _successBand.GetComponent<Image>().raycastTarget = false;
+                _cursor = Marker.GetComponent<Image>();
+                Marker.SetAsLastSibling();
+            }
+            bool gauge = row.Kind != GameKind.Placement;
+            Marker.gameObject.SetActive(gauge);
+            _successBand.gameObject.SetActive(gauge);
+            _rangeLabel = "";
+            if (!gauge) return;
+            float min = Mathf.Max(0, row.targetValue - row.tolerance);
+            float max = row.targetValue + row.tolerance;
+            _gaugeScale = Mathf.Min(.7f, .93f * row.targetValue / max);
+            UIHelper.SetRect(_successBand, min / row.targetValue * _gaugeScale, 0,
+                max / row.targetValue * _gaugeScale, 1);
+            _rangeLabel = $"목표 {min:0.###}~{max:0.###}    ";
         }
         public void Refresh(CookingMiniGameBase game, GameRow row)
         {
-            float scale = Marker.gameObject.activeSelf ? .7f : 1;
-            Fill.anchorMax = new Vector2(Mathf.Clamp01(game.Progress * scale),1);
-            Meter.text = $"{game.Readout}       남은 시간 {row.duration - game.TimeUsed:0.0}초";
+            bool gauge = row.Kind != GameKind.Placement;
+            float x = Mathf.Clamp01(game.Progress * (gauge ? _gaugeScale : 1f));
+            Fill.anchorMax = new Vector2(x, 1);
+            if (gauge)
+            {
+                Marker.anchorMin = new Vector2(x, 0);
+                Marker.anchorMax = new Vector2(x, 1);
+                _cursor.color = game.InRange ? UIColor.Primary : UIColor.TextDark;
+            }
+            Meter.text = $"{game.Readout}    {_rangeLabel}남은 시간 {row.duration - game.TimeUsed:0.0}초";
         }
         public void ShowResult(CookingResult result, RecipeTableRow recipe)
         {
@@ -105,10 +131,6 @@ namespace RainbowBridge.CookingExam
     // 획득 상태와 판매 경험치에 따라 레시피 목록에서 시험 진입을 제어한다.
     internal sealed class RecipeExamMenu
     {
-        // 매장의 자동 승급과 분리된 플레이 세션 내 시험 합격 기록.
-        private static readonly Dictionary<string, int> Passed = new();
-        public static void ResetSession() => Passed.Clear();
-
         private readonly CookingExamManager _owner;
         private readonly CookingUIManager _ui;
         private readonly ConfigRow _config;
@@ -185,7 +207,7 @@ namespace RainbowBridge.CookingExam
             var recipes = _steps.RecipeIds.Select(id => _recipes.Get(id))
                 .Where(r => r != null)
                 .OrderByDescending(r => r.id == _config.starterRecipeId).ThenBy(r => r.id).ToArray();
-            bool Owned(RecipeTableRow r) => r.id == _config.starterRecipeId ||
+            bool Owned(RecipeTableRow r) => r.id == _config.starterRecipeId || RecipeExamProgress.Star(r.id) > 0 ||
                 acquired.Contains(r.id) || acquired.Contains(r.displayName);
             _count.text = $"보유 레시피   {recipes.Count(Owned)} / {recipes.Length}";
             _notice.text = recipes.Length == 0 ? "조리할 수 있는 레시피가 없습니다" : "만들고 싶은 요리를 선택하세요";
@@ -203,7 +225,7 @@ namespace RainbowBridge.CookingExam
 
         private void AddCard(RecipeTableRow recipe, bool owned, int index)
         {
-            Passed.TryGetValue(recipe.id, out int star);
+            int star = RecipeExamProgress.Star(recipe.id);
             bool max = star >= recipe.maxStar;
             int required = star == 0 || max ? 0 : recipe.RequiredExpForNextStar(star);
             int exp = Experience(recipe.id);
@@ -217,14 +239,24 @@ namespace RainbowBridge.CookingExam
             rect.anchoredPosition = new Vector2(0, -index * (CardHeight + Gap));
             var button = card.AddComponent<Button>();
             button.targetGraphic = card.GetComponent<Image>();
-            button.interactable = ready;
+            // 추가: 개방된 요리는 다음 시험을 준비하는 동안에도 잠긴 카드처럼 흐려지지 않게 한다.
+            button.interactable = owned;
             if (ready) button.onClick.AddListener(() => StartExam(recipe, star, required));
+            else if (owned && !max)
+                button.onClick.AddListener(() =>
+                    _notice.text = $"{recipe.displayName} 개방 완료 · 다음 승급까지 판매 경험치 {Mathf.Max(0, required - Experience(recipe.id))} 필요");
+            else if (max) button.onClick.AddListener(() => _notice.text = "이미 최고 등급입니다");
 
             var parent = card.transform;
             Label(parent, recipe.displayName, 55, UIColor.TextDark, .05f,.67f,.68f,.96f);
-            Label(parent, !owned ? "미획득" : star == 0 ? "미개방" : $"★ {star} / {recipe.maxStar}", 34, UIColor.Accent,
+            Label(parent, !owned ? "미획득" : star == 0 ? "미개방" : $"개방 완료  ★ {star}", 34, UIColor.Accent,
                 .66f,.68f,.95f,.95f, TextAnchor.MiddleRight);
-            Label(parent, string.Join("  →  ", steps.Select(s => s.displayName)), 32, UIColor.TextSub,
+            // 추가: 상위 등급의 긴 조리 순서는 두 줄로 나눠 표시한다.
+            var names = steps.Select(s => s.displayName).ToArray();
+            int split = (names.Length + 1) / 2;
+            string sequence = names.Length <= 4 ? string.Join("  →  ", names) :
+                string.Join("  →  ", names.Take(split)) + "\n" + string.Join("  →  ", names.Skip(split));
+            Label(parent, sequence, 32, UIColor.TextSub,
                 .05f,.40f,.95f,.68f);
             string detail = !owned ? "레시피 획득 후 이용 가능" : max ? "최고 등급" : ready ? $"{steps.Length}단계   ·   합격 {recipe.testScore}점" :
                 $"판매 경험치   {exp} / {required}";
@@ -232,7 +264,7 @@ namespace RainbowBridge.CookingExam
             var action = UIHelper.Panel(parent,"Action",ready ? UIColor.Primary : UIColor.Divider);
             UIHelper.SetRect((RectTransform)action.transform, .59f,.075f,.95f,.35f);
             action.GetComponent<Image>().raycastTarget = false;
-            string title = !owned ? "잠김" : max ? "완료" : !ready ? "승급 대기" : star == 0 ? "만들기  ›" : $"★ {star + 1} 승급  ›";
+            string title = !owned ? "잠김" : max ? "완료" : !ready ? "승급 조건" : star == 0 ? "만들기  ›" : $"★ {star + 1} 승급  ›";
             Label(action.transform, title, 35, UIColor.TextDark, .04f,0,.96f,1,TextAnchor.MiddleCenter);
         }
 
@@ -244,15 +276,16 @@ namespace RainbowBridge.CookingExam
                 RecipeID = recipe.id, CurrentStar = star, TargetStar = star + 1,
                 CookingPurpose = star == 0 ? CookingPurpose.Unlock : CookingPurpose.Upgrade
             };
-            if (!_owner.TryBegin(request, OnResult))
+            if (!_owner.BeginFromMenu(request, OnResult))
                 _notice.text = "시험 단계와 모델 설정을 확인해 주세요";
         }
 
         private void OnResult(CookingResult result)
         {
-            if (result.IsSuccess) Passed[result.RecipeID] = result.TargetStar;
             Show();
-            _notice.text = result.IsSuccess ? $"시험 합격!  ★ {result.TargetStar} 달성" : "레시피를 눌러 다시 도전하세요";
+            var name = _recipes.Get(result.RecipeID).displayName;
+            string action = result.CookingPurpose == CookingPurpose.Unlock ? "개방" : "승급";
+            _notice.text = result.IsSuccess ? $"{name} {action} 완료!  ★ {result.TargetStar}" : "레시피를 눌러 다시 도전하세요";
         }
 
         public void Layout()

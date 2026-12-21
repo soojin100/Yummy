@@ -63,11 +63,10 @@ public sealed class ExplorationManager : MonoBehaviour
     private void HandleResult(BattleResult result)
     {
         LastResult = result;
-        if (result.Outcome == BattleResultType.Victory)
-        {
-            _defeated.Add((_pending.MapID, _pending.EncounterID));
-            ReturnToMap(true);
-        }
+        // 추가: 패배해도 결과 확인 후 탐사로 복귀한다. 승리한 적만 제거한다.
+        bool victory = result.Outcome == BattleResultType.Victory;
+        if (victory) _defeated.Add((_pending.MapID, _pending.EncounterID));
+        ReturnToMap(victory);
         BattleEnded?.Invoke(result);
     }
 

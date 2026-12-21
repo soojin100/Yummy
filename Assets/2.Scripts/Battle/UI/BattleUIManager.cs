@@ -13,14 +13,32 @@ public sealed class BattleUIManager : MonoBehaviour
     [SerializeField] private Font _skillFont;
     private SkillTable.Row _pending;
     private Button _defend;
-    private Text _feedback;
+    // 추가: 반복 조회를 줄이기 위해 화면 구성 요소와 선택 표시를 한 번만 연결한다.
+    private Text _feedback, _phaseText, _resultTitle, _attackLabel;
+    private Image _allyPanel, _enemyPanel;
+    private RectTransform _allyRing, _enemyRing, _allyArrow, _enemyArrow, _skillSlots, _skillTemplate;
+    private Font _runtimeFont;
+    private Rect _lastSafeArea;
+    private Vector2 _lastScreen, _lastRatios;
+    private BattlePhase _lastPhase;
+    private (BattleUIState state, GuardEmployee actor, bool available)? _commandState;
+    private static readonly Color TargetColor = new Color32(255, 97, 87, 255);
     private float _feedbackUntil;
     private int _feedbackFrame;
 
     private BattleManager _battle;
     private RectTransform _safe, _top, _bottom, _world, _allies, _enemies, _action, _result;
-    private Button _attack, _special;
-    private readonly List<Button> _skills = new();
+    private Button _attack, _special, _auto;
+    private Text _autoLabel;
+    private Color _autoIdle, _autoTextIdle;
+    private bool? _displayedAuto;
+    private readonly List<SkillView> _skills = new();
+    private sealed class SkillView
+    {
+        public Button Button;
+        public Text Label;
+        public SkillTable.Row Skill;
+    }
     private readonly List<EnemyView> _views = new();
     private bool _ready;
     private int _lockedFrame = -1;
@@ -37,6 +55,7 @@ public sealed class BattleUIManager : MonoBehaviour
     private sealed class GuardView
     {
         public GuardEmployee Unit;
+        public Transform Anchor;
         public Button Icon, Card;
         public Image Face, Avatar;
         public StatBar HP, SP;
@@ -76,10 +95,12 @@ public sealed class BattleUIManager : MonoBehaviour
         public Image Icon;
         public StatBar HP;
         public Text Weakness;
+        public BattleKnowledgeController.Entry Knowledge;
+        public AttributeType DisplayedWeakness;
         public bool Defeated;
     }
 
-    private bool Interactive => _battle.Turns.Phase == BattlePhase.Allies &&
+    private bool Interactive => !_battle.AutoMode && _battle.Turns.Phase == BattlePhase.Allies &&
         _lockedFrame != Time.frameCount && State != BattleUIState.Executing;
 
     private static RectTransform Child(Transform parent, string path) => (RectTransform)parent.Find(path);
@@ -100,6 +121,11 @@ public sealed class BattleUIManager : MonoBehaviour
         _world = Child(_canvas.transform,"EnemyWorldUIContainer");
         _safe = Child(_canvas.transform,"SafeArea");
         _top = Child(_safe,"TopPanel");
+        _auto = ButtonAt(_top, "AutoButton");
+        _autoLabel = Label(_auto.transform);
+        _autoIdle = _auto.image.color;
+        _autoTextIdle = _autoLabel.color;
+        _auto.onClick.AddListener(ToggleAuto);
         _bottom = Child(_safe,"BottomPanel");
         _result = Child(_safe,"ResultPanel");
         _allies = Child(_top,"BattleStatusPanel/AllyStatusContainer");
@@ -119,15 +145,29 @@ public sealed class BattleUIManager : MonoBehaviour
                 Execute(null, true);
         });
         if (!_skillFont)
-            _skillFont = Font.CreateDynamicFontFromOSFont(
-                new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 24);
-        if (_skillFont) _portraitLabel.font = _skillFont;
-        _feedback = Instantiate(Label(_top,"BattleStatusPanel/PhaseText"), _safe);
+            _skillFont = _runtimeFont = Font.CreateDynamicFontFromOSFont(
+                new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Arial" }, 24);
+        ApplyFont(_safe);
+        _phaseText = Label(_top,"BattleStatusPanel/PhaseText");
+        _resultTitle = Label(_result,"Title");
+        _attackLabel = Label(_attack.transform);
+        _allyPanel = _allies.GetComponent<Image>();
+        _enemyPanel = _enemies.GetComponent<Image>();
+        _skillSlots = Child(_skillMenu,"SkillButtonContainer");
+        _skillTemplate = Child(_skillSlots,"Template");
+        _allyRing = Child(_world,"AllyRing");
+        _enemyRing = Child(_world,"EnemyRing");
+        _allyRing.GetComponent<BattleSelectionRing>().color = Selected;
+        _enemyRing.GetComponent<BattleSelectionRing>().color = TargetColor;
+        _allyArrow = BattleSelectionRing.CreateArrow(_world,"SelectedAlly",Selected);
+        _enemyArrow = BattleSelectionRing.CreateArrow(_world,"SelectedEnemy",TargetColor);
+        _feedback = Instantiate(_phaseText, _safe);
         _feedback.name = "BattleFeedback";
         _feedback.raycastTarget = false;
         _feedback.alignment = TextAnchor.MiddleCenter;
         _feedback.color = Selected;
         _feedback.gameObject.AddComponent<Outline>();
+        _feedback.supportRichText = true;
         _feedback.resizeTextForBestFit = true;
         _feedback.resizeTextMaxSize = 28;
         _feedback.resizeTextMinSize = 9;
@@ -153,10 +193,44 @@ public sealed class BattleUIManager : MonoBehaviour
         SetVisible(false);
     }
 
+    private void ApplyFont(Transform root)
+    {
+        if (!_skillFont) return;
+        foreach (var label in root.GetComponentsInChildren<Text>(true))
+            label.font = _skillFont;
+    }
+
+    // 추가: 자동 모드 전환 시 수동으로 고르던 기술은 비용 없이 취소한다.
+    private void ToggleAuto()
+    {
+        if (!_ready || _lockedFrame == Time.frameCount) return;
+        _battle.SetAuto(!_battle.AutoMode);
+        _pending = null;
+        _lockedFrame = Time.frameCount;
+        State = _battle.Turns.Phase == BattlePhase.Allies
+            ? BattleUIState.CommandSelect : BattleUIState.Executing;
+    }
+
+    private void RefreshAuto(BattlePhase phase)
+    {
+        _auto.interactable = phase == BattlePhase.Allies || phase == BattlePhase.Enemies;
+        bool active = _battle.AutoMode;
+        if (_displayedAuto == active) return;
+        _displayedAuto = active;
+        _autoLabel.text = active ? "자동 중" : "자동";
+        _autoLabel.color = active ? Idle : _autoTextIdle;
+        _auto.image.color = active ? Selected : _autoIdle;
+    }
+
+    private void OnDestroy()
+    {
+        if (_runtimeFont) Destroy(_runtimeFont);
+    }
+
     private void SetVisible(bool visible)
     {
-        _safe.gameObject.SetActive(visible);
-        _world.gameObject.SetActive(visible);
+        if (_safe.gameObject.activeSelf != visible) _safe.gameObject.SetActive(visible);
+        if (_world.gameObject.activeSelf != visible) _world.gameObject.SetActive(visible);
     }
 
     public void ResetEncounter()
@@ -173,12 +247,18 @@ public sealed class BattleUIManager : MonoBehaviour
             Destroy(view.Icon.gameObject);
             Destroy(view.Hud.gameObject);
         }
-        foreach (var skill in _skills)
-            Destroy(skill.gameObject);
+        foreach (var view in _skills)
+        {
+            view.Skill = null;
+            view.Button.gameObject.SetActive(false);
+        }
         _guards.Clear();
         _views.Clear();
-        _skills.Clear();
+        _commandState = null;
+        _lastPhase = BattlePhase.Idle;
+        _lastScreen = Vector2.zero;
         _feedbackUntil = 0;
+        _feedbackFrame = -1;
         _pending = null;
         _ready = false;
         _lockedFrame = -1;
@@ -191,7 +271,8 @@ public sealed class BattleUIManager : MonoBehaviour
         SetVisible(true);
         BindGuards();
         BindEnemies();
-
+        _allyArrow.SetAsLastSibling();
+        _enemyArrow.SetAsLastSibling();
     }
 
     private void BindGuards()
@@ -205,11 +286,11 @@ public sealed class BattleUIManager : MonoBehaviour
             card.onClick.AddListener(() => Select(guard));
             _guards.Add(new GuardView
             {
-                Unit = guard, Icon = icon, Card = card,
+                Unit = guard, Anchor = guard.transform.Find("UIAnchor"), Icon = icon, Card = card,
                 Face = icon.transform.Find("Portrait").GetComponent<Image>(),
                 Avatar = card.transform.Find("Portrait").GetComponent<Image>(),
-                HP = new StatBar(card.transform, "HP", "HP "),
-                SP = new StatBar(card.transform, "SP", "SP ")
+                HP = new StatBar(card.transform, "HP", "체력 "),
+                SP = new StatBar(card.transform, "SP", "기력 ")
             });
         }
     }
@@ -227,57 +308,63 @@ public sealed class BattleUIManager : MonoBehaviour
             icon.gameObject.SetActive(true);
             var hud = Instantiate(_enemyHud,_world);
             hud.name = icon.name;
+            ApplyFont(hud);
             var badge = hud.Find("Weakness").GetComponent<Image>();
             badge.sprite = null;
             badge.color = Idle;
             var text = Label(badge.transform);
             text.color = Color.white;
+            text.text = "?";
             text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 7;
+            text.resizeTextMinSize = 10;
+            text.resizeTextMaxSize = 24;
             _views.Add(new EnemyView { Unit = unit, Anchor = unit.transform.Find("UIAnchor"),
-                Weakness = text, Icon = icon.GetComponent<Image>(), Hud = hud, HP = new StatBar(hud, "HP") });
+                Knowledge = _battle.Knowledge.Find(unit), Weakness = text,
+                Icon = icon.GetComponent<Image>(), Hud = hud, HP = new StatBar(hud, "HP") });
         }
     }
 
+    // 추가: 가장 많은 기술 수만큼만 버튼을 생성하고 직원 변경 시 내용만 교체한다.
     private void BindSkills(GuardEmployee guard)
     {
-        foreach (var old in _skills)
-        {
-            old.gameObject.SetActive(false);
-            Destroy(old.gameObject);
-        }
-        _skills.Clear();
-        var slots = Child(_skillMenu, "SkillButtonContainer");
         int count = guard.Skills.Length;
-        for (int i = 0; i < count; i++)
+        while (_skills.Count < count)
         {
+            var rect = Instantiate(_skillTemplate, _skillSlots);
+            var view = new SkillView { Button = rect.GetComponent<Button>(), Label = Label(rect) };
+            view.Label.resizeTextForBestFit = true;
+            view.Label.resizeTextMinSize = 8;
+            view.Button.onClick.AddListener(() => ChooseSkill(view));
+            _skills.Add(view);
+        }
+        for (int i = 0; i < _skills.Count; i++)
+        {
+            var view = _skills[i];
+            view.Button.gameObject.SetActive(i < count);
+            if (i >= count) { view.Skill = null; continue; }
             var skill = guard.Skills[i];
-            var rect = Instantiate(Child(slots,"Template"),slots);
-            rect.name = "Skill" + skill.ID;
+            var rect = (RectTransform)view.Button.transform;
             rect.anchorMin = new Vector2((i+.02f)/count,.1f);
             rect.anchorMax = new Vector2((i+.98f)/count,.9f);
-            rect.gameObject.SetActive(true);
-            var label = Label(rect);
-            if (_skillFont) label.font = _skillFont;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 8;
-            label.text = $"{skill.Name}\n{skill.SPCost} SP";
-            var button = rect.GetComponent<Button>();
-            button.interactable = guard.Stats.SP >= skill.SPCost;
-            button.onClick.AddListener(() =>
-            {
-                if (!Interactive || State != BattleUIState.SkillSelect || !button.interactable ||
-                    _battle.Allies.Selected != guard) return;
-                if (skill.TargetType == SkillTarget.SingleEnemy)
-                {
-                    _pending = skill;
-                    _battle.SelectEnemy(null);
-                    State = BattleUIState.TargetSelect;
-                }
-                else Execute(skill);
-            });
-            _skills.Add(button);
+            view.Button.interactable = guard.Stats.SP >= skill.SPCost;
+            if (view.Skill == skill) continue;
+            view.Skill = skill;
+            rect.name = "Skill" + skill.ID;
+            view.Label.text = $"{skill.Name}\n기력 {skill.SPCost}";
         }
+    }
+
+    private void ChooseSkill(SkillView view)
+    {
+        if (!Interactive || State != BattleUIState.SkillSelect || !view.Button.interactable ||
+            view.Skill == null || !_battle.Turns.CanAct(_battle.Allies.Selected)) return;
+        // 미리 선택한 적이 살아 있다면 일반 공격과 동일하게 바로 실행한다.
+        if (view.Skill.TargetType == SkillTarget.SingleEnemy && !_battle.CanAttack)
+        {
+            _pending = view.Skill;
+            State = BattleUIState.TargetSelect;
+        }
+        else Execute(view.Skill);
     }
 
     public void ShowFeedback(string message)
@@ -285,7 +372,11 @@ public sealed class BattleUIManager : MonoBehaviour
         if (_feedbackFrame != Time.frameCount) _feedback.text = "";
         _feedbackFrame = Time.frameCount;
         if (!_feedback.text.Contains(message))
-            _feedback.text += (_feedback.text.Length == 0 ? "" : "   ") + message;
+        {
+            string label = message == BattleActionController.BonusFeedback
+                ? $"<size=34>{message}</size>" : message;
+            _feedback.text += (_feedback.text.Length == 0 ? "" : "   ") + label;
+        }
         _feedbackUntil = Time.unscaledTime + 1.1f;
     }
 
@@ -305,7 +396,7 @@ public sealed class BattleUIManager : MonoBehaviour
         var guard = hit.collider.GetComponentInParent<GuardEmployee>();
         if (guard) Select(guard);
         var enemy = hit.collider.GetComponentInParent<EnemyBase>();
-        if (!enemy || !enemy.Stats.Alive || State == BattleUIState.SkillSelect) return;
+        if (!enemy || !enemy.Stats.Alive) return;
         _battle.SelectEnemy(enemy);
         if (State == BattleUIState.TargetSelect && _battle.CanAttack)
             Execute(_pending);
@@ -342,9 +433,11 @@ public sealed class BattleUIManager : MonoBehaviour
         }
         if (!_ready) Bind();
 
-        _feedback.gameObject.SetActive(Time.unscaledTime < _feedbackUntil);
+        bool feedback = Time.unscaledTime < _feedbackUntil;
+        if (_feedback.gameObject.activeSelf != feedback) _feedback.gameObject.SetActive(feedback);
         UpdateLayout();
         UpdatePhase(phase);
+        RefreshAuto(phase);
         UpdateGuards();
         UpdateCommands();
         UpdateEnemies();
@@ -353,8 +446,14 @@ public sealed class BattleUIManager : MonoBehaviour
     private void UpdateLayout()
     {
         Vector2 screen = new Vector2(Screen.width,Screen.height);
-        _safe.anchorMin = Screen.safeArea.min / screen;
-        _safe.anchorMax = Screen.safeArea.max / screen;
+        Rect area = Screen.safeArea;
+        var ratios = new Vector2(_topRatio, _bottomRatio);
+        if (_lastScreen == screen && _lastSafeArea == area && _lastRatios == ratios) return;
+        _lastScreen = screen;
+        _lastSafeArea = area;
+        _lastRatios = ratios;
+        _safe.anchorMin = area.min / screen;
+        _safe.anchorMax = area.max / screen;
         _top.anchorMin = new Vector2(0,1-_topRatio);
         _bottom.anchorMax = new Vector2(1,_bottomRatio);
         Rect viewport = new Rect(_safe.anchorMin,_safe.anchorMax - _safe.anchorMin);
@@ -371,16 +470,17 @@ public sealed class BattleUIManager : MonoBehaviour
         else if (State == BattleUIState.Executing && _lockedFrame != Time.frameCount)
             State = BattleUIState.CommandSelect;
 
+        if (_lastPhase == phase) return;
+        _lastPhase = phase;
         _result.gameObject.SetActive(result);
         _action.gameObject.SetActive(!result);
         if (result)
-            Label(_result,"Title").text = _battle.Result.Outcome == BattleResultType.Victory ? "VICTORY" : "DEFEAT";
+            _resultTitle.text = _battle.Result.Outcome == BattleResultType.Victory ? "승리" : "패배";
 
         bool alliesTurn = phase == BattlePhase.Allies;
-        Label(_top,"BattleStatusPanel/PhaseText").text = result ? "RESULT" :
-            alliesTurn ? "ALLY TURN" : "ENEMY TURN";
-        _allies.GetComponent<Image>().color = alliesTurn ? new Color32(27,110,104,255) : Idle;
-        _enemies.GetComponent<Image>().color = phase == BattlePhase.Enemies ? new Color32(157,54,75,255) : Idle;
+        _phaseText.text = result ? "전투 결과" : alliesTurn ? "아군 차례" : "적군 차례";
+        _allyPanel.color = alliesTurn ? new Color32(27,110,104,255) : Idle;
+        _enemyPanel.color = phase == BattlePhase.Enemies ? new Color32(157,54,75,255) : Idle;
     }
 
     private static void SetAlpha(Image image, float alpha)
@@ -393,6 +493,7 @@ public sealed class BattleUIManager : MonoBehaviour
     private void UpdateGuards()
     {
         var selected = _battle.Allies.Selected;
+        Transform anchor = null;
         foreach (var view in _guards)
         {
             var guard = view.Unit;
@@ -405,6 +506,7 @@ public sealed class BattleUIManager : MonoBehaviour
             view.HP.Refresh(guard.Stats.HP, guard.Stats.Base.MaxHP);
             view.SP.Refresh(guard.Stats.SP, guard.Stats.Base.MaxSP);
             if (selected != guard) continue;
+            anchor = view.Anchor;
             _portrait.sprite = view.Avatar.sprite;
             _portrait.color = view.Avatar.color;
             _portraitLabel.text = guard.Label;
@@ -414,30 +516,36 @@ public sealed class BattleUIManager : MonoBehaviour
             _portrait.color = Idle;
             _portraitLabel.text = "-";
         }
-        Ring("AllyRing", selected && State != BattleUIState.Result ? selected.transform : null);
+        bool show = selected && selected.Stats.Alive && _battle.Turns.Phase == BattlePhase.Allies;
+        Ring(_allyRing, show ? selected.transform : null);
+        Arrow(_allyArrow, show ? anchor : null, 0);
     }
 
     private void UpdateCommands()
     {
         var selected = _battle.Allies.Selected;
+        bool available = Interactive && _battle.Turns.CanAct(selected);
+        if (_commandState.HasValue && _commandState.Value == (State, selected, available)) return;
+        _commandState = (State, selected, available);
         bool skills = State == BattleUIState.SkillSelect;
+        if (_lastPhase == BattlePhase.Allies)
+            _phaseText.text = State == BattleUIState.TargetSelect ? "적 선택" :
+                skills ? "기술 선택" : "아군 차례";
         _commands.gameObject.SetActive(!skills);
         _portrait.gameObject.SetActive(!skills);
         _skillMenu.gameObject.SetActive(skills);
-        _attack.interactable = Interactive && _battle.Turns.CanAct(selected);
+        _attack.interactable = available;
         _special.interactable = _attack.interactable && selected.Skills.Length > 0;
         _defend.interactable = _attack.interactable && State == BattleUIState.CommandSelect;
-        Label(_attack.transform).text = State == BattleUIState.TargetSelect ? "PICK TARGET\n(CANCEL)" : "ATTACK";
-        if (skills && selected)
-            for (int i = 0; i < _skills.Count; i++)
-                _skills[i].interactable = Interactive && selected.Stats.SP >= selected.Skills[i].SPCost;
+        _attackLabel.text = State == BattleUIState.TargetSelect ? "대상 선택\n(취소)" : "일반 공격";
     }
 
     private void UpdateEnemies()
     {
         bool alliesTurn = _battle.Turns.Phase == BattlePhase.Allies;
         var target = _battle.Enemies.Selected;
-        Ring("EnemyRing",target && alliesTurn ? target.transform : null);
+        Ring(_enemyRing, target && alliesTurn ? target.transform : null);
+        EnemyView selected = null;
         foreach (var view in _views)
         {
             if (view.Defeated) continue;
@@ -452,43 +560,71 @@ public sealed class BattleUIManager : MonoBehaviour
                 else Label(view.Icon.transform).text = "$";
                 continue;
             }
-            var known = _battle.Knowledge.Find(view.Unit);
-            if (known != null)
-                view.Weakness.text = known.Weakness switch
+            if (view.Knowledge != null && view.DisplayedWeakness != view.Knowledge.Weakness)
+            {
+                view.DisplayedWeakness = view.Knowledge.Weakness;
+                view.Weakness.text = view.DisplayedWeakness switch
                 {
-                    AttributeType.Sharp => "SH",
-                    AttributeType.Squishy => "SQ",
-                    AttributeType.Damp => "DA",
-                    AttributeType.Fluffy => "FL",
-                    AttributeType.Hard => "HA",
+                    AttributeType.Sharp => "뾰족",
+                    AttributeType.Squishy => "말랑",
+                    AttributeType.Damp => "축축",
+                    AttributeType.Fluffy => "보송",
+                    AttributeType.Hard => "단단",
                     _ => "?"
                 };
-            view.Icon.color = target == view.Unit && alliesTurn ? Selected : new Color32(241,86,91,255);
+            }
+            if (target == view.Unit && alliesTurn) selected = view;
+            view.Icon.color = selected == view ? Selected : new Color32(241,86,91,255);
             if (view.Anchor && Place(view.Hud,view.Anchor.position))
                 view.HP.Refresh(stats.HP, stats.Base.MaxHP);
             else view.Hud.gameObject.SetActive(false);
         }
+        Arrow(_enemyArrow, selected?.Anchor, selected == null ? 0 : selected.Hud.rect.height);
     }
 
-    private bool Place(RectTransform r, Vector3 position)
+    // 추가: 양쪽 선택을 독립적으로 표시하고 적의 체력 바와 약점 아이콘 위로 띄운다.
+    private void Arrow(RectTransform arrow, Transform anchor, float hudHeight)
     {
-        Vector3 p = _camera.WorldToScreenPoint(position);
+        if (!anchor || !Place(arrow, anchor.position, out var screenPoint))
+        {
+            arrow.gameObject.SetActive(false);
+            return;
+        }
+        var local = arrow.localPosition;
+        float bob = 8f * (1 + Mathf.Sin(Time.unscaledTime * 5f));
+        float top = (_camera.pixelRect.yMax - screenPoint.y) / _canvas.scaleFactor;
+        float offset = hudHeight + 8f;
+        if (hudHeight > 0 && top < offset + arrow.rect.height + 16)
+        {
+            // 후열의 상단 여백이 부족하면 체력 바 옆으로 옮긴다.
+            local.x += local.x > 0 ? -100 : 100;
+            offset = 4;
+        }
+        local.y += Mathf.Min(offset + bob, top - arrow.rect.height);
+        arrow.localPosition = local;
+    }
+
+    private bool Place(RectTransform r, Vector3 position) =>
+        Place(r,position,out _);
+
+    private bool Place(RectTransform r, Vector3 position, out Vector3 p)
+    {
+        p = _camera.WorldToScreenPoint(position);
         if (p.z <= 0 || !_camera.pixelRect.Contains(p)) return false;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_world,p,null,out var local);
         r.localPosition = local;
-        r.gameObject.SetActive(true);
+        if (!r.gameObject.activeSelf) r.gameObject.SetActive(true);
         return true;
     }
 
-    private void Ring(string name, Transform unit)
+    private void Ring(RectTransform ring, Transform unit)
     {
-        var ring = Child(_world,name);
-        if (!unit || !Place(ring,unit.position))
+        if (!unit || !Place(ring,unit.position,out var point))
         {
             ring.gameObject.SetActive(false);
             return;
         }
-        float diameter = Vector3.Distance(_camera.WorldToScreenPoint(unit.position),
+        float diameter = Vector3.Distance(point,
             _camera.WorldToScreenPoint(unit.position + _camera.transform.right * 1.55f)) / _canvas.scaleFactor;
         ring.sizeDelta = new Vector2(diameter,diameter * .62f);
     }

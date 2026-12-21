@@ -27,7 +27,7 @@ namespace RainbowBridge.CookingExam
         private StepRow[] _sequence;
         private readonly List<CookingStepResult> _scores = new();
         private CookingMiniGameBase _game;
-        private GameRow _row;
+        private GameRow[] _plan;
         private bool _running;
         // 추가: 매장 레시피 버튼으로 들어온 경우에는 시험 선택 화면을 먼저 표시한다.
         private RecipeExamMenu _menu;
@@ -39,7 +39,7 @@ namespace RainbowBridge.CookingExam
         {
             _pending = null;
             _callback = null;
-            RecipeExamMenu.ResetSession();
+            RecipeExamProgress.ResetSession();
         }
 
         // The caller checks sales experience before requesting an exam and owns all persistence.
@@ -92,7 +92,13 @@ namespace RainbowBridge.CookingExam
             return _configuration.GetData(1) != null;
         }
 
-        public bool TryBegin(CookingRequestData request, Action<CookingResult> callback = null)
+        public bool TryBegin(CookingRequestData request, Action<CookingResult> callback = null) =>
+            BeginExam(request, callback, false);
+
+        internal bool BeginFromMenu(CookingRequestData request, Action<CookingResult> callback) =>
+            BeginExam(request, callback, true);
+
+        private bool BeginExam(CookingRequestData request, Action<CookingResult> callback, bool fromMenu)
         {
             if (_running || request == null || string.IsNullOrWhiteSpace(request.RecipeID)) return false;
             if (!LoadTables()) return false;
@@ -104,12 +110,18 @@ namespace RainbowBridge.CookingExam
             _config = _configuration.GetData(1);
             _sequence = _steps.SelectSteps(request.RecipeID, request.TargetStar);
             if (_config == null || _sequence.Length == 0 || _config.transitionSeconds <= 0) return false;
-            foreach (var step in _sequence)
+            _plan = new GameRow[_sequence.Length];
+            for (int i = 0; i < _sequence.Length; i++)
             {
-                var game = _games.GetData(step.miniGameId);
+                var step = _sequence[i];
+                var game = _games.GetData(step.miniGameId)?.ForStep(step);
                 if (game == null || step.weight <= 0 || game.duration <= 0 || game.tolerance <= 0 ||
-                    game.requiredCount <= 0 || !Stage.Has(game.toolPrefabKey) || !Stage.Has(game.ingredientPrefabKey) ||
+                    game.requiredCount <= 0 || game.inputRate <= 0 ||
+                    (game.Kind != GameKind.Placement && game.targetValue <= 0) ||
+                    ((game.Kind == GameKind.Placement || game.Kind == GameKind.Shaping) && game.dropRadius <= 0) ||
+                    !Stage.Has(game.toolPrefabKey) || !Stage.HasIngredient(game) ||
                     !Stage.Has(game.finishedPrefabKey) || !Stage.Rig.Points.Find(game.cameraPoint)) return false;
+                _plan[i] = game;
             }
             _menu?.Hide();
             _running = true;
@@ -123,7 +135,7 @@ namespace RainbowBridge.CookingExam
             UI.Open();
             UI.RecipeName.text = recipe.displayName;
             UI.Stars.text = $"현재 ★ {request.CurrentStar}     →     목표 ★ {request.TargetStar}";
-            StartCoroutine(Play());
+            StartCoroutine(Play(fromMenu));
             return true;
         }
 
@@ -149,22 +161,23 @@ namespace RainbowBridge.CookingExam
             if (_game != null && !_game.Done) _game.Finish();
         }
 
-        private System.Collections.IEnumerator Play()
+        private System.Collections.IEnumerator Play(bool fromMenu)
         {
-            foreach (var step in _sequence)
+            for (int i = 0; i < _sequence.Length; i++)
             {
-                _row = _games.GetData(step.miniGameId);
-                Stage.Show(_row);
-                _game = CookingStepController.Create(_row, Stage);
+                var step = _sequence[i];
+                var row = _plan[i];
+                Stage.Show(row);
+                _game = CookingMiniGameBase.Create(row, Stage);
                 UI.Step.text = $"{_scores.Count + 1} / {_sequence.Length}    {step.displayName}";
-                UI.BeginStep(_row);
-                UI.Refresh(_game, _row);
+                UI.BeginStep(row);
+                UI.Refresh(_game, row);
                 UI.Input.Bind(_game, Stage);
                 while (!_game.Done)
                 {
                     yield return null;
                     _game.Tick(Time.deltaTime);
-                    UI.Refresh(_game, _row);
+                    UI.Refresh(_game, row);
                 }
                 UI.Input.Bind(null, null);
                 UI.ActionButton.interactable = false;
@@ -172,15 +185,10 @@ namespace RainbowBridge.CookingExam
                 _scores.Add(new CookingStepResult { StepID = step.id, DisplayName = step.displayName,
                     Score = score, Weight = step.weight });
                 UI.ActionButton.gameObject.SetActive(false);
-                if (_row.Motion != FinishMotion.None)
+                if (row.Motion != FinishMotion.None)
                 {
                     UI.Instruction.text = step.displayName;
-                    for (float t = 0; t < 1; t += Time.deltaTime / _config.transitionSeconds)
-                    {
-                        Stage.Animate(_row.Motion, t);
-                        yield return null;
-                    }
-                    Stage.Animate(_row.Motion, 1);
+                    yield return Stage.PlayFinish(row.Motion, _config.transitionSeconds);
                 }
                 // 추가: 연출이 끝난 상태에서 조리 결과를 보여 주고 다음 단계 입력을 차단한다.
                 UI.Instruction.text = $"{step.displayName}   {score:0.0}점";
@@ -195,7 +203,9 @@ namespace RainbowBridge.CookingExam
                 CookingPurpose = _request.CookingPurpose, IsSuccess = average >= _recipe.testScore,
                 FinalScore = average, StepResults = _scores.ToArray()
             };
-            Stage.Dish(_row.finishedPrefabKey);
+            // 추가: 매장 시험은 채점 즉시 반영한다. 외부 요청과 에디터 단독 시험은 호출자가 관리한다.
+            if (fromMenu && Result.IsSuccess) RecipeExamProgress.Apply(Result);
+            Stage.Dish();
             UI.ShowResult(Result, _recipe);
         }
 
@@ -212,6 +222,29 @@ namespace RainbowBridge.CookingExam
             UI.Close();
             Confirmed?.Invoke(result);
             callback?.Invoke(result);
+        }
+    }
+
+    // 추가: 매장 기본 개방 및 판매 자동 승급과 별도로 실제 시험을 통과한 등급을 추적한다.
+    internal static class RecipeExamProgress
+    {
+        private static readonly Dictionary<string, int> Passed = new();
+        public static void ResetSession() => Passed.Clear();
+        public static int Star(string id) => Passed.TryGetValue(id, out var star) ? star : 0;
+
+        public static void Apply(CookingResult result)
+        {
+            string id = result.RecipeID;
+            if (!result.IsSuccess || Star(id) >= result.TargetStar) return;
+
+            var progress = CookingManager.Instance.GetOrCreate(id);
+            progress.isUnlocked = true;
+            progress.star = Mathf.Max(progress.star, result.TargetStar);
+            Passed[id] = result.TargetStar;
+
+            var restaurant = RestaurantManager.Instance;
+            if (!restaurant.GetUnlockedRecipes().Contains(id))
+                restaurant.UnlockRecipe(id);
         }
     }
 }

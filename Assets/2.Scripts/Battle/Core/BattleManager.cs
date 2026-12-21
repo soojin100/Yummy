@@ -19,6 +19,9 @@ public sealed class BattleManager : MonoBehaviour
     private Action<BattleResult> _onComplete;
     private BattleActionController _actions;
     private BattleConfigTable.Row _config;
+    [SerializeField, Min(.1f)] private float _autoActionInterval = .8f;
+    private Coroutine _autoRoutine;
+    public bool AutoMode { get; private set; }
 
     public BattleKnowledgeController Knowledge { get; private set; }
     public BattleTurnController Turns { get; private set; } = new();
@@ -111,13 +114,62 @@ public sealed class BattleManager : MonoBehaviour
             Enemies.Select(enemy);
     }
 
+    // 추가: 적 턴은 기존 코루틴에 맡기고 자동 모드는 아군 행동만 예약한다.
+    public void SetAuto(bool enabled)
+    {
+        if (AutoMode == enabled) return;
+        if (enabled && Turns.Phase != BattlePhase.Allies && Turns.Phase != BattlePhase.Enemies) return;
+        AutoMode = enabled;
+        if (_autoRoutine != null) StopCoroutine(_autoRoutine);
+        _autoRoutine = enabled ? StartCoroutine(AutoTurn()) : null;
+    }
+
+    private IEnumerator AutoTurn()
+    {
+        var interval = new WaitForSeconds(Mathf.Max(.1f, _autoActionInterval));
+        yield return null;
+        while (AutoMode)
+        {
+            if (Turns.Phase == BattlePhase.Enemies)
+            {
+                yield return null;
+                continue;
+            }
+            var guard = Allies.Selected;
+            if (!Turns.CanAct(guard))
+            {
+                guard = null;
+                foreach (var member in Allies.Members)
+                {
+                    if (!Turns.CanAct(member)) continue;
+                    guard = member;
+                    break;
+                }
+            }
+            if (!guard) break;
+            var skill = _actions.ChooseAttack(guard, Enemies, out var target);
+            if (!target) break;
+            SelectGuard(guard);
+            SelectEnemy(target);
+            // 화살표로 대상을 먼저 보여 주고, 해제하면 대기 중인 공격도 취소한다.
+            yield return interval;
+            if (!AutoMode || !CanAttack || Allies.Selected != guard || Enemies.Selected != target) break;
+            if (!TryUseSkill(skill)) break;
+        }
+        AutoMode = false;
+        _autoRoutine = null;
+    }
+
     public void Attack() => UseSkill(null);
 
-    public void UseSkill(SkillTable.Row skill)
+    public void UseSkill(SkillTable.Row skill) => TryUseSkill(skill);
+
+    private bool TryUseSkill(SkillTable.Row skill)
     {
         var guard = Allies.Selected;
-        if (Turns.CanAct(guard) && _actions.TryAct(guard, Enemies, skill))
-            EndAction(guard);
+        if (!Turns.CanAct(guard) || !_actions.TryAct(guard, Enemies, skill)) return false;
+        EndAction(guard);
+        return true;
     }
 
     public void Defend()
@@ -150,12 +202,13 @@ public sealed class BattleManager : MonoBehaviour
 
     private IEnumerator EnemyTurn()
     {
+        var interval = new WaitForSeconds(_config.EnemyAttackInterval);
         foreach (var enemy in Enemies.Members)
         {
             if (!enemy.Stats.Alive)
                 continue;
 
-            yield return new WaitForSeconds(_config.EnemyAttackInterval);
+            yield return interval;
             var guard = Allies.RandomSurvivor();
             _actions.EnemyAttack(enemy, guard);
             Allies.RemoveIfDefeated(guard);
@@ -172,6 +225,7 @@ public sealed class BattleManager : MonoBehaviour
 
     private void Finish(BattleResultType outcome)
     {
+        AutoMode = false;
         Result = new BattleResult(_encounter, outcome);
         Knowledge.Clear();
         Turns.Finish();
@@ -180,6 +234,8 @@ public sealed class BattleManager : MonoBehaviour
     public void ResetEncounter()
     {
         StopAllCoroutines();
+        AutoMode = false;
+        _autoRoutine = null;
         Knowledge?.Clear();
         _actions = null;
         GetComponent<BattleUIManager>().ResetEncounter();

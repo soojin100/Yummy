@@ -1,12 +1,14 @@
-﻿id,miniGameType,toolPrefabKey,ingredientPrefabKey,targetValue,tolerance,duration,inputRate,requiredCount,instruction,motion,cameraPoint,finishedPrefabKey,dropRadius,layoutRadius,minRadius,maxRadius,maxAngle
-1,Measuring,Cup,Flour,100,45,12,28,1,컵을 누르고 있다가 목표량에서 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85
-2,Mixing,Whisk,Batter,3,3,14,1,1,볼 안을 원으로 드래그하세요,None,Overhead,Stack,0.72,0.95,0.38,1.85,85
-3,Measuring,Pitcher,PancakeBatter,120,55,12,35,1,용기를 길게 눌러 반죽을 부으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85
-4,Timing,Spatula,Pancake,4,1.6,8,1,1,노릇하게 익으면 목표선에 맞춰 뒤집으세요,Flip,Angle,Stack,0.72,0.95,0.38,1.85,85
-5,Placement,Plate,Pancake,0,0.85,12,1,1,팬케이크를 접시의 표시 위에 놓으세요,None,Overhead,Stack,0.72,0.95,0.38,1.85,85
-6,Measuring,Bottle,Syrup,60,30,10,22,1,병을 누르고 있다가 목표량에서 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85
-7,Mixing,Whisk,Dough,4,4,16,1,1,볼 안을 원으로 드래그하세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85
-8,Shaping,Tray,DoughBall,1,0.55,20,0.6,3,반죽을 표시로 끌고 목표 크기에서 놓으세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85
-9,Placement,CookieTray,Chocolate,0,0.6,16,1,3,초콜릿을 쿠키 위 표시에 놓으세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85
-10,Timing,Oven,BakedTray,5,2,10,1,1,표시선에서 오븐 또는 완료를 누르세요,Slide,Angle,CookiePlate,0.72,0.95,0.38,1.85,85
-11,Placement,Plate,Cookie,0,0.75,16,1,3,쿠키를 접시의 표시 위에 놓으세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85
+﻿id,miniGameType,toolPrefabKey,ingredientPrefabKey,targetValue,tolerance,duration,inputRate,requiredCount,instruction,motion,cameraPoint,finishedPrefabKey,dropRadius,layoutRadius,minRadius,maxRadius,maxAngle,surfaceHeight
+1,Measuring,Cup,Flour,100,18,12,28,1,컵을 누르다가 초록 구간에서 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85,0.52
+2,Mixing,Whisk,Batter,3,0.65,14,1,1,볼 안을 원으로 젓다가 초록 구간에서 손을 떼세요,None,Overhead,Stack,0.72,0.95,0.38,1.85,85,0.52
+3,Measuring,Pitcher,PancakeBatter,120,21,12,35,1,용기를 누르다가 초록 구간에서 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85,0.52
+4,Timing,Spatula,Pancake,4,0.7,8,1,1,초록 구간에서 팬케이크를 뒤집으세요,Flip,Angle,Stack,0.72,0.95,0.38,1.85,85,0.52
+5,Placement,Stack,Butter,0,0.64,12,1,1,버터 중심이 팬케이크의 원 안에 오도록 놓으세요,None,Overhead,Stack,0.64,0.95,0.38,1.85,85,1.3
+6,Measuring,Bottle,Syrup,60,12,10,22,1,시럽 병을 누르다가 초록 구간에서 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85,0.52
+7,Mixing,Whisk,Dough,4,0.75,16,1,1,볼 안을 원으로 젓다가 초록 구간에서 손을 떼세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85,0.52
+8,Shaping,Tray,DoughBall,1,0.35,20,0.6,3,반죽을 원으로 옮겨 초록 구간에서 놓으세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85,0.52
+9,Placement,CookieTray,Chocolate,0,0.6,16,1,3,초콜릿을 쿠키 위 표시에 놓으세요,None,Overhead,CookiePlate,0.6,0.95,0.38,1.85,85,0.52
+10,Timing,Oven,BakedTray,5,0.85,10,1,1,초록 구간에서 오븐 또는 완료를 누르세요,Slide,Angle,CookiePlate,0.72,0.95,0.38,1.85,85,0.52
+11,Placement,Plate,Cookie,0,0.72,16,1,3,쿠키를 접시의 표시 위에 놓으세요,None,Overhead,CookiePlate,0.72,0.95,0.38,1.85,85,0.52
+12,Measuring,Cup,Batter,75,15,12,24,1,계량컵을 누르고 우유가 목표량에 닿으면 놓으세요,None,Angle,Stack,0.72,0.95,0.38,1.85,85,0.52
+13,Placement,Stack,Chocolate,0,0.49,16,1,3,초콜릿을 팬케이크 위에 하나씩 올리세요,None,Overhead,Stack,0.49,0.94,0.38,1.85,85,1.38

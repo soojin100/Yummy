@@ -9,6 +9,9 @@ public sealed class InvestigationManager : MonoBehaviour
     [SerializeField] private int[] _sampleGuardIDs = { 1, 2, 3 };
     private EmployeeData[] _guards;
     private GameObject _contact;
+    // 추가: 복귀 시 겹쳐 있던 적과 즉시 재전투하는 것을 방지한다.
+    private GameObject _recentOpponent;
+    private float _retryAt;
 
     private void Awake() => _guards = EmployeeData.CreateSampleGuards(_sampleGuardIDs);
 
@@ -19,7 +22,7 @@ public sealed class InvestigationManager : MonoBehaviour
     public void Encounter(GameObject contact, string id, int[] enemies)
     {
         if (!_mapRoot || !_mapRoot.activeInHierarchy || !contact || !_player || !_exploration ||
-            _contact || enemies == null || enemies.Length == 0)
+            _contact || (contact == _recentOpponent && Time.time < _retryAt) || enemies == null || enemies.Length == 0)
             return;
 
         if (_exploration.IsDefeated(_mapID, id))
@@ -55,6 +58,8 @@ public sealed class InvestigationManager : MonoBehaviour
         if (victory && _contact)
             _contact.SetActive(false);
 
+        _recentOpponent = victory ? null : _contact;
+        _retryAt = Time.time + 1f;
         _contact = null;
         _player.SetPositionAndRotation(data.PlayerPosition, data.PlayerRotation);
         _mapRoot.SetActive(true);
