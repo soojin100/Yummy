@@ -8,6 +8,9 @@ public class CounterManager : MonoBehaviour
     [SerializeField] private Transform counterPoint;
     [SerializeField] private Transform exitPoint;
 
+    [Header("Cashier Position")]
+    [SerializeField] private Transform cashierStandPoint;
+
     [Header("Queue Settings")]
     [SerializeField] private float queueSpacing = 1.5f;
 
@@ -26,13 +29,47 @@ public class CounterManager : MonoBehaviour
 
     private float paymentTimer;
     private bool isPaying;
+    private bool cashierFacingCounter;
 
     public Transform CounterPoint => counterPoint;
     public Transform ExitPoint => exitPoint;
 
+    public Transform CurrentCashierTransform =>
+        currentCashier != null ? currentCashier.transform : null;
+
+    private void Start()
+    {
+        PrepareCashier();
+    }
+
     private void Update()
     {
         ProcessPayment();
+    }
+
+    // 게임 시작 시 캐셔 배치
+    private void PrepareCashier()
+    {
+        if (currentCashier != null)
+            return;
+
+        if (cashierStandPoint == null)
+        {
+            Debug.LogError("CashierStandPoint가 지정되지 않았습니다.");
+            return;
+        }
+
+        currentCashier = FindAvailableCashier();
+
+        if (currentCashier == null)
+        {
+            Debug.LogWarning("캐셔 직원을 찾을 수 없습니다.");
+            return;
+        }
+
+        cashierFacingCounter = false;
+
+        currentCashier.MoveToCashierPosition(cashierStandPoint);
     }
 
     // 대기열 등록
@@ -60,20 +97,16 @@ public class CounterManager : MonoBehaviour
         if (counterPoint == null)
             return;
 
-        // 카운터 뒤쪽 방향
         Vector3 backward = Vector3.right;
 
-        // 결제 중인 손님이 있으면 그 뒤부터 대기
         int startIndex = currentCustomer != null ? 1 : 0;
 
-        // 파괴된 손님 제거
         for (int i = paymentQueue.Count - 1; i >= 0; i--)
         {
             if (paymentQueue[i] == null)
                 paymentQueue.RemoveAt(i);
         }
 
-        // 대기 순서대로 위치 계산
         for (int i = 0; i < paymentQueue.Count; i++)
         {
             CustomerController customer = paymentQueue[i];
@@ -94,23 +127,30 @@ public class CounterManager : MonoBehaviour
             paymentTimer += Time.deltaTime;
 
             if (paymentTimer >= paymentTime)
-            {
                 CompletePayment();
-            }
 
             return;
         }
 
-        // 현재 결제 중인 손님이 있으면 대기
-        if (currentCustomer != null)
-            return;
-
-        if (paymentQueue.Count == 0)
-            return;
-
-        currentCashier = FindAvailableCashier();
-
+        // 캐셔가 없으면 다시 찾기
         if (currentCashier == null)
+        {
+            PrepareCashier();
+            return;
+        }
+
+        // 캐셔가 도착할 때까지 대기
+        if (!currentCashier.HasReachedWorkPosition)
+            return;
+
+        // 캐셔가 손님 방향을 바라보도록 한 번만 회전
+        if (!cashierFacingCounter)
+        {
+            currentCashier.FaceCounter(counterPoint);
+            cashierFacingCounter = true;
+        }
+
+        if (currentCustomer != null || paymentQueue.Count == 0)
             return;
 
         CustomerController nextCustomer = paymentQueue[0];
@@ -122,27 +162,21 @@ public class CounterManager : MonoBehaviour
             return;
         }
 
-        // 대기열에서 첫 번째 손님 꺼내기
         paymentQueue.RemoveAt(0);
 
         currentCustomer = nextCustomer;
 
         Debug.Log($"손님 {currentCustomer.CustomerID}: 계산대로 이동");
 
-        // 카운터로 이동
         currentCustomer.MoveToPaymentCounter(counterPoint);
 
-        // 나머지 손님들 앞으로 이동
         UpdateQueuePositions();
     }
 
     // 손님이 카운터에 도착했을 때 호출
     public void StartPayment(CustomerController customer)
     {
-        if (customer == null)
-            return;
-
-        if (customer != currentCustomer)
+        if (customer == null || customer != currentCustomer)
             return;
 
         if (isPaying)
@@ -165,12 +199,10 @@ public class CounterManager : MonoBehaviour
         }
 
         currentCustomer = null;
-        currentCashier = null;
 
         paymentTimer = 0f;
         isPaying = false;
 
-        // 다음 대기 손님 위치 갱신
         UpdateQueuePositions();
     }
 
@@ -200,8 +232,6 @@ public class CounterManager : MonoBehaviour
         if (currentCustomer == customer)
         {
             currentCustomer = null;
-            currentCashier = null;
-
             isPaying = false;
             paymentTimer = 0f;
         }

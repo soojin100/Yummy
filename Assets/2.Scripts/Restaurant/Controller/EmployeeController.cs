@@ -13,6 +13,15 @@ public class EmployeeController : MonoBehaviour
     [Header("서빙 설정")]
     [SerializeField] private Transform carryPoint;
 
+    [Header("회전 설정")]
+    [SerializeField] private float rotationSpeed = 720f;
+
+    [Header("청소 설정")]
+    [SerializeField] private TrashManager trashManager;
+    [SerializeField] private float cleaningTime = 3f;
+
+    private TrashObject assignedTrash;
+    private float cleaningTimer;
     private OrderData assignedOrder;
     private CookingStation assignedStation;
     private CustomerController assignedCustomer;
@@ -23,10 +32,22 @@ public class EmployeeController : MonoBehaviour
         MoveToCookingStation,
         Cooking,
         MoveToFood,
-        MoveToCustomer
+        WaitingFoodPickupFacing,
+        MoveToCustomer,
+        WaitingFoodDropFacing,
+        MoveToCashier,
+        MoveToTrash,
+        Cleaning
     }
 
     private EmployeeWorkState workState = EmployeeWorkState.Idle;
+
+    private bool isTurning;
+    private Quaternion targetRotation;
+
+    private bool isAtCashierPosition;
+
+    public bool HasReachedWorkPosition => isAtCashierPosition;
 
     public bool IsAvailable =>
         assignedOrder == null &&
@@ -41,8 +62,11 @@ public class EmployeeController : MonoBehaviour
 
         if (agent != null)
         {
-            agent.avoidancePriority = 20;
+            agent.radius = 0.35f;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            agent.avoidancePriority = 20;
+            agent.autoRepath = true;
+            agent.updateRotation = true;
         }
 
         if (carryPoint == null)
@@ -51,6 +75,12 @@ public class EmployeeController : MonoBehaviour
 
     private void Update()
     {
+        if (isTurning)
+        {
+            UpdateRotation();
+            return;
+        }
+
         switch (workState)
         {
             case EmployeeWorkState.MoveToCookingStation:
@@ -61,9 +91,33 @@ public class EmployeeController : MonoBehaviour
                 CheckFoodArrival();
                 break;
 
+            case EmployeeWorkState.WaitingFoodPickupFacing:
+                PickUpFood();
+                break;
+
             case EmployeeWorkState.MoveToCustomer:
                 CheckCustomerArrival();
                 break;
+
+            case EmployeeWorkState.WaitingFoodDropFacing:
+                PlaceFood();
+                break;
+
+            case EmployeeWorkState.MoveToCashier:
+                CheckCashierArrival();
+                break;
+            case EmployeeWorkState.MoveToTrash:
+                CheckTrashArrival();
+                break;
+
+            case EmployeeWorkState.Cleaning:
+                UpdateCleaning();
+                break;
+        }
+        if (jobType == EmployeeJobType.Cleaning &&
+    workState == EmployeeWorkState.Idle)
+        {
+            StartCleaning();
         }
     }
 
@@ -94,6 +148,7 @@ public class EmployeeController : MonoBehaviour
 
         workState = EmployeeWorkState.MoveToCookingStation;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
 
         if (!agent.SetDestination(standPoint.position))
@@ -112,12 +167,16 @@ public class EmployeeController : MonoBehaviour
             return;
 
         agent.isStopped = true;
+        agent.velocity = Vector3.zero;
+        agent.updateRotation = false;
 
         if (assignedStation == null || assignedOrder == null)
         {
             ClearAssignment();
             return;
         }
+
+        FaceTarget(assignedStation.transform);
 
         workState = EmployeeWorkState.Cooking;
 
@@ -178,6 +237,7 @@ public class EmployeeController : MonoBehaviour
 
         workState = EmployeeWorkState.MoveToFood;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
 
         if (!agent.SetDestination(pickupPoint.position))
@@ -195,20 +255,42 @@ public class EmployeeController : MonoBehaviour
         if (!HasReachedDestination())
             return;
 
-        if (assignedOrder == null ||
-            assignedOrder.preparedFood == null ||
-            assignedCustomer == null ||
-            assignedStation == null)
+        if (assignedStation == null ||
+            assignedOrder == null ||
+            assignedCustomer == null)
         {
             ClearAssignment();
             return;
         }
 
-        agent.isStopped = true;
+        Transform pickupPoint = assignedStation.FoodPickupPoint;
+
+        if (pickupPoint == null)
+        {
+            ClearAssignment();
+            return;
+        }
+
+        StopAgent();
+
+        workState = EmployeeWorkState.WaitingFoodPickupFacing;
+        StartFacingTarget(pickupPoint);
+    }
+
+    // 정면을 바라본 뒤 음식 가져오기
+    private void PickUpFood()
+    {
+        if (assignedOrder == null ||
+            assignedOrder.preparedFood == null ||
+            assignedStation == null ||
+            assignedCustomer == null)
+        {
+            ClearAssignment();
+            return;
+        }
 
         GameObject food = assignedOrder.preparedFood;
 
-        // 조리대에 있는 음식 수령
         Transform targetCarryPoint =
             carryPoint != null ? carryPoint : transform;
 
@@ -216,7 +298,6 @@ public class EmployeeController : MonoBehaviour
         food.transform.localPosition = Vector3.zero;
         food.transform.localRotation = Quaternion.identity;
 
-        // 조리대에 음식이 없어졌음을 알림
         if (!assignedStation.NotifyFoodPickedUp(assignedOrder, food))
         {
             Debug.LogError("조리대 음식 수령 처리가 실패했습니다.");
@@ -224,12 +305,12 @@ public class EmployeeController : MonoBehaviour
             return;
         }
 
-        // 손님 테이블로 이동
         Transform standPoint =
             assignedCustomer.AssignedSeat.ServeStandPoint;
 
         workState = EmployeeWorkState.MoveToCustomer;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
 
         if (!agent.SetDestination(standPoint.position))
@@ -242,10 +323,7 @@ public class EmployeeController : MonoBehaviour
         if (!HasReachedDestination())
             return;
 
-        agent.isStopped = true;
-
-        if (assignedOrder == null ||
-            assignedCustomer == null ||
+        if (assignedCustomer == null ||
             assignedCustomer.AssignedSeat == null)
         {
             ClearAssignment();
@@ -257,8 +335,43 @@ public class EmployeeController : MonoBehaviour
 
         if (dropPoint == null)
         {
-            Debug.LogError("테이블의 FoodDropPoint가 없습니다.");
             ClearAssignment();
+            return;
+        }
+
+        StopAgent();
+
+        workState = EmployeeWorkState.WaitingFoodDropFacing;
+        StartFacingTarget(dropPoint);
+    }
+
+    // 정면을 바라본 뒤 음식 놓기
+    private void PlaceFood()
+    {
+        if (assignedOrder == null ||
+            assignedCustomer == null)
+        {
+            ClearAssignment();
+            return;
+        }
+
+        Transform dropPoint =
+            assignedCustomer.AssignedSeat.FoodDropPoint;
+
+        if (dropPoint == null)
+        {
+            assignedOrder = null;
+            assignedStation = null;
+            assignedCustomer = null;
+
+            workState = EmployeeWorkState.Idle;
+            isTurning = false;
+
+            if (agent != null)
+            {
+                agent.isStopped = true;
+                agent.updateRotation = false;
+            }
             return;
         }
 
@@ -266,7 +379,18 @@ public class EmployeeController : MonoBehaviour
 
         if (food == null)
         {
-            ClearAssignment();
+            assignedOrder = null;
+            assignedStation = null;
+            assignedCustomer = null;
+
+            workState = EmployeeWorkState.Idle;
+            isTurning = false;
+
+            if (agent != null)
+            {
+                agent.isStopped = true;
+                agent.updateRotation = false;
+            }
             return;
         }
 
@@ -277,7 +401,6 @@ public class EmployeeController : MonoBehaviour
 
         assignedOrder.state = OrderState.Served;
 
-        // 손님에게 음식 전달 알림
         assignedCustomer.ReceiveFood(assignedOrder, food);
 
         Debug.Log(
@@ -287,6 +410,76 @@ public class EmployeeController : MonoBehaviour
         ClearAssignment();
     }
 
+    // 이동 정지
+    private void StopAgent()
+    {
+        if (agent == null)
+            return;
+
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
+        agent.updateRotation = false;
+    }
+
+    // 목표 위치를 바라보도록 회전 시작
+    private void StartFacingTarget(Transform target)
+    {
+        if (target == null)
+            return;
+
+        Vector3 direction = target.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+        {
+            isTurning = false;
+            return;
+        }
+
+        targetRotation = Quaternion.LookRotation(direction);
+
+        isTurning = true;
+
+        if (agent != null)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            agent.updateRotation = false;
+        }
+    }
+
+    // 조리대 등 일반 목표를 즉시 바라봄
+    private void FaceTarget(Transform target)
+    {
+        if (target == null)
+            return;
+
+        Vector3 direction = target.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        transform.rotation = Quaternion.LookRotation(direction);
+    }
+
+    // 부드러운 회전
+    private void UpdateRotation()
+    {
+        transform.rotation = Quaternion.RotateTowards(
+            transform.rotation,
+            targetRotation,
+            rotationSpeed * Time.deltaTime
+        );
+
+        if (Quaternion.Angle(transform.rotation, targetRotation) <= 0.5f)
+        {
+            transform.rotation = targetRotation;
+            isTurning = false;
+        }
+    }
+
+    // 목적지 도착 확인
     private bool HasReachedDestination()
     {
         if (agent == null || !agent.isOnNavMesh)
@@ -310,8 +503,164 @@ public class EmployeeController : MonoBehaviour
         assignedCustomer = null;
 
         workState = EmployeeWorkState.Idle;
+        isTurning = false;
 
         if (agent != null)
+        {
+            agent.updateRotation = true;
             agent.isStopped = false;
+        }
+        if (assignedTrash != null)
+        {
+            assignedTrash.ReleaseReservation(this);
+            assignedTrash = null;
+        }
+    }
+
+    // 계산대 직원 이동
+    public void MoveToCashierPosition(Transform target)
+    {
+        if (target == null || agent == null)
+            return;
+
+        if (isAtCashierPosition)
+            return;
+
+        isAtCashierPosition = false;
+        workState = EmployeeWorkState.MoveToCashier;
+
+        agent.updateRotation = true;
+        agent.isStopped = false;
+        agent.SetDestination(target.position);
+    }
+
+    // 계산대 도착 확인
+    private void CheckCashierArrival()
+    {
+        if (!HasReachedDestination())
+            return;
+
+        StopAgent();
+
+        isAtCashierPosition = true;
+        workState = EmployeeWorkState.Idle;
+    }
+    // 계산대 방향 바라보기
+    public void FaceCounter(Transform counterPoint)
+    {
+        if (counterPoint == null)
+            return;
+
+        Vector3 direction = counterPoint.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        isTurning = false;
+
+        if (agent != null)
+        {
+            agent.isStopped = true;
+            agent.updateRotation = false;
+        }
+
+        transform.rotation = Quaternion.LookRotation(direction);
+    }
+    // 청소 업무 시작
+    private void StartCleaning()
+    {
+        if (jobType != EmployeeJobType.Cleaning)
+            return;
+
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        if (trashManager == null)
+            return;
+
+        assignedTrash = trashManager.GetNearestTrash(transform.position);
+
+        if (assignedTrash == null)
+            return;
+
+        if (!assignedTrash.TryReserve(this))
+        {
+            assignedTrash = null;
+            return;
+        }
+
+        workState = EmployeeWorkState.MoveToTrash;
+
+        agent.updateRotation = true;
+        agent.isStopped = false;
+
+        if (!agent.SetDestination(assignedTrash.transform.position))
+        {
+            assignedTrash.ReleaseReservation(this);
+            assignedTrash = null;
+            workState = EmployeeWorkState.Idle;
+        }
+    }
+
+    // 쓰레기 위치 도착 확인
+    private void CheckTrashArrival()
+    {
+        if (assignedTrash == null)
+        {
+            FinishCleaning();
+            return;
+        }
+
+        if (!HasReachedDestination())
+            return;
+
+        StopAgent();
+
+        FaceTarget(assignedTrash.transform);
+
+        cleaningTimer = 0f;
+        workState = EmployeeWorkState.Cleaning;
+    }
+
+    // 청소 진행
+    private void UpdateCleaning()
+    {
+        if (assignedTrash == null)
+        {
+            FinishCleaning();
+            return;
+        }
+
+        cleaningTimer += Time.deltaTime;
+
+        if (cleaningTimer >= cleaningTime)
+        {
+            trashManager.CleanTrash(assignedTrash, this);
+
+            assignedTrash = null;
+            cleaningTimer = 0f;
+
+            workState = EmployeeWorkState.Idle;
+        }
+    }
+
+    // 청소 종료 및 예약 해제
+    private void FinishCleaning()
+    {
+        if (assignedTrash != null)
+        {
+            assignedTrash.ReleaseReservation(this);
+            assignedTrash = null;
+        }
+
+        cleaningTimer = 0f;
+        workState = EmployeeWorkState.Idle;
+
+        if (agent != null)
+        {
+            agent.isStopped = true;
+            agent.updateRotation = false;
+        }
     }
 }

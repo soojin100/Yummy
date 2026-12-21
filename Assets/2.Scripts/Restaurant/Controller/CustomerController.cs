@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections.Generic;
@@ -98,6 +97,27 @@ public class CustomerController : MonoBehaviour
 
     private void Update()
     {
+        // 이동 중에는 이동 방향을 바라보게 함
+        if (agent != null &&
+            agent.enabled &&
+            agent.isOnNavMesh &&
+            agent.velocity.sqrMagnitude > 0.05f)
+        {
+            Vector3 direction = agent.velocity;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    targetRotation,
+                    10f * Time.deltaTime
+                );
+            }
+        }
+
         switch (CurrentState)
         {
             case CustomerState.FindSeat:
@@ -181,7 +201,15 @@ public class CustomerController : MonoBehaviour
         if (!HasReachedDestination())
             return;
 
-        agent.isStopped = true;
+        if (agent != null)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            agent.updateRotation = false;
+        }
+
+        if (AssignedSeat != null && AssignedSeat.FoodDropPoint != null)
+            FaceTarget(AssignedSeat.FoodDropPoint);
 
         ChangeState(CustomerState.Seated);
     }
@@ -430,11 +458,26 @@ public class CustomerController : MonoBehaviour
             return;
 
         agent.isStopped = true;
+        agent.velocity = Vector3.zero;
+        agent.updateRotation = false;
+
+        // 실제 캐셔 직원 바라보기
+        Transform cashier = counterManager.CurrentCashierTransform;
+
+        if (cashier != null)
+        {
+            Vector3 direction = cashier.position - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
+        }
 
         ChangeState(CustomerState.Paying);
 
-        if (counterManager != null)
-            counterManager.StartPayment(this);
+        counterManager.StartPayment(this);
     }
 
     // 결제 완료
@@ -616,5 +659,18 @@ public class CustomerController : MonoBehaviour
         MoveTo(counterManager.ExitPoint.position);
 
         ChangeState(CustomerState.Exit);
+    }
+    private void FaceTarget(Transform target)
+    {
+        if (target == null)
+            return;
+
+        Vector3 direction = target.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        transform.rotation = Quaternion.LookRotation(direction);
     }
 }
