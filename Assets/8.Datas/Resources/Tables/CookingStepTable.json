@@ -7,7 +7,9 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 넣기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 1
         },
         {
             "id": 34,
@@ -16,7 +18,9 @@
             "stepOrder": 2,
             "miniGameId": 2,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 1
         },
         {
             "id": 35,
@@ -25,7 +29,9 @@
             "stepOrder": 3,
             "miniGameId": 3,
             "displayName": "반죽 붓기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 1
         },
         {
             "id": 1,
@@ -34,7 +40,9 @@
             "stepOrder": 4,
             "miniGameId": 4,
             "displayName": "팬케이크 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 1
         },
         {
             "id": 36,
@@ -43,7 +51,9 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 넣기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 37,
@@ -52,7 +62,9 @@
             "stepOrder": 2,
             "miniGameId": 2,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 2,
@@ -61,7 +73,9 @@
             "stepOrder": 3,
             "miniGameId": 3,
             "displayName": "반죽 붓기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 3,
@@ -70,7 +84,20 @@
             "stepOrder": 4,
             "miniGameId": 4,
             "displayName": "팬케이크 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
+        },
+        {
+            "id": 39,
+            "recipeId": "pancake",
+            "targetStar": 2,
+            "stepOrder": 5,
+            "miniGameId": 5,
+            "displayName": "버터 올리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 38,
@@ -79,7 +106,9 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 넣기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 4,
@@ -88,7 +117,9 @@
             "stepOrder": 2,
             "miniGameId": 2,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 4.0,
+            "rangeScale": 0.62
         },
         {
             "id": 5,
@@ -97,7 +128,9 @@
             "stepOrder": 3,
             "miniGameId": 3,
             "displayName": "반죽 붓기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 6,
@@ -106,7 +139,31 @@
             "stepOrder": 4,
             "miniGameId": 4,
             "displayName": "팬케이크 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
+        },
+        {
+            "id": 40,
+            "recipeId": "pancake",
+            "targetStar": 3,
+            "stepOrder": 5,
+            "miniGameId": 5,
+            "displayName": "버터 올리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
+        },
+        {
+            "id": 41,
+            "recipeId": "pancake",
+            "targetStar": 3,
+            "stepOrder": 6,
+            "miniGameId": 6,
+            "displayName": "시럽 뿌리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 7,
@@ -115,34 +172,75 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 넣기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
+        },
+        {
+            "id": 44,
+            "recipeId": "pancake",
+            "targetStar": 4,
+            "stepOrder": 2,
+            "miniGameId": 12,
+            "displayName": "우유 계량",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 8,
             "recipeId": "pancake",
             "targetStar": 4,
-            "stepOrder": 2,
+            "stepOrder": 3,
             "miniGameId": 2,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 4.0,
+            "rangeScale": 0.46
         },
         {
             "id": 9,
             "recipeId": "pancake",
             "targetStar": 4,
-            "stepOrder": 3,
+            "stepOrder": 4,
             "miniGameId": 3,
             "displayName": "반죽 붓기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 10,
             "recipeId": "pancake",
             "targetStar": 4,
-            "stepOrder": 4,
+            "stepOrder": 5,
             "miniGameId": 4,
             "displayName": "팬케이크 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
+        },
+        {
+            "id": 42,
+            "recipeId": "pancake",
+            "targetStar": 4,
+            "stepOrder": 6,
+            "miniGameId": 5,
+            "displayName": "버터 올리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
+        },
+        {
+            "id": 43,
+            "recipeId": "pancake",
+            "targetStar": 4,
+            "stepOrder": 7,
+            "miniGameId": 6,
+            "displayName": "시럽 뿌리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 11,
@@ -151,52 +249,86 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 넣기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
+        },
+        {
+            "id": 45,
+            "recipeId": "pancake",
+            "targetStar": 5,
+            "stepOrder": 2,
+            "miniGameId": 12,
+            "displayName": "우유 계량",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 12,
             "recipeId": "pancake",
             "targetStar": 5,
-            "stepOrder": 2,
+            "stepOrder": 3,
             "miniGameId": 2,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 5.0,
+            "rangeScale": 0.32
         },
         {
             "id": 13,
             "recipeId": "pancake",
             "targetStar": 5,
-            "stepOrder": 3,
+            "stepOrder": 4,
             "miniGameId": 3,
             "displayName": "반죽 붓기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 14,
             "recipeId": "pancake",
             "targetStar": 5,
-            "stepOrder": 4,
+            "stepOrder": 5,
             "miniGameId": 4,
             "displayName": "팬케이크 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 15,
             "recipeId": "pancake",
             "targetStar": 5,
-            "stepOrder": 5,
+            "stepOrder": 6,
             "miniGameId": 5,
-            "displayName": "플레이팅",
-            "weight": 1.0
+            "displayName": "버터 올리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 16,
             "recipeId": "pancake",
             "targetStar": 5,
-            "stepOrder": 6,
+            "stepOrder": 7,
             "miniGameId": 6,
             "displayName": "시럽 뿌리기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
+        },
+        {
+            "id": 46,
+            "recipeId": "pancake",
+            "targetStar": 5,
+            "stepOrder": 8,
+            "miniGameId": 13,
+            "displayName": "초콜릿 올리기",
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 17,
@@ -205,7 +337,9 @@
             "stepOrder": 1,
             "miniGameId": 10,
             "displayName": "오븐 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 1
         },
         {
             "id": 18,
@@ -214,7 +348,9 @@
             "stepOrder": 1,
             "miniGameId": 8,
             "displayName": "반죽 성형",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 19,
@@ -223,7 +359,9 @@
             "stepOrder": 2,
             "miniGameId": 10,
             "displayName": "오븐 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.8
         },
         {
             "id": 20,
@@ -232,7 +370,9 @@
             "stepOrder": 1,
             "miniGameId": 7,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 21,
@@ -241,7 +381,9 @@
             "stepOrder": 2,
             "miniGameId": 8,
             "displayName": "반죽 성형",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 22,
@@ -250,7 +392,9 @@
             "stepOrder": 3,
             "miniGameId": 10,
             "displayName": "오븐 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.62
         },
         {
             "id": 23,
@@ -259,7 +403,9 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 계량",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 24,
@@ -268,7 +414,9 @@
             "stepOrder": 2,
             "miniGameId": 7,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 5.0,
+            "rangeScale": 0.46
         },
         {
             "id": 25,
@@ -277,7 +425,9 @@
             "stepOrder": 3,
             "miniGameId": 8,
             "displayName": "반죽 성형",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 26,
@@ -286,7 +436,9 @@
             "stepOrder": 4,
             "miniGameId": 10,
             "displayName": "오븐 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.46
         },
         {
             "id": 27,
@@ -295,7 +447,9 @@
             "stepOrder": 1,
             "miniGameId": 1,
             "displayName": "재료 계량",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 28,
@@ -304,7 +458,9 @@
             "stepOrder": 2,
             "miniGameId": 7,
             "displayName": "반죽 섞기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 6.0,
+            "rangeScale": 0.32
         },
         {
             "id": 29,
@@ -313,7 +469,9 @@
             "stepOrder": 3,
             "miniGameId": 8,
             "displayName": "반죽 성형",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 30,
@@ -322,7 +480,9 @@
             "stepOrder": 4,
             "miniGameId": 9,
             "displayName": "토핑 올리기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 31,
@@ -331,7 +491,9 @@
             "stepOrder": 5,
             "miniGameId": 10,
             "displayName": "오븐 굽기",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         },
         {
             "id": 32,
@@ -340,7 +502,9 @@
             "stepOrder": 6,
             "miniGameId": 11,
             "displayName": "플레이팅",
-            "weight": 1.0
+            "weight": 1.0,
+            "targetOverride": 0.0,
+            "rangeScale": 0.32
         }
     ]
 }

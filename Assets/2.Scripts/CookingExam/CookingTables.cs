@@ -12,6 +12,10 @@ namespace RainbowBridge.CookingExam
         public int targetStar, stepOrder, miniGameId;
         public string displayName;
         public float weight;
+        // 추가: 0이면 공통 목표를 사용한다. 등급별 조정은 해당 단계에만 적용한다.
+        public float targetOverride;
+        // 추가: 이 단계의 성공 구간 폭과 배치 반경에 적용하는 배율.
+        public float rangeScale;
     }
 
     [Serializable]
@@ -23,8 +27,27 @@ namespace RainbowBridge.CookingExam
         public int requiredCount;
         public string instruction, motion, cameraPoint, finishedPrefabKey;
         public float dropRadius, layoutRadius, minRadius, maxRadius, maxAngle;
-        public GameKind Kind => (GameKind)Enum.Parse(typeof(GameKind), miniGameType);
-        public FinishMotion Motion => (FinishMotion)Enum.Parse(typeof(FinishMotion), motion);
+        public float surfaceHeight;
+        public GameKind Kind { get; private set; }
+        public FinishMotion Motion { get; private set; }
+
+        // 추가: 공용 테이블 원본을 수정하지 않고 실행용 행을 만든다.
+        public GameRow ForStep(StepRow step)
+        {
+            if (!Enum.TryParse<GameKind>(miniGameType, out var kind) ||
+                !Enum.TryParse<FinishMotion>(motion, out var finish)) return null;
+            var game = (GameRow)MemberwiseClone();
+            game.Kind = kind;
+            game.Motion = finish;
+            if (step.targetOverride > 0) game.targetValue = step.targetOverride;
+            if (step.rangeScale > 0)
+            {
+                game.tolerance *= step.rangeScale;
+                game.dropRadius *= step.rangeScale;
+            }
+            if (game.surfaceHeight <= 0) game.surfaceHeight = .52f;
+            return game;
+        }
     }
 
     [Serializable]

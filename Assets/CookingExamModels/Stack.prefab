@@ -770,7 +770,7 @@ GameObject:
   - component: {fileID: 85542571411985976}
   - component: {fileID: 881602385151754446}
   m_Layer: 0
-  m_Name: Cube
+  m_Name: Butter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
