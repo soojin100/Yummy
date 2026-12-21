@@ -2559,10 +2559,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CounterManager
   counterPoint: {fileID: 2119213531}
   exitPoint: {fileID: 1584351632}
-  queueSpacing: 1.5
+  queueSpacing: 5
   employeeList:
   - {fileID: 83814882}
-  paymentTime: 10
+  paymentTime: 1
 --- !u!4 &1422590734
 Transform:
   m_ObjectHideFlags: 0
