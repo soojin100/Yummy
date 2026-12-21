@@ -40,6 +40,7 @@ public class CustomerController : MonoBehaviour
         new Dictionary<int, CustomerController>();
 
     private List<OrderData> myOrders = new List<OrderData>();
+
     private int currentOrderIndex;
     private bool checkoutQueued;
 
@@ -50,9 +51,22 @@ public class CustomerController : MonoBehaviour
 
         if (agent != null)
         {
+            // 손님 사이의 최소 간격
+            agent.radius = 0.35f;
+
+            // 이동 회피 설정
+            agent.obstacleAvoidanceType =
+                ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+
             agent.avoidancePriority = 50;
-            agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+
+            // 경로 자동 갱신
+            agent.autoRepath = true;
+
+            // 이동 중 회전
+            agent.updateRotation = true;
         }
+
         if (foodOrderUI == null)
             foodOrderUI = GetComponentInChildren<CustomerFoodOrderUI>(true);
 
@@ -63,6 +77,7 @@ public class CustomerController : MonoBehaviour
         activeCustomers[CustomerID] = this;
     }
 
+    // 초기화
     public void Initialize(
         SeatManager seatManager,
         OrderManager orderManager,
@@ -80,7 +95,6 @@ public class CustomerController : MonoBehaviour
             return;
         }
     }
-
 
     private void Update()
     {
@@ -116,6 +130,7 @@ public class CustomerController : MonoBehaviour
         }
     }
 
+    // 좌석 찾기
     private void FindSeat()
     {
         if (seatManager == null)
@@ -130,11 +145,14 @@ public class CustomerController : MonoBehaviour
         ChangeState(CustomerState.MoveToSeat);
     }
 
+    // 목적지 이동
     private void MoveTo(Vector3 destination)
     {
         if (agent == null || !agent.isOnNavMesh)
         {
-            Debug.LogError($"손님 {CustomerID}: NavMeshAgent가 유효하지 않습니다.");
+            Debug.LogError(
+                $"손님 {CustomerID}: NavMeshAgent가 유효하지 않습니다."
+            );
             return;
         }
 
@@ -142,27 +160,33 @@ public class CustomerController : MonoBehaviour
         agent.SetDestination(destination);
     }
 
+    // 목적지 도착 확인
     private bool HasReachedDestination()
     {
         if (agent == null ||
             !agent.isOnNavMesh ||
             agent.pathPending ||
             float.IsInfinity(agent.remainingDistance))
+        {
             return false;
+        }
 
         return agent.remainingDistance <= agent.stoppingDistance + 0.1f &&
                (!agent.hasPath || agent.velocity.sqrMagnitude < 0.01f);
     }
 
+    // 좌석 도착
     private void CheckSeatArrival()
     {
         if (!HasReachedDestination())
             return;
 
         agent.isStopped = true;
+
         ChangeState(CustomerState.Seated);
     }
 
+    // 주문 대기
     private void WaitForOrder()
     {
         waitTimer += Time.deltaTime;
@@ -171,6 +195,7 @@ public class CustomerController : MonoBehaviour
             CreateOrder();
     }
 
+    // 주문 생성
     private void CreateOrder()
     {
         if (orderManager == null)
@@ -197,7 +222,9 @@ public class CustomerController : MonoBehaviour
 
         if (selectedMenus == null || selectedMenus.Count == 0)
         {
-            Debug.LogWarning($"손님 {CustomerID}: 주문 가능한 메뉴가 없습니다.");
+            Debug.LogWarning(
+                $"손님 {CustomerID}: 주문 가능한 메뉴가 없습니다."
+            );
             return;
         }
 
@@ -242,12 +269,15 @@ public class CustomerController : MonoBehaviour
 
         foreach (OrderData order in myOrders)
         {
-            Debug.Log($"{order.menu.menuName} x {order.quantity}");
+            Debug.Log(
+                $"{order.menu.menuName} x {order.quantity}"
+            );
         }
 
         RequestNextFood();
     }
 
+    // 총 주문 수량
     private int GetTotalFoodCount()
     {
         int total = 0;
@@ -261,6 +291,7 @@ public class CustomerController : MonoBehaviour
         return total;
     }
 
+    // 다음 음식 요청
     private void RequestNextFood()
     {
         if (currentOrderIndex >= myOrders.Count)
@@ -269,6 +300,7 @@ public class CustomerController : MonoBehaviour
                 foodOrderUI.HideOrder();
 
             Debug.Log($"손님 {CustomerID}: 모든 음식 식사 완료");
+
             MoveToCounter();
             return;
         }
@@ -281,7 +313,7 @@ public class CustomerController : MonoBehaviour
 
         MyOrder = myOrders[currentOrderIndex];
 
-        // 다음 주문 음식 이미지 표시
+        // 주문 메뉴 이미지 표시
         if (foodOrderUI != null)
             foodOrderUI.ShowOrder(MyOrder.menu.menuImage);
 
@@ -290,16 +322,19 @@ public class CustomerController : MonoBehaviour
         kitchenManager.RequestCooking(MyOrder);
 
         Debug.Log(
-            $"손님 {CustomerID}: 음식 요청 {currentOrderIndex + 1}/{myOrders.Count} - " +
+            $"손님 {CustomerID}: 음식 요청 " +
+            $"{currentOrderIndex + 1}/{myOrders.Count} - " +
             $"{MyOrder.menu.menuName} x {MyOrder.quantity}"
         );
     }
 
+    // 음식 대기
     private void WaitForFood()
     {
         // ReceiveFood에서 음식 수령 처리
     }
 
+    // 음식 수령
     public void ReceiveFood(OrderData order, GameObject food)
     {
         if (order == null || food == null)
@@ -311,19 +346,20 @@ public class CustomerController : MonoBehaviour
         if (CurrentState != CustomerState.WaitingFood)
             return;
 
-        // 음식을 받으면 주문 UI 숨김
         if (foodOrderUI != null)
             foodOrderUI.HideOrder();
 
         MyOrder.preparedFood = food;
 
         Debug.Log(
-            $"손님 {CustomerID}: 음식 수령 - {order.menu.menuName} x {order.quantity}"
+            $"손님 {CustomerID}: 음식 수령 - " +
+            $"{order.menu.menuName} x {order.quantity}"
         );
 
         ChangeState(CustomerState.Eating);
     }
 
+    // 식사
     private void EatFood()
     {
         waitTimer += Time.deltaTime;
@@ -342,114 +378,163 @@ public class CustomerController : MonoBehaviour
             MyOrder.state = OrderState.Completed;
 
             Debug.Log(
-                $"손님 {CustomerID}: {MyOrder.menu.menuName} x {MyOrder.quantity} 식사 완료"
+                $"손님 {CustomerID}: " +
+                $"{MyOrder.menu.menuName} x {MyOrder.quantity} 식사 완료"
             );
         }
 
         currentOrderIndex++;
+
         RequestNextFood();
     }
 
+    // 계산대 대기열 등록
     private void MoveToCounter()
     {
         if (foodOrderUI != null)
             foodOrderUI.HideOrder();
 
-        // 계산 대기 전에 테이블 반환
+        // 계산 전에 테이블 반환
         ReleaseAssignedSeat();
 
-        if (counterManager == null || counterManager.CounterPoint == null)
+        if (counterManager == null ||
+            counterManager.CounterPoint == null)
         {
-            Debug.LogError("CounterManager 또는 CounterPoint가 설정되지 않았습니다.");
+            Debug.LogError(
+                "CounterManager 또는 CounterPoint가 설정되지 않았습니다."
+            );
             return;
         }
 
-        checkoutQueued = false;
+        // 중복 등록 방지
+        if (checkoutQueued)
+            return;
 
-        MoveTo(counterManager.CounterPoint.position);
-        ChangeState(CustomerState.MoveToCounter);
+        checkoutQueued = true;
+
+        // 대기 중에는 Paying 상태 유지
+        ChangeState(CustomerState.Paying);
+
+        // CounterManager 대기열에 등록
+        counterManager.EnqueueCustomer(this);
+
+        Debug.Log(
+            $"손님 {CustomerID}: 계산대 대기열 등록"
+        );
     }
 
-
+    // 계산대 도착 확인
     private void CheckCounterArrival()
     {
         if (!HasReachedDestination())
             return;
 
         agent.isStopped = true;
+
         ChangeState(CustomerState.Paying);
 
         if (counterManager != null)
-        {
             counterManager.StartPayment(this);
-        }
     }
 
-
+    // 결제 완료
     public void PaymentCompleted()
     {
         Debug.Log($"손님 {CustomerID}: 결제 완료");
 
         ReleaseAssignedSeat();
 
-        if (counterManager == null || counterManager.ExitPoint == null)
+        if (counterManager == null ||
+            counterManager.ExitPoint == null)
         {
-            Debug.LogError("CounterManager 또는 ExitPoint가 설정되지 않았습니다.");
+            Debug.LogError(
+                "CounterManager 또는 ExitPoint가 설정되지 않았습니다."
+            );
             return;
         }
 
         MoveTo(counterManager.ExitPoint.position);
+
         ChangeState(CustomerState.Exit);
     }
 
+    // 퇴장 확인
     private void CheckExitArrival()
     {
-        if (!HasReachedDestination())
+        if (counterManager == null || counterManager.ExitPoint == null)
             return;
 
-        Debug.Log($"손님 {CustomerID}: 퇴장 완료");
+        // 출구 주변에 도착하면 퇴장 처리
+        float exitDistance = Vector3.Distance(
+            transform.position,
+            counterManager.ExitPoint.position
+        );
 
-        Destroy(gameObject);
+        if (exitDistance <= 1.5f)
+        {
+            if (agent != null)
+                agent.isStopped = true;
+
+            Destroy(gameObject);
+        }
     }
 
+    // 상태 변경
     public void ChangeState(CustomerState newState)
     {
         CurrentState = newState;
         waitTimer = 0f;
 
-        Debug.Log($"손님 {CustomerID} 상태 변경: {newState}");
+        Debug.Log(
+            $"손님 {CustomerID} 상태 변경: {newState}"
+        );
     }
 
+    // 좌석 반환
     public void ReleaseAssignedSeat()
     {
         if (AssignedSeat == null || seatManager == null)
             return;
 
         seatManager.ReleaseSeat(AssignedSeat);
+
         AssignedSeat = null;
     }
+
+    // 오브젝트 제거
     private void OnDestroy()
     {
+        if (counterManager != null)
+            counterManager.RemoveCustomer(this);
+
         if (seatManager != null)
             seatManager.RemoveWaitingCustomer(this);
 
         ReleaseAssignedSeat();
 
-        if (activeCustomers.TryGetValue(CustomerID, out CustomerController customer)
-            && customer == this)
+        if (activeCustomers.TryGetValue(
+            CustomerID,
+            out CustomerController customer) &&
+            customer == this)
         {
             activeCustomers.Remove(CustomerID);
         }
     }
 
+    // 고객 ID로 손님 찾기
     public static CustomerController GetCustomerByID(int id)
     {
-        if (activeCustomers.TryGetValue(id, out CustomerController customer))
+        if (activeCustomers.TryGetValue(
+            id,
+            out CustomerController customer))
+        {
             return customer;
+        }
 
         return null;
     }
 
+    // 전체 주문 가격
     public int GetTotalOrderPrice()
     {
         int totalPrice = 0;
@@ -462,6 +547,8 @@ public class CustomerController : MonoBehaviour
 
         return totalPrice;
     }
+
+    // 대기열에서 좌석 배정
     public void AssignSeatFromQueue(SeatPoint seat)
     {
         if (seat == null)
@@ -470,9 +557,11 @@ public class CustomerController : MonoBehaviour
         AssignedSeat = seat;
 
         MoveTo(seat.transform.position);
+
         ChangeState(CustomerState.MoveToSeat);
     }
 
+    // 좌석 대기 위치로 이동
     public void MoveToWaitingPoint(Transform point)
     {
         if (point == null || agent == null || !agent.isOnNavMesh)
@@ -482,40 +571,50 @@ public class CustomerController : MonoBehaviour
         agent.SetDestination(point.position);
     }
 
-    // 계산대 앞으로 이동
+    // 계산 차례가 되었을 때 카운터로 이동
     public void MoveToPaymentCounter(Transform target)
     {
-        if (target == null || agent == null)
+        if (target == null || agent == null || !agent.isOnNavMesh)
             return;
 
         agent.isStopped = false;
         agent.SetDestination(target.position);
+
         ChangeState(CustomerState.MoveToCounter);
     }
 
+    // 계산대 뒤 대기 위치로 이동
+    public void MoveToPaymentQueuePosition(Vector3 position)
+    {
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        // 결제 중인 손님은 대기 위치 명령을 받지 않음
+        if (CurrentState == CustomerState.MoveToCounter ||
+            CurrentState == CustomerState.Exit)
+        {
+            return;
+        }
+
+        agent.isStopped = false;
+        agent.SetDestination(position);
+    }
+
+    // 식당 입장 거부 및 퇴장
     private void LeaveRestaurant()
     {
         if (foodOrderUI != null)
             foodOrderUI.HideOrder();
 
-        if (counterManager == null || counterManager.ExitPoint == null)
+        if (counterManager == null ||
+            counterManager.ExitPoint == null)
         {
             Destroy(gameObject);
             return;
         }
 
         MoveTo(counterManager.ExitPoint.position);
+
         ChangeState(CustomerState.Exit);
     }
-    // 계산대 대기열 위치로 이동
-    public void MoveToPaymentQueuePosition(Vector3 position)
-    {
-        if (agent == null)
-            return;
-
-        agent.isStopped = false;
-        agent.SetDestination(position);
-    }
-
-
 }

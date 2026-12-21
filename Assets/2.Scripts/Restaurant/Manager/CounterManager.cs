@@ -12,7 +12,10 @@ public class CounterManager : MonoBehaviour
     [SerializeField] private float queueSpacing = 1.5f;
 
     [Header("Payment")]
-    [SerializeField] private List<EmployeeController> employeeList = new List<EmployeeController>();
+    [SerializeField]
+    private List<EmployeeController> employeeList =
+        new List<EmployeeController>();
+
     [SerializeField] private float paymentTime = 2f;
 
     private readonly List<CustomerController> paymentQueue =
@@ -29,11 +32,10 @@ public class CounterManager : MonoBehaviour
 
     private void Update()
     {
-        UpdateQueuePositions();
         ProcessPayment();
     }
 
-    // 계산 대기열 등록
+    // 대기열 등록
     public void EnqueueCustomer(CustomerController customer)
     {
         if (customer == null)
@@ -47,40 +49,40 @@ public class CounterManager : MonoBehaviour
 
         paymentQueue.Add(customer);
 
+        Debug.Log($"손님 {customer.CustomerID}: 계산 대기열 등록");
+
         UpdateQueuePositions();
     }
 
-    // 대기열 위치 자동 계산
+    // 대기열 위치 갱신
     private void UpdateQueuePositions()
     {
         if (counterPoint == null)
             return;
 
-        // 카운터의 뒤쪽 방향
-        Vector3 backward = -counterPoint.forward;
+        // 카운터 뒤쪽 방향
+        Vector3 backward = Vector3.right;
 
         // 결제 중인 손님이 있으면 그 뒤부터 대기
         int startIndex = currentCustomer != null ? 1 : 0;
 
+        // 파괴된 손님 제거
         for (int i = paymentQueue.Count - 1; i >= 0; i--)
         {
-            CustomerController customer = paymentQueue[i];
-
-            if (customer == null)
-            {
+            if (paymentQueue[i] == null)
                 paymentQueue.RemoveAt(i);
-            }
         }
 
+        // 대기 순서대로 위치 계산
         for (int i = 0; i < paymentQueue.Count; i++)
         {
             CustomerController customer = paymentQueue[i];
 
-            Vector3 queuePosition =
+            Vector3 targetPosition =
                 counterPoint.position +
                 backward * queueSpacing * (i + startIndex);
 
-            customer.MoveToPaymentQueuePosition(queuePosition);
+            customer.MoveToPaymentQueuePosition(targetPosition);
         }
     }
 
@@ -99,6 +101,7 @@ public class CounterManager : MonoBehaviour
             return;
         }
 
+        // 현재 결제 중인 손님이 있으면 대기
         if (currentCustomer != null)
             return;
 
@@ -119,17 +122,21 @@ public class CounterManager : MonoBehaviour
             return;
         }
 
-        // 첫 번째 대기 손님을 계산대로 이동
+        // 대기열에서 첫 번째 손님 꺼내기
         paymentQueue.RemoveAt(0);
+
         currentCustomer = nextCustomer;
 
+        Debug.Log($"손님 {currentCustomer.CustomerID}: 계산대로 이동");
+
+        // 카운터로 이동
         currentCustomer.MoveToPaymentCounter(counterPoint);
 
-        // 나머지 손님은 한 칸씩 앞으로 이동
+        // 나머지 손님들 앞으로 이동
         UpdateQueuePositions();
     }
 
-    // 손님이 계산대에 도착하면 호출
+    // 손님이 카운터에 도착했을 때 호출
     public void StartPayment(CustomerController customer)
     {
         if (customer == null)
@@ -143,6 +150,8 @@ public class CounterManager : MonoBehaviour
 
         isPaying = true;
         paymentTimer = 0f;
+
+        Debug.Log($"손님 {customer.CustomerID}: 결제 시작");
     }
 
     // 결제 완료
@@ -150,6 +159,8 @@ public class CounterManager : MonoBehaviour
     {
         if (currentCustomer != null)
         {
+            Debug.Log($"손님 {currentCustomer.CustomerID}: 결제 완료");
+
             currentCustomer.PaymentCompleted();
         }
 
@@ -159,10 +170,11 @@ public class CounterManager : MonoBehaviour
         paymentTimer = 0f;
         isPaying = false;
 
+        // 다음 대기 손님 위치 갱신
         UpdateQueuePositions();
     }
 
-    // 계산 직원 찾기
+    // 계산 직원 확인
     private EmployeeController FindAvailableCashier()
     {
         foreach (EmployeeController employee in employeeList)
@@ -177,7 +189,7 @@ public class CounterManager : MonoBehaviour
         return null;
     }
 
-    // 대기열에서 손님 제거
+    // 손님 제거
     public void RemoveCustomer(CustomerController customer)
     {
         if (customer == null)
@@ -189,6 +201,7 @@ public class CounterManager : MonoBehaviour
         {
             currentCustomer = null;
             currentCashier = null;
+
             isPaying = false;
             paymentTimer = 0f;
         }
