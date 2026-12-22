@@ -1,0 +1,20 @@
+{
+    "Rows": [
+        {"ID": 100101, "RiceCakeID": 1001, "StepOrder": 1, "StepType": "MixFlour"},
+        {"ID": 100102, "RiceCakeID": 1001, "StepOrder": 2, "StepType": "FillSteamer"},
+        {"ID": 100103, "RiceCakeID": 1001, "StepOrder": 3, "StepType": "Slice"},
+        {"ID": 100201, "RiceCakeID": 1002, "StepOrder": 1, "StepType": "GrindMugwort"},
+        {"ID": 100202, "RiceCakeID": 1002, "StepOrder": 2, "StepType": "MixFlour"},
+        {"ID": 100203, "RiceCakeID": 1002, "StepOrder": 3, "StepType": "FillSteamer"},
+        {"ID": 100204, "RiceCakeID": 1002, "StepOrder": 4, "StepType": "Slice"},
+        {"ID": 100301, "RiceCakeID": 1003, "StepOrder": 1, "StepType": "RemoveStems"},
+        {"ID": 100302, "RiceCakeID": 1003, "StepOrder": 2, "StepType": "BlendStrawberries"},
+        {"ID": 100303, "RiceCakeID": 1003, "StepOrder": 3, "StepType": "MixFlour"},
+        {"ID": 100304, "RiceCakeID": 1003, "StepOrder": 4, "StepType": "FillSteamer"},
+        {"ID": 100305, "RiceCakeID": 1003, "StepOrder": 5, "StepType": "Slice"},
+        {"ID": 100401, "RiceCakeID": 1004, "StepOrder": 1, "StepType": "MixFlour"},
+        {"ID": 100402, "RiceCakeID": 1004, "StepOrder": 2, "StepType": "FillSteamer"},
+        {"ID": 100403, "RiceCakeID": 1004, "StepOrder": 3, "StepType": "StackSugar"},
+        {"ID": 100404, "RiceCakeID": 1004, "StepOrder": 4, "StepType": "Slice"}
+    ]
+}

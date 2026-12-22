@@ -6,401 +6,673 @@ using System.Collections.Generic;
 
 namespace RainbowBridge
 {
-    // 추가: 떡집 전용 세션. 기존 매장의 경제, 주문, 머지 진행과 분리한다.
+    // 떡집의 입력, 주문과 진열을 연결한다. 단계별 조리와 채점은 SeolgiCooking에서 처리한다.
     public sealed class RiceShop : MonoBehaviour
     {
-        [SerializeField, Min(1)] int piecesPerBox = 6;
-        [SerializeField, Min(1)] int boxesPerTray = 4;
-        [SerializeField, Min(.1f)] float holdSeconds = .7f;
-        [SerializeField, Min(1)] float autoSeconds = 35;
-        readonly string[] menus = { "백설기", "쑥설기", "딸기설기" };
-        readonly string[] steps = { "쌀가루 체치기", "시루 찌기", "한 판 자르기" };
-        readonly string[] marks = { "BAD", "NOT BAD", "OKAY", "GOOD", "PERFECT" };
-        readonly string[] grades = { "D", "C", "B", "A", "S" };
-        readonly string[] fixtures = { "시루 작업대", "일반 진열대", "계산대", "냉장 진열대", "냉동 진열대" };
-        readonly string[] goods = { "분쇄기  ·  쑥설기 추가", "과즙기  ·  딸기설기 추가", "테이블", "의자 두 개", "냉장 진열대", "냉동 진열대", "직원 고용  ·  자동 진열", "자동 시루  ·  직원 필요" };
-        readonly int[] price = { 120, 180, 100, 80, 150, 220, 240, 300 };
-        readonly bool[] bought = new bool[8];
-        // 추가: 씬에 배치한 설비와 손님 위치를 직접 참조한다.
-        [SerializeField] Transform[] spots;
-        [SerializeField] GameObject[] upgrades;
-        [SerializeField] Transform pickup, seat;
-        Vector3 knifeRest;
-        readonly int[] shelfIds = { 1,3,4 };
-        readonly int[] capacity = { 1,2,3 };
-        class Tray { public int menu, grade, boxes; }
-        readonly Queue<Tray>[] stock = { new(),new(),new() };
-        readonly List<GameObject>[] pieces = { new(),new(),new() };
-        readonly Color[] rice = { new Color32(255,244,211,255), new Color32(159,190,108,255), new Color32(251,156,163,255) };
-        readonly Color wood = new Color32(139,78,52,255), honey = new Color32(224,162,91,255),
-            jade = new Color32(46,112,98,255), cream = new Color32(255,238,201,255);
-        [SerializeField] CharacterController body;
-        [SerializeField] Camera eye;
-        Tray held;
-        [SerializeField] Transform guest, cutter;
-        [SerializeField] GameObject slab;
-        readonly List<GameObject> cutPieces = new();
-        GameObject mess;
-        int cash, sold, menu, order, focus = -1, stage = -1, sum, last, incident;
-        float pitch = 12, hold, clock, goal, pause, noticeTime, automatic, nextOrder;
-        bool shop, dine, released;
-        string notice;
-        int MenuCount => 1 + (bought[0]?1:0) + (bought[1]?1:0);
-        bool Seating => MenuCount >= 2 && bought[2] && bought[3];
-        bool Active(int i) => i < 3 || bought[i+1];
+        // Inspector의 spots와 upgrades 배열은 아래 순서를 사용한다.
+        private enum Station
+        {
+            Steamer, Display, Checkout, Chiller, Freezer, Basin, Cutting, Mill, Blender, Prep
+        }
 
-        void Start()
+        private enum Upgrade
+        {
+            Mill, Juicer, Table, Chairs, Chiller, Freezer, Employee, AutoSteamer
+        }
+
+        private enum Incident { None, Flour, Tea, Box }
+
+        [Header("생산과 상호작용")]
+        [SerializeField, Min(0.1f)] private float holdSeconds = 0.7f;
+        [SerializeField, Min(1)] private float autoSeconds = 35f;
+        [SerializeField] private SeolgiCooking cooking;
+
+        [Header("매장 설비")]
+        [SerializeField] private Transform[] spots;
+        [SerializeField] private GameObject[] upgrades;
+
+        [Header("플레이어와 손님")]
+        [SerializeField] private CharacterController body;
+        [SerializeField] private Camera eye;
+        [SerializeField] private Transform guest;
+        [SerializeField] private Transform pickup;
+        [SerializeField] private Transform seat;
+        [SerializeField] private ShopUI ui;
+
+        // 설기 설정은 TableManager에서 한 번 읽고 설비를 구매할 때만 목록을 갱신한다.
+        private RiceCakeTable.Row[] catalog;
+        private readonly List<RiceCakeTable.Row> availableMenus = new();
+        private int diningMenuCount;
+
+        private static readonly string[] grades = { "D", "C", "B", "A", "S" };
+        private static readonly string[] fixtures =
+        {
+            "찜기", "일반 진열대", "계산대", "냉장 진열대", "냉동 진열대",
+            "다라이", "자르기 작업대", "분쇄기", "과즙기", "딸기 손질대"
+        };
+
+        private readonly string[] goods =
+        {
+            "분쇄기", "과즙기", "테이블", "의자 두 개",
+            "냉장 진열대", "냉동 진열대", "직원 고용  ·  자동 진열", "자동 시루  ·  직원 필요"
+        };
+
+        private static readonly int[] price = { 120, 180, 100, 80, 150, 220, 240, 300 };
+        private readonly bool[] bought = new bool[price.Length];
+
+        private sealed class Tray
+        {
+            public RiceCakeTable.Row Menu;
+            public int Grade;
+            public int BoxesLeft;
+        }
+
+        // 진열대별로 먼저 올린 판부터 판매한다.
+        private static readonly int[] shelfIds = { (int)Station.Display, (int)Station.Chiller, (int)Station.Freezer };
+        private static readonly int[] capacity = { 1, 2, 3 };
+        private readonly List<Tray>[] stock = { new(), new(), new() };
+        private readonly List<GameObject>[] pieces = { new(), new(), new() };
+        private Tray heldTray;
+
+        private int cash;
+        private int salesCount;
+        private RiceCakeTable.Row selectedMenu;
+        private RiceCakeTable.Row orderedMenu;
+        private bool isDiningIn;
+        private float nextOrderDelay;
+        private float productionTime;
+        private Incident incident;
+        private GameObject incidentModel;
+
+        private int focusedStation = -1;
+        private float pitch;
+        private float holdTime;
+        private bool expansionOpen;
+        private bool cursorReleased;
+        private string notice;
+        private float noticeTime;
+        private Color[] normalLabels;
+
+        private bool Owns(Upgrade upgrade) => bought[(int)upgrade];
+        private bool IsStationActive(int index) => spots[index].gameObject.activeInHierarchy;
+        private bool DineInUnlocked => diningMenuCount >= 2 && Owns(Upgrade.Table) && Owns(Upgrade.Chairs);
+        private SeolgiCooking.Step NextStep => cooking.NextStep(selectedMenu);
+
+        private Station RequiredStation => NextStep switch
+        {
+            SeolgiCooking.Step.GrindMugwort => Station.Mill,
+            SeolgiCooking.Step.RemoveStems => Station.Prep,
+            SeolgiCooking.Step.BlendStrawberries => Station.Blender,
+            SeolgiCooking.Step.MixFlour => Station.Basin,
+            SeolgiCooking.Step.Slice => Station.Cutting,
+            _ => Station.Steamer
+        };
+
+        private string WorkName => NextStep switch
+        {
+            SeolgiCooking.Step.GrindMugwort => "쑥 갈기",
+            SeolgiCooking.Step.RemoveStems => "꼭지 따기",
+            SeolgiCooking.Step.BlendStrawberries => "딸기 갈기",
+            SeolgiCooking.Step.MixFlour => "가루 섞기",
+            SeolgiCooking.Step.FillSteamer => "나눠 담기",
+            SeolgiCooking.Step.StackSugar => "각설탕 쌓기",
+            _ => "자르기"
+        };
+
+        private string NextWork => cooking.IsSteaming
+            ? $"찌는 중  {cooking.SecondsLeft}초   →   자르기 작업대"
+            : $"{fixtures[(int)RequiredStation]}   ·   {WorkName}";
+
+        private void Start()
         {
             if (GameManager.Instance) GameManager.Instance.gameObject.SetActive(false);
-            BindUI();
-            knifeRest = cutter.localPosition;
+            if (!RiceCakeTable.TryLoadMenu(out catalog))
+            {
+                enabled = false;
+                return;
+            }
+
+            ConfigureMachineLabel(Upgrade.Mill, RiceCakeTable.Machine.Mill);
+            ConfigureMachineLabel(Upgrade.Juicer, RiceCakeTable.Machine.Juicer);
+            RefreshAvailableMenus();
+            selectedMenu = availableMenus[0];
+            orderedMenu = selectedMenu;
+            normalLabels = System.Array.ConvertAll(ui.labels, image => image.color);
             pitch = Mathf.DeltaAngle(0, eye.transform.localEulerAngles.x);
+
             foreach (var item in upgrades) item.SetActive(false);
-            Lock(true);
+            SetCursorLocked(true);
         }
 
-        void Lock(bool value)
-        {
-            Cursor.lockState = value ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !value;
-            released = !value;
-            hold = 0;
-        }
-        void OnDisable() => Lock(false);
-        void Say(string text) { notice = text; noticeTime = 2.8f; }
+        private void OnDisable() => SetCursorLocked(false);
 
-        void Update()
+        private void SetCursorLocked(bool locked)
         {
-            var k = Keyboard.current;
-            var m = Mouse.current;
-            if (k == null || m == null || !eye) return;
-            if (k.escapeKey.wasPressedThisFrame)
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+            cursorReleased = !locked;
+            holdTime = 0f;
+        }
+
+        private void ShowNotice(string text)
+        {
+            notice = text;
+            noticeTime = 2.8f;
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            if (keyboard == null || mouse == null || !eye) return;
+            if (HandleCursor(keyboard, mouse)) return;
+
+            float deltaTime = Time.deltaTime;
+            noticeTime -= deltaTime;
+            if (HandleExpansionMenu(keyboard)) return;
+
+            cooking.WaitForSteam(deltaTime);
+            TickStore(deltaTime);
+
+            // 줌인부터 시점 복귀까지 조리 시스템이 카메라와 마우스 입력을 맡는다.
+            if (cooking.IsCooking)
             {
-                if (shop) shop = false;
-                else Lock(!released);
+                UpdateCooking(deltaTime, mouse.leftButton.wasPressedThisFrame);
                 return;
             }
-            if (released || Cursor.lockState != CursorLockMode.Locked)
+
+            MovePlayer(keyboard, mouse, deltaTime);
+            if (!cooking.HasBatch && heldTray == null && keyboard.qKey.wasPressedThisFrame)
+                selectedMenu = availableMenus[(availableMenus.IndexOf(selectedMenu) + 1) % availableMenus.Count];
+
+            UpdateInteraction(keyboard.eKey.isPressed, deltaTime);
+        }
+
+        private bool HandleCursor(Keyboard keyboard, Mouse mouse)
+        {
+            if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (m.leftButton.wasPressedThisFrame) Lock(true);
-                return;
+                if (expansionOpen) expansionOpen = false;
+                else SetCursorLocked(cursorReleased);
+                return true;
             }
-            float dt = Time.deltaTime;
-            noticeTime -= dt;
-            if (stage < 0 && k.bKey.wasPressedThisFrame) { shop = !shop; hold = 0; return; }
-            if (shop)
+
+            if (!cursorReleased && Cursor.lockState == CursorLockMode.Locked) return false;
+            if (mouse.leftButton.wasPressedThisFrame) SetCursorLocked(true);
+            return true;
+        }
+
+        private bool HandleExpansionMenu(Keyboard keyboard)
+        {
+            if (!cooking.IsCooking && keyboard.bKey.wasPressedThisFrame)
             {
-                for (int i=0;i<goods.Length;i++)
-                    if (k[(Key)((int)Key.Digit1+i)].wasPressedThisFrame) Buy(i);
-                return;
+                expansionOpen = !expansionOpen;
+                holdTime = 0f;
+                return true;
             }
-            TickStore(dt);
-            if (stage >= 0) { Cook(dt,m.leftButton.wasPressedThisFrame); return; }
-            var delta = m.delta.ReadValue() * .12f;
-            body.transform.Rotate(0,delta.x,0);
-            pitch = Mathf.Clamp(pitch-delta.y,-70,75);
-            eye.transform.localRotation = Quaternion.Euler(pitch,0,0);
-            var move = new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,
-                (k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
-            body.Move((body.transform.TransformDirection(move.normalized)*3.6f-Vector3.up)*dt);
-            if (k.qKey.wasPressedThisFrame) menu = (menu+1)%MenuCount;
+
+            if (!expansionOpen) return false;
+            for (int index = 0; index < goods.Length; index++)
+            {
+                Key shortcut = (Key)((int)Key.Digit1 + index);
+                if (keyboard[shortcut].wasPressedThisFrame) Buy((Upgrade)index);
+            }
+            return true;
+        }
+
+        private void UpdateCooking(float deltaTime, bool clicked)
+        {
+            cooking.Tick(deltaTime, clicked);
+            if (cooking.IsCooking || cooking.HasBatch) return;
+
+            heldTray = CreateTray(selectedMenu, cooking.Grade);
+            ShowNotice($"{selectedMenu.Name}   {grades[heldTray.Grade]}급   {selectedMenu.ProductionCount}개 완성");
+        }
+
+        private void MovePlayer(Keyboard keyboard, Mouse mouse, float deltaTime)
+        {
+            Vector2 look = mouse.delta.ReadValue() * 0.12f;
+            body.transform.Rotate(0f, look.x, 0f);
+            pitch = Mathf.Clamp(pitch - look.y, -70f, 75f);
+            eye.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+            float horizontal = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0);
+            float forward = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0);
+            Vector3 input = new Vector3(horizontal, 0f, forward).normalized;
+            Vector3 velocity = body.transform.TransformDirection(input) * 3.6f;
+            body.Move((velocity + Vector3.down) * deltaTime);
+        }
+
+        private int FindFocusedStation()
+        {
             int target = -1;
-            float best = .87f;
-            for (int i=0;i<spots.Length;i++)
+            float bestAlignment = 0.87f;
+            for (int index = 0; index < spots.Length; index++)
             {
-                if (!Active(i)) continue;
-                Vector3 offset = spots[i].position-eye.transform.position;
-                float dot = Vector3.Dot(eye.transform.forward,offset.normalized);
-                if (offset.magnitude < 2.65f && dot > best) { best=dot; target=i; }
+                if (!IsStationActive(index)) continue;
+                Vector3 offset = spots[index].position - eye.transform.position;
+                float reach = IsWorkStation(index) ? 1.6f : 2.65f;
+                if (offset.sqrMagnitude >= reach * reach) continue;
+
+                float alignment = Vector3.Dot(eye.transform.forward, offset.normalized);
+                if (alignment <= bestAlignment) continue;
+
+                bestAlignment = alignment;
+                target = index;
             }
-            if (focus != target || !k.eKey.isPressed) hold=0;
-            focus=target;
-            if (focus >= 0 && k.eKey.isPressed && hold >= 0)
+            return target;
+        }
+
+        private void UpdateInteraction(bool pressed, float deltaTime)
+        {
+            int target = FindFocusedStation();
+            if (focusedStation != target || !pressed) holdTime = 0f;
+            focusedStation = target;
+
+            // 같은 설비에서 E를 계속 누르고 있어도 한 번만 실행한다.
+            if (focusedStation < 0 || !pressed || holdTime < 0f) return;
+            holdTime += deltaTime;
+            if (holdTime < holdSeconds) return;
+
+            holdTime = -1f;
+            UseStation();
+        }
+
+        private void ConfigureMachineLabel(Upgrade upgrade, RiceCakeTable.Machine machine)
+        {
+            var names = new List<string>();
+            foreach (var recipe in catalog)
             {
-                hold += dt;
-                if (hold >= holdSeconds) { hold=-1; Use(); }
+                if (recipe.MachineType == machine) names.Add(recipe.Name);
+            }
+            if (names.Count > 0)
+                goods[(int)upgrade] += "  ·  " + string.Join(", ", names) + " 추가";
+        }
+
+        private void RefreshAvailableMenus()
+        {
+            availableMenus.Clear();
+            diningMenuCount = 0;
+
+            foreach (var recipe in catalog)
+            {
+                bool unlocked = recipe.MachineType switch
+                {
+                    RiceCakeTable.Machine.None => true,
+                    RiceCakeTable.Machine.Mill => Owns(Upgrade.Mill),
+                    RiceCakeTable.Machine.Juicer => Owns(Upgrade.Juicer),
+                    _ => false
+                };
+
+                if (!unlocked) continue;
+                availableMenus.Add(recipe);
+                if (recipe.CountsForDining) diningMenuCount++;
             }
         }
 
-        // 추가: 한 단계당 한 클릭으로 한 판 전체를 판정한다.
-        void Use()
+        private static bool IsWorkStation(int index) =>
+            index == (int)Station.Steamer || index >= (int)Station.Basin;
+
+        private void UseStation()
         {
-            if (focus == 0)
+            if (IsWorkStation(focusedStation))
             {
-                if (held != null) { Say("들고 있는 떡을 먼저 진열하세요"); return; }
-                slab.SetActive(true);
-                slab.GetComponent<Renderer>().SetPropertyBlock(Tint(rice[menu]));
-                stage=0; sum=0; pause=0; BeginStep();
-            }
-            else if (focus == 2) Sell();
-            else if (held == null) Say("작업대에서 떡을 먼저 만드세요");
-            else if (!Display(held,System.Array.IndexOf(shelfIds,focus))) Say("진열대가 가득 찼어요");
-            else held=null;
-        }
-        void BeginStep() { clock=0; goal=Random.Range(.28f,.72f); }
-        float Needle => Mathf.PingPong(clock*(.72f+.16f*stage+.1f*menu),1);
-        void Cook(float dt,bool click)
-        {
-            if (pause > 0)
-            {
-                pause -= dt;
-                if (stage==2)
+                if (heldTray != null)
                 {
-                    cutter.localPosition = knifeRest - Vector3.up * (.35f * Mathf.Sin(Mathf.Clamp01(1-pause)*Mathf.PI));
-                    if (pause<=.5f && slab.activeSelf) Slice();
+                    ShowNotice("들고 있는 떡을 먼저 진열하세요");
+                    return;
                 }
-                if (pause>0) return;
-                if (++stage < steps.Length) { BeginStep(); return; }
-                stage=-1;
-                foreach(var piece in cutPieces) Destroy(piece);
-                cutPieces.Clear();
-                held = Make(menu,Mathf.RoundToInt(sum/3f));
-                Say($"{menus[menu]}   {grades[held.grade]}급   {piecesPerBox*boxesPerTray}개 완성");
+                if (cooking.IsSteaming || focusedStation != (int)RequiredStation)
+                {
+                    ShowNotice(NextWork);
+                    return;
+                }
+
+                cooking.BeginWork(selectedMenu);
                 return;
             }
-            clock+=dt;
-            if (!click) return;
-            float d=Mathf.Abs(Needle-goal);
-            last=0;
-            for (int i=0;i<ranges.Length;i++)
-                if (d<=ranges[i]) last=i+1;
-            sum+=last;
-            pause=1;
-        }
-        // 추가: 한 번의 칼질로 한 판을 판매 단위에 맞춰 나눈다.
-        void Slice()
-        {
-            slab.SetActive(false);
-            for(int row=0;row<boxesPerTray;row++)
-                for(int col=0;col<piecesPerBox;col++)
-                {
-                    var t = slab.transform;
-                    var local = new Vector3((col+.5f)/piecesPerBox-.5f,0,(row+.5f)/boxesPerTray-.5f);
-                    var size = Vector3.Scale(t.localScale,new Vector3(.87f/piecesPerBox,1.25f,.87f/boxesPerTray));
-                    var piece = Shape(t.parent,t.localPosition + t.localRotation * Vector3.Scale(local,t.localScale),size,rice[menu]);
-                    piece.transform.localRotation = t.localRotation;
-                    cutPieces.Add(piece);
-                }
-        }
-        Tray Make(int type,int grade) => new Tray { menu=type, grade=grade, boxes=boxesPerTray };
 
-        bool Display(Tray tray,int shelf=-1)
-        {
-            for (int i=0;i<3;i++)
+            if (focusedStation == (int)Station.Checkout)
             {
-                if ((shelf>=0 && i!=shelf) || !Active(shelfIds[i]) || stock[i].Count>=capacity[i]) continue;
-                stock[i].Enqueue(tray);
-                Refresh(i);
+                Sell();
+                return;
+            }
+
+            if (heldTray == null)
+            {
+                ShowNotice(NextWork);
+                return;
+            }
+
+            int shelf = System.Array.IndexOf(shelfIds, focusedStation);
+            if (shelf < 0 || !TryDisplayTray(heldTray, shelf))
+            {
+                ShowNotice("진열대가 가득 찼어요");
+                return;
+            }
+            FinishDisplay();
+        }
+
+        private void FinishDisplay()
+        {
+            heldTray = null;
+            cooking.ClearHands();
+        }
+
+        private static Tray CreateTray(RiceCakeTable.Row recipe, int grade)
+        {
+            return new Tray { Menu = recipe, Grade = grade, BoxesLeft = recipe.BoxesPerTray };
+        }
+
+        private bool TryDisplayTray(Tray tray, int preferredShelf = -1)
+        {
+            for (int shelf = 0; shelf < stock.Length; shelf++)
+            {
+                if (preferredShelf >= 0 && shelf != preferredShelf) continue;
+                if (!IsStationActive(shelfIds[shelf]) || stock[shelf].Count >= capacity[shelf]) continue;
+
+                stock[shelf].Add(tray);
+                RefreshShelf(shelf);
                 return true;
             }
             return false;
         }
-        void TickStore(float dt)
+
+        private void TickStore(float deltaTime)
         {
-            if (nextOrder>0 && (nextOrder-=dt)<=0)
+            if (nextOrderDelay > 0f)
             {
-                guest.gameObject.SetActive(true);
-                order=sold%MenuCount;
-                dine=Seating && sold%2==0;
-                guest.SetParent(dine ? seat : pickup, false);
+                nextOrderDelay -= deltaTime;
+                if (nextOrderDelay <= 0f) ReceiveOrder();
             }
-            if (!bought[6]) return;
-            if (held!=null && Display(held)) held=null;
-            if (!bought[7]) return;
-            automatic=Mathf.Min(autoSeconds,automatic+dt);
-            if (automatic>=autoSeconds && Display(Make(order,Random.Range(1,4)))) automatic=0;
+
+            if (!Owns(Upgrade.Employee)) return;
+            if (heldTray != null && TryDisplayTray(heldTray)) FinishDisplay();
+            if (!Owns(Upgrade.AutoSteamer)) return;
+
+            productionTime = Mathf.Min(autoSeconds, productionTime + deltaTime);
+            if (productionTime < autoSeconds) return;
+
+            // 진열대가 가득 차면 생산 시간을 유지하고 빈 자리가 날 때 다시 시도한다.
+            Tray batch = CreateTray(orderedMenu, Random.Range(1, 4));
+            if (TryDisplayTray(batch)) productionTime = 0f;
         }
-        void Sell()
+
+        private void ReceiveOrder()
         {
-            if (incident!=0)
+            guest.gameObject.SetActive(true);
+            orderedMenu = availableMenus[salesCount % availableMenus.Count];
+            isDiningIn = DineInUnlocked && salesCount % 2 == 0;
+            guest.SetParent(isDiningIn ? seat : pickup, false);
+        }
+
+        private void Sell()
+        {
+            if (incident != Incident.None)
             {
-                Destroy(mess); incident=0; Say("정리 완료"); return;
-            }
-            if (nextOrder>0) return;
-            for (int i=0;i<3;i++)
-            {
-                Tray tray=null;
-                foreach(var t in stock[i]) if(t.menu==order) { tray=t; break; }
-                if (tray==null) continue;
-                int income=(30+order*10+tray.grade*6)*(dine?2:1);
-                cash+=income;
-                if (--tray.boxes==0)
-                {
-                    int count=stock[i].Count;
-                    while(count-->0) { var t=stock[i].Dequeue(); if(t!=tray) stock[i].Enqueue(t); }
-                }
-                Refresh(i);
-                Say($"{menus[order]}  {grades[tray.grade]}급 판매    +{income} 냥");
-                sold++; nextOrder=2;
-                guest.gameObject.SetActive(false);
-                if (sold%9==0)
-                {
-                    incident=(sold/9-1)%3+1;
-                    mess=Shape(spots[2],new Vector3(-.46f,.08f,0),new Vector3(.45f,.09f,.42f),
-                        incident==1?rice[0]:incident==2?jade:honey,incident==3?PrimitiveType.Cube:PrimitiveType.Sphere);
-                }
+                Destroy(incidentModel);
+                incident = Incident.None;
+                ShowNotice("정리 완료");
                 return;
             }
-            // 다른 맛으로 꽉 찬 경우 손님에게 진열된 대체 메뉴를 제안할 수 있다.
-            foreach(var q in stock)
-                if(q.Count>0) { order=q.Peek().menu; Say("손님이 진열된 "+menus[order]+"로 주문을 바꿨어요"); return; }
-            Say(menus[order]+"를 진열해 주세요");
-        }
-        void Buy(int i)
-        {
-            if (bought[i]) return;
-            if (i==1&&!bought[0]) { Say("분쇄기를 먼저 구입하세요"); return; }
-            if (i==7&&!bought[6]) { Say("자동 시루를 관리할 직원이 필요해요"); return; }
-            if (cash<price[i]) { Say("판매 수익이 더 필요해요"); return; }
-            cash-=price[i]; bought[i]=true;
-            upgrades[i].SetActive(true);
-            Say(goods[i]+" 구입 완료");
-        }
-        // 추가: 매장 설비와 재고를 기본 도형으로 표시한다.
-        MaterialPropertyBlock Tint(Color tint)
-        {
-            var block=new MaterialPropertyBlock();
-            block.SetColor("_BaseColor",tint);
-            block.SetColor("_Color",tint);
-            return block;
-        }
-        GameObject Shape(Transform parent,Vector3 pos,Vector3 size,Color tint,PrimitiveType type=PrimitiveType.Cube)
-        {
-            var go=GameObject.CreatePrimitive(type);
-            go.transform.SetParent(parent,false);
-            go.transform.localPosition=pos;
-            go.transform.localScale=size;
-            go.GetComponent<Collider>().enabled=false;
-            go.GetComponent<Renderer>().SetPropertyBlock(Tint(tint));
-            return go;
-        }
-        void Refresh(int i)
-        {
-            foreach(var go in pieces[i]) Destroy(go);
-            pieces[i].Clear();
-            int layer=0;
-            foreach(var tray in stock[i])
+            if (nextOrderDelay > 0f) return;
+
+            for (int shelf = 0; shelf < stock.Length; shelf++)
             {
-                for(int n=0;n<tray.boxes*piecesPerBox;n++)
+                Tray tray = stock[shelf].Find(item => item.Menu == orderedMenu);
+                if (tray == null) continue;
+
+                tray.BoxesLeft--;
+                if (tray.BoxesLeft == 0) stock[shelf].Remove(tray);
+                RefreshShelf(shelf);
+                CompleteSale(tray.Grade);
+                return;
+            }
+
+            OfferAlternative();
+        }
+
+        private void CompleteSale(int grade)
+        {
+            int basePrice = orderedMenu.PriceForGrade(grade);
+            int income = isDiningIn ? basePrice * 2 : basePrice;
+            cash += income;
+            salesCount++;
+            ShowNotice($"{orderedMenu.Name}  {grades[grade]}급 판매    +{income} 냥");
+
+            guest.gameObject.SetActive(false);
+            nextOrderDelay = 2f;
+            if (salesCount % 9 == 0) StartIncident();
+        }
+
+        private void StartIncident()
+        {
+            incident = (Incident)((salesCount / 9 - 1) % 3 + 1);
+            Color tint = incident switch
+            {
+                Incident.Flour => new Color32(255, 244, 211, 255),
+                Incident.Tea => new Color32(46, 112, 98, 255),
+                _ => new Color32(224, 162, 91, 255)
+            };
+            PrimitiveType shape = incident == Incident.Box ? PrimitiveType.Cube : PrimitiveType.Sphere;
+            incidentModel = CreateModel(spots[(int)Station.Checkout], new Vector3(-0.46f, 0.08f, 0f),
+                new Vector3(0.45f, 0.09f, 0.42f), tint, shape);
+        }
+
+        private void OfferAlternative()
+        {
+            foreach (var shelf in stock)
+            {
+                if (shelf.Count == 0) continue;
+                orderedMenu = shelf[0].Menu;
+                ShowNotice($"손님이 진열된 {orderedMenu.Name}로 주문을 바꿨어요");
+                return;
+            }
+            ShowNotice($"{orderedMenu.Name}를 진열해 주세요");
+        }
+
+        private void Buy(Upgrade upgrade)
+        {
+            if (Owns(upgrade)) return;
+            if (upgrade == Upgrade.Juicer && !Owns(Upgrade.Mill))
+            {
+                ShowNotice("분쇄기를 먼저 구입하세요");
+                return;
+            }
+            if (upgrade == Upgrade.AutoSteamer && !Owns(Upgrade.Employee))
+            {
+                ShowNotice("자동 시루를 관리할 직원이 필요해요");
+                return;
+            }
+
+            int index = (int)upgrade;
+            if (cash < price[index])
+            {
+                ShowNotice("판매 수익이 더 필요해요");
+                return;
+            }
+
+            cash -= price[index];
+            bought[index] = true;
+            upgrades[index].SetActive(true);
+            RefreshAvailableMenus();
+            ShowNotice($"{goods[index]} 구입 완료");
+        }
+
+        private static GameObject CreateModel(Transform parent, Vector3 position, Vector3 size,
+            Color tint, PrimitiveType type = PrimitiveType.Cube)
+        {
+            var model = GameObject.CreatePrimitive(type);
+            model.transform.SetParent(parent, false);
+            model.transform.localPosition = position;
+            model.transform.localScale = size;
+            model.GetComponent<Collider>().enabled = false;
+
+            var properties = new MaterialPropertyBlock();
+            properties.SetColor("_BaseColor", tint);
+            properties.SetColor("_Color", tint);
+            model.GetComponent<Renderer>().SetPropertyBlock(properties);
+            return model;
+        }
+
+        private void RefreshShelf(int shelf)
+        {
+            foreach (var model in pieces[shelf]) Destroy(model);
+            pieces[shelf].Clear();
+
+            Transform display = spots[shelfIds[shelf]];
+            for (int layer = 0; layer < stock[shelf].Count; layer++)
+            {
+                Tray tray = stock[shelf][layer];
+                int count = tray.BoxesLeft * tray.Menu.PiecesPerBox;
+                int shelfRows = Mathf.Max(6, Mathf.CeilToInt(tray.Menu.ProductionCount / 4f));
+                float spacing = 1.38f / shelfRows;
+                Vector3 size = new Vector3(0.21f, 0.14f, spacing * 0.83f);
+                for (int index = 0; index < count; index++)
                 {
-                    var p=new Vector3(-.39f+(n%4)*.26f,.13f+layer*.16f,-.58f+(n/4)*.23f);
-                    pieces[i].Add(Shape(spots[shelfIds[i]],p,new(.21f,.14f,.19f),rice[tray.menu]));
+                    float x = -0.39f + (index % 4) * 0.26f;
+                    float y = 0.13f + layer * 0.16f;
+                    float z = -0.695f + (index / 4 + 0.5f) * spacing;
+                    pieces[shelf].Add(CreateModel(display, new Vector3(x, y, z), size, tray.Menu.Tint));
                 }
-                layer++;
             }
         }
-        string Guide()
+
+        private string NextActionHint()
         {
-            if(held!=null) return $"{menus[held.menu]} {grades[held.grade]}급 한 판   →   진열대에 놓기";
-            if(incident!=0) return "계산대에서 잠깐 정리해 주세요";
-            foreach(var q in stock) if(q.Count>0) return "계산대에서 주문 처리   ·   다른 맛은 대체 제안 가능";
-            return "시루 작업대에서 한 판 만들기   ·   Q 메뉴 변경";
+            if (heldTray != null) return $"{heldTray.Menu.Name} {grades[heldTray.Grade]}급 한 판   →   진열대에 놓기";
+            if (cooking.HasBatch) return $"{selectedMenu.Name}   →   {NextWork}";
+            if (incident != Incident.None) return "계산대에서 잠깐 정리해 주세요";
+
+            foreach (var shelf in stock)
+            {
+                if (shelf.Count > 0) return "계산대에서 주문 처리   ·   다른 맛은 대체 제안 가능";
+            }
+            return $"{NextWork}   ·   Q 메뉴 변경";
         }
+
         // 추가: 씬의 Canvas를 참조한다. 고정 안내문과 스타일은 각 UI 오브젝트에서 편집한다.
         [System.Serializable]
-        sealed class ShopUI
+        private sealed class ShopUI
         {
             public RectTransform canvas;
-            public GameObject explore, cooking, expansion, toast, resume;
-            public TextMeshProUGUI sales, selection, orderInfo, production, guide, action, step, result, balance, message;
-            public RectTransform progress, needle;
-            public RectTransform[] zones;
+            public GameObject explore, expansion, toast, resume;
+            public TextMeshProUGUI sales, selection, orderInfo, production, guide, action, balance, message;
+            public RectTransform progress;
             public Image[] labels, rows;
             public TextMeshProUGUI[] labelTexts, rowTexts;
             public Color highlight = new Color32(46,112,98,255);
             public float labelHeight = .85f;
         }
 
-        [SerializeField] ShopUI ui;
-        Color[] normalLabels;
-        string instructions;
-        readonly float[] ranges = new float[4];
-
-        void BindUI()
-        {
-            normalLabels = System.Array.ConvertAll(ui.labels, image => image.color);
-            instructions = ui.result.text;
-            // 판정 구간은 바깥쪽부터 안쪽 순서로, 트랙 대비 앵커 폭을 사용한다.
-            for (int i=0; i<ranges.Length; i++)
-                ranges[i] = (ui.zones[i].anchorMax.x-ui.zones[i].anchorMin.x)*.5f;
-        }
-
-        static void Show(GameObject panel,bool visible)
+        private static void Show(GameObject panel, bool visible)
         {
             if (panel.activeSelf != visible) panel.SetActive(visible);
         }
 
-        static void Span(RectTransform rect,float left,float right)
+        private void LateUpdate()
         {
-            if (!Mathf.Approximately(rect.anchorMin.x,left))
-                rect.anchorMin = new Vector2(left,rect.anchorMin.y);
-            if (!Mathf.Approximately(rect.anchorMax.x,right))
-                rect.anchorMax = new Vector2(right,rect.anchorMax.y);
+            UpdateStoreHud();
+            Show(ui.explore, !expansionOpen && !cooking.IsCooking);
+            Show(ui.expansion, expansionOpen);
+            Show(ui.toast, noticeTime > 0f);
+            Show(ui.resume, cursorReleased || Cursor.lockState != CursorLockMode.Locked);
+            if (noticeTime > 0f) ui.message.text = notice;
+
+            if (expansionOpen) UpdateExpansionPanel();
+            else if (!cooking.IsCooking) UpdateInteractionPanel();
         }
 
-        void LateUpdate()
+        private void UpdateStoreHud()
         {
-            ui.sales.text = $"소담 떡집     {cash} 냥   /   판매 {sold}건";
-            ui.selection.text = $"선택  {menus[menu]}   ·   "+(Seating?"포장 + 매장":"포장 전용");
-            ui.orderInfo.text = nextOrder>0?"다음 손님 오는 중":$"{(dine?"매장":"포장")} 주문    {menus[order]} {piecesPerBox}개";
-            ui.production.text = bought[7]?$"자동 생산 {automatic:0} / {autoSeconds:0}초":bought[6]?"직원 근무 중 · 자동 진열":"수동 생산   ·   최고 S급";
-            Show(ui.explore,!shop && stage<0);
-            Show(ui.expansion,shop);
-            Show(ui.cooking,!shop && stage>=0);
-            Show(ui.toast,noticeTime>0);
-            Show(ui.resume,released || Cursor.lockState!=CursorLockMode.Locked);
-            if (noticeTime>0) ui.message.text=notice;
+            string serviceMode = DineInUnlocked ? "포장 + 매장" : "포장 전용";
+            string orderType = isDiningIn ? "매장" : "포장";
+            ui.sales.text = $"소담 떡집     {cash} 냥   /   판매 {salesCount}건";
+            ui.selection.text = $"선택  {selectedMenu.Name}   ·   {serviceMode}";
+            ui.orderInfo.text = nextOrderDelay > 0f
+                ? "다음 손님 오는 중"
+                : $"{orderType} 주문    {orderedMenu.Name} {orderedMenu.PiecesPerBox}개";
 
-            if (shop)
-            {
-                ui.balance.text=$"가게 확장      {cash} 냥";
-                for (int i=0;i<goods.Length;i++)
-                {
-                    if (bought[i]) ui.rows[i].color=ui.highlight;
-                    ui.rowTexts[i].text=$"{i+1}     {goods[i]}      "+(bought[i]?"완료":price[i]+" 냥");
-                }
-            }
-            else if (stage>=0)
-            {
-                ui.step.text=$"{menus[menu]}     {stage+1} / {steps.Length}     {steps[stage]}";
-                ui.result.text=pause>0?marks[last]:instructions;
-                Span(ui.needle,Needle,Needle);
-                for(int i=0;i<ranges.Length;i++) Span(ui.zones[i],goal-ranges[i],goal+ranges[i]);
-            }
+            if (Owns(Upgrade.AutoSteamer))
+                ui.production.text = $"자동 생산 {productionTime:0} / {autoSeconds:0}초";
+            else if (Owns(Upgrade.Employee))
+                ui.production.text = "직원 근무 중 · 자동 진열";
             else
+                ui.production.text = "수동 생산   ·   최고 S급";
+        }
+
+        private void UpdateExpansionPanel()
+        {
+            ui.balance.text = $"가게 확장      {cash} 냥";
+            for (int index = 0; index < goods.Length; index++)
             {
-                UpdateLabels();
-                ui.guide.text=Guide();
-                string task=focus<0?"설비에 가까이 가서 바라보세요":focus==0?"조리 시작":focus!=2?"한 판 진열":
-                    incident==1?"흩어진 가루 쓸기":incident==2?"쏟은 차 닦기":incident==3?"넘어진 상자 치우기":"주문 처리";
-                ui.action.text=(focus>=0?"E 꾹   ·   ":"")+task;
-                Span(ui.progress,0,Mathf.Clamp01(hold/holdSeconds));
+                if (bought[index]) ui.rows[index].color = ui.highlight;
+                string cost = bought[index] ? "완료" : $"{price[index]} 냥";
+                ui.rowTexts[index].text = $"{index + 1}     {goods[index]}      {cost}";
             }
         }
 
-        void UpdateLabels()
+        private void UpdateInteractionPanel()
         {
-            for (int i=0;i<spots.Length;i++)
+            UpdateLabels();
+            ui.guide.text = NextActionHint();
+            ui.action.text = InteractionPrompt();
+
+            float progress = Mathf.Clamp01(holdTime / holdSeconds);
+            RectTransform bar = ui.progress;
+            if (!Mathf.Approximately(bar.anchorMin.x, 0f))
+                bar.anchorMin = new Vector2(0f, bar.anchorMin.y);
+            if (!Mathf.Approximately(bar.anchorMax.x, progress))
+                bar.anchorMax = new Vector2(progress, bar.anchorMax.y);
+        }
+
+        private string InteractionPrompt()
+        {
+            if (focusedStation < 0) return "설비에 가까이 가서 바라보세요";
+            if (IsWorkStation(focusedStation))
             {
-                var panel=ui.labels[i];
-                var screen=eye.WorldToScreenPoint(spots[i].TransformPoint(Vector3.up*ui.labelHeight));
-                var parent=(RectTransform)panel.transform.parent;
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,screen,null,out var pos);
-                bool visible=Active(i) && screen.z>0 && parent.rect.Contains(pos);
-                Show(panel.gameObject,visible);
-                if (!visible) continue;
-                panel.rectTransform.localPosition=pos;
-                panel.color=i==focus?ui.highlight:normalLabels[i];
-                string label=fixtures[i];
-                int s=System.Array.IndexOf(shelfIds,i);
-                if(s>=0)
-                {
-                    int count=0;
-                    foreach(var tray in stock[s]) count+=tray.boxes*piecesPerBox;
-                    label+=$"  {count}개";
-                }
-                ui.labelTexts[i].text=label;
+                if (heldTray != null) return "완성한 떡을 먼저 진열하세요";
+                if (cooking.IsSteaming || focusedStation != (int)RequiredStation) return NextWork;
+                return "E 꾹   ·   " + WorkName;
             }
+            if (focusedStation != (int)Station.Checkout) return "E 꾹   ·   한 판 진열";
+            return incident switch
+            {
+                Incident.Flour => "E 꾹   ·   흩어진 가루 쓸기",
+                Incident.Tea => "E 꾹   ·   쏟은 차 닦기",
+                Incident.Box => "E 꾹   ·   넘어진 상자 치우기",
+                _ => "E 꾹   ·   주문 처리"
+            };
+        }
+
+        private void UpdateLabels()
+        {
+            for (int index = 0; index < spots.Length; index++)
+            {
+                Image panel = ui.labels[index];
+                var parent = (RectTransform)panel.transform.parent;
+                Vector3 world = spots[index].TransformPoint(Vector3.up * ui.labelHeight);
+                Vector3 screen = eye.WorldToScreenPoint(world);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var position);
+
+                bool visible = IsStationActive(index) && screen.z > 0f && parent.rect.Contains(position);
+                Show(panel.gameObject, visible);
+                if (!visible) continue;
+
+                panel.rectTransform.localPosition = position;
+                panel.color = index == focusedStation ? ui.highlight : normalLabels[index];
+                ui.labelTexts[index].text = StationLabel(index);
+            }
+        }
+
+        private string StationLabel(int index)
+        {
+            int shelf = System.Array.IndexOf(shelfIds, index);
+            if (shelf < 0) return fixtures[index];
+
+            int count = 0;
+            foreach (Tray tray in stock[shelf]) count += tray.BoxesLeft * tray.Menu.PiecesPerBox;
+            return $"{fixtures[index]}  {count}개";
         }
     }
 }

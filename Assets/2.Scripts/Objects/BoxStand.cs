@@ -1,0 +1,31 @@
+using UnityEngine;
+namespace Oisiku.Boxes
+{
+    [DisallowMultipleComponent]
+    public sealed class BoxStand : MonoBehaviour
+    {
+        public Transform anchor;
+        [SerializeField] CarryBox initialBox;
+        public CarryBox Occupant {get; private set;}
+        void Start()
+        {
+            if(initialBox && !TryPlace(initialBox))
+                Debug.LogWarning("시작 상자 또는 Anchor 설정을 확인하세요.",this);
+        }
+        internal void Clear(CarryBox box) { if(Occupant==box) Occupant=null; }
+        public bool TryPlace(CarryBox box)
+        {
+            if(!box || box.Disposed || !anchor || Occupant || box.Owner || box.Stand) return false;
+            Occupant=box;
+            box.Put(this);
+            return true;
+        }
+        internal bool FromHand(CarryBox box,FiveBoxInventory inventory)
+        {
+            if(!box || box.Disposed || !anchor || Occupant || box.Owner!=inventory) return false;
+            Occupant=box;
+            box.Put(this);
+            return true;
+        }
+    }
+}
