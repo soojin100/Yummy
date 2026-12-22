@@ -15,6 +15,9 @@ namespace RainbowBridge
         protected virtual int GetID(TRow row) => 0;
         protected virtual string GetKey(TRow row) => GetID(row).ToString();
 
+        // 추가: 전투 상성, 직원별 스킬 및 등급별 조리 단계 조회용.
+        protected IEnumerable<TRow> Rows => _rows.Values;
+
         public TRow GetData(int id) => GetData(id.ToString());
 
         public TRow GetData(string id) =>
