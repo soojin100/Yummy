@@ -177,6 +177,62 @@ MonoBehaviour:
   slab: {fileID: 1150}
   pickup: {fileID: 1181}
   seat: {fileID: 1291}
+  ui:
+    canvas: {fileID: 10001}
+    sales: {fileID: 10033}
+    selection: {fileID: 10043}
+    orderInfo: {fileID: 10063}
+    production: {fileID: 10073}
+    explore: {fileID: 10080}
+    labels:
+    - {fileID: 10103}
+    - {fileID: 10123}
+    - {fileID: 10143}
+    - {fileID: 10163}
+    - {fileID: 10183}
+    labelTexts:
+    - {fileID: 10113}
+    - {fileID: 10133}
+    - {fileID: 10153}
+    - {fileID: 10173}
+    - {fileID: 10193}
+    guide: {fileID: 10223}
+    action: {fileID: 10233}
+    progress: {fileID: 10241}
+    cooking: {fileID: 10270}
+    step: {fileID: 10283}
+    result: {fileID: 10293}
+    zones:
+    - {fileID: 10311}
+    - {fileID: 10321}
+    - {fileID: 10331}
+    - {fileID: 10341}
+    needle: {fileID: 10351}
+    expansion: {fileID: 10360}
+    balance: {fileID: 10373}
+    rows:
+    - {fileID: 10393}
+    - {fileID: 10413}
+    - {fileID: 10433}
+    - {fileID: 10453}
+    - {fileID: 10473}
+    - {fileID: 10493}
+    - {fileID: 10513}
+    - {fileID: 10533}
+    rowTexts:
+    - {fileID: 10403}
+    - {fileID: 10423}
+    - {fileID: 10443}
+    - {fileID: 10463}
+    - {fileID: 10483}
+    - {fileID: 10503}
+    - {fileID: 10523}
+    - {fileID: 10543}
+    toast: {fileID: 10560}
+    message: {fileID: 10573}
+    resume: {fileID: 10580}
+    highlight: {r: 0.180392, g: 0.439216, b: 0.384314, a: 1}
+    labelHeight: 0.85
 --- !u!1 &110
 GameObject:
   m_ObjectHideFlags: 0
@@ -5189,8 +5245,3270 @@ Camera:
 AudioListener:
   m_GameObject: {fileID: 1530}
   m_Enabled: 1
+--- !u!1 &10000
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10001}
+  - component: {fileID: 10002}
+  - component: {fileID: 10003}
+  m_Layer: 5
+  m_Name: "RiceShopCanvas"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10001
+RectTransform:
+  m_GameObject: {fileID: 10000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10011}
+  - {fileID: 10081}
+  - {fileID: 10271}
+  - {fileID: 10361}
+  - {fileID: 10561}
+  - {fileID: 10581}
+  m_Father: {fileID: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!223 &10002
+Canvas:
+  m_GameObject: {fileID: 10000}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_ReceivesEvents: 1
+  m_SortingOrder: 10
+  m_TargetDisplay: 0
+--- !u!114 &10003
+MonoBehaviour:
+  m_GameObject: {fileID: 10000}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_UiScaleMode: 1
+  m_ReferencePixelsPerUnit: 100
+  m_ScaleFactor: 1
+  m_ReferenceResolution: {x: 1280, y: 720}
+  m_ScreenMatchMode: 1
+  m_MatchWidthOrHeight: 0.5
+  m_FallbackScreenDPI: 96
+  m_DefaultSpriteDPI: 96
+  m_DynamicPixelsPerUnit: 1
+--- !u!1 &10010
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10011}
+  m_Layer: 5
+  m_Name: "Store HUD"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10011
+RectTransform:
+  m_GameObject: {fileID: 10010}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10021}
+  - {fileID: 10051}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &10020
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10021}
+  - component: {fileID: 10022}
+  - component: {fileID: 10023}
+  m_Layer: 5
+  m_Name: "Sales"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10021
+RectTransform:
+  m_GameObject: {fileID: 10020}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10031}
+  - {fileID: 10041}
+  m_Father: {fileID: 10011}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 190, y: -61}
+  m_SizeDelta: {x: 340, y: 86}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10022
+CanvasRenderer:
+  m_GameObject: {fileID: 10020}
+  m_CullTransparentMesh: 1
+--- !u!114 &10023
+MonoBehaviour:
+  m_GameObject: {fileID: 10020}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10030
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10031}
+  - component: {fileID: 10032}
+  - component: {fileID: 10033}
+  m_Layer: 5
+  m_Name: "Revenue"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10031
+RectTransform:
+  m_GameObject: {fileID: 10030}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10021}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 18}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10032
+CanvasRenderer:
+  m_GameObject: {fileID: 10030}
+  m_CullTransparentMesh: 1
+--- !u!114 &10033
+MonoBehaviour:
+  m_GameObject: {fileID: 10030}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "소담 떡집     0 냥   /   판매 0건"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 21
+  m_fontSizeBase: 21
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10040
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10041}
+  - component: {fileID: 10042}
+  - component: {fileID: 10043}
+  m_Layer: 5
+  m_Name: "Menu"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10041
+RectTransform:
+  m_GameObject: {fileID: 10040}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10021}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -17}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10042
+CanvasRenderer:
+  m_GameObject: {fileID: 10040}
+  m_CullTransparentMesh: 1
+--- !u!114 &10043
+MonoBehaviour:
+  m_GameObject: {fileID: 10040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "선택  백설기   ·   포장 전용"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10050
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10051}
+  - component: {fileID: 10052}
+  - component: {fileID: 10053}
+  m_Layer: 5
+  m_Name: "Orders"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10051
+RectTransform:
+  m_GameObject: {fileID: 10050}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10061}
+  - {fileID: 10071}
+  m_Father: {fileID: 10011}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -199, y: -61}
+  m_SizeDelta: {x: 358, y: 86}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10052
+CanvasRenderer:
+  m_GameObject: {fileID: 10050}
+  m_CullTransparentMesh: 1
+--- !u!114 &10053
+MonoBehaviour:
+  m_GameObject: {fileID: 10050}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10060
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10061}
+  - component: {fileID: 10062}
+  - component: {fileID: 10063}
+  m_Layer: 5
+  m_Name: "Current order"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10061
+RectTransform:
+  m_GameObject: {fileID: 10060}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10051}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 17}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10062
+CanvasRenderer:
+  m_GameObject: {fileID: 10060}
+  m_CullTransparentMesh: 1
+--- !u!114 &10063
+MonoBehaviour:
+  m_GameObject: {fileID: 10060}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "포장 주문    백설기 6개"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10070
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10071}
+  - component: {fileID: 10072}
+  - component: {fileID: 10073}
+  m_Layer: 5
+  m_Name: "Automation"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10071
+RectTransform:
+  m_GameObject: {fileID: 10070}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10051}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -18}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10072
+CanvasRenderer:
+  m_GameObject: {fileID: 10070}
+  m_CullTransparentMesh: 1
+--- !u!114 &10073
+MonoBehaviour:
+  m_GameObject: {fileID: 10070}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "수동 생산   ·   최고 S급"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10080
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10081}
+  m_Layer: 5
+  m_Name: "Interaction"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10081
+RectTransform:
+  m_GameObject: {fileID: 10080}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10091}
+  - {fileID: 10201}
+  - {fileID: 10211}
+  - {fileID: 10251}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &10090
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10091}
+  m_Layer: 5
+  m_Name: "Station labels"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10091
+RectTransform:
+  m_GameObject: {fileID: 10090}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10101}
+  - {fileID: 10121}
+  - {fileID: 10141}
+  - {fileID: 10161}
+  - {fileID: 10181}
+  m_Father: {fileID: 10081}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 41}
+  m_SizeDelta: {x: 0, y: -301}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &10100
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10101}
+  - component: {fileID: 10102}
+  - component: {fileID: 10103}
+  m_Layer: 5
+  m_Name: "시루 작업대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10101
+RectTransform:
+  m_GameObject: {fileID: 10100}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10111}
+  m_Father: {fileID: 10091}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -402, y: 65}
+  m_SizeDelta: {x: 184, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10102
+CanvasRenderer:
+  m_GameObject: {fileID: 10100}
+  m_CullTransparentMesh: 1
+--- !u!114 &10103
+MonoBehaviour:
+  m_GameObject: {fileID: 10100}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10110
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10111}
+  - component: {fileID: 10112}
+  - component: {fileID: 10113}
+  m_Layer: 5
+  m_Name: "Caption"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10111
+RectTransform:
+  m_GameObject: {fileID: 10110}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10101}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10112
+CanvasRenderer:
+  m_GameObject: {fileID: 10110}
+  m_CullTransparentMesh: 1
+--- !u!114 &10113
+MonoBehaviour:
+  m_GameObject: {fileID: 10110}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "시루 작업대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10120
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10121}
+  - component: {fileID: 10122}
+  - component: {fileID: 10123}
+  m_Layer: 5
+  m_Name: "일반 진열대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10121
+RectTransform:
+  m_GameObject: {fileID: 10120}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10131}
+  m_Father: {fileID: 10091}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -201, y: 65}
+  m_SizeDelta: {x: 184, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10122
+CanvasRenderer:
+  m_GameObject: {fileID: 10120}
+  m_CullTransparentMesh: 1
+--- !u!114 &10123
+MonoBehaviour:
+  m_GameObject: {fileID: 10120}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10130
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10131}
+  - component: {fileID: 10132}
+  - component: {fileID: 10133}
+  m_Layer: 5
+  m_Name: "Caption"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10131
+RectTransform:
+  m_GameObject: {fileID: 10130}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10121}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10132
+CanvasRenderer:
+  m_GameObject: {fileID: 10130}
+  m_CullTransparentMesh: 1
+--- !u!114 &10133
+MonoBehaviour:
+  m_GameObject: {fileID: 10130}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "일반 진열대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10140
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10141}
+  - component: {fileID: 10142}
+  - component: {fileID: 10143}
+  m_Layer: 5
+  m_Name: "계산대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10141
+RectTransform:
+  m_GameObject: {fileID: 10140}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10151}
+  m_Father: {fileID: 10091}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 65}
+  m_SizeDelta: {x: 184, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10142
+CanvasRenderer:
+  m_GameObject: {fileID: 10140}
+  m_CullTransparentMesh: 1
+--- !u!114 &10143
+MonoBehaviour:
+  m_GameObject: {fileID: 10140}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10150
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10151}
+  - component: {fileID: 10152}
+  - component: {fileID: 10153}
+  m_Layer: 5
+  m_Name: "Caption"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10151
+RectTransform:
+  m_GameObject: {fileID: 10150}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10141}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10152
+CanvasRenderer:
+  m_GameObject: {fileID: 10150}
+  m_CullTransparentMesh: 1
+--- !u!114 &10153
+MonoBehaviour:
+  m_GameObject: {fileID: 10150}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "계산대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10160
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10161}
+  - component: {fileID: 10162}
+  - component: {fileID: 10163}
+  m_Layer: 5
+  m_Name: "냉장 진열대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10161
+RectTransform:
+  m_GameObject: {fileID: 10160}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10171}
+  m_Father: {fileID: 10091}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 201, y: 65}
+  m_SizeDelta: {x: 184, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10162
+CanvasRenderer:
+  m_GameObject: {fileID: 10160}
+  m_CullTransparentMesh: 1
+--- !u!114 &10163
+MonoBehaviour:
+  m_GameObject: {fileID: 10160}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10170
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10171}
+  - component: {fileID: 10172}
+  - component: {fileID: 10173}
+  m_Layer: 5
+  m_Name: "Caption"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10171
+RectTransform:
+  m_GameObject: {fileID: 10170}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10161}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10172
+CanvasRenderer:
+  m_GameObject: {fileID: 10170}
+  m_CullTransparentMesh: 1
+--- !u!114 &10173
+MonoBehaviour:
+  m_GameObject: {fileID: 10170}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "냉장 진열대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10180
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10181}
+  - component: {fileID: 10182}
+  - component: {fileID: 10183}
+  m_Layer: 5
+  m_Name: "냉동 진열대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10181
+RectTransform:
+  m_GameObject: {fileID: 10180}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10191}
+  m_Father: {fileID: 10091}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 402, y: 65}
+  m_SizeDelta: {x: 184, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10182
+CanvasRenderer:
+  m_GameObject: {fileID: 10180}
+  m_CullTransparentMesh: 1
+--- !u!114 &10183
+MonoBehaviour:
+  m_GameObject: {fileID: 10180}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10190
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10191}
+  - component: {fileID: 10192}
+  - component: {fileID: 10193}
+  m_Layer: 5
+  m_Name: "Caption"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10191
+RectTransform:
+  m_GameObject: {fileID: 10190}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10181}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10192
+CanvasRenderer:
+  m_GameObject: {fileID: 10190}
+  m_CullTransparentMesh: 1
+--- !u!114 &10193
+MonoBehaviour:
+  m_GameObject: {fileID: 10190}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "냉동 진열대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10200
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10201}
+  - component: {fileID: 10202}
+  - component: {fileID: 10203}
+  m_Layer: 5
+  m_Name: "Crosshair"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10201
+RectTransform:
+  m_GameObject: {fileID: 10200}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10081}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 6, y: 6}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10202
+CanvasRenderer:
+  m_GameObject: {fileID: 10200}
+  m_CullTransparentMesh: 1
+--- !u!114 &10203
+MonoBehaviour:
+  m_GameObject: {fileID: 10200}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10210
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10211}
+  - component: {fileID: 10212}
+  - component: {fileID: 10213}
+  m_Layer: 5
+  m_Name: "Interaction prompt"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10211
+RectTransform:
+  m_GameObject: {fileID: 10210}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10221}
+  - {fileID: 10231}
+  - {fileID: 10241}
+  m_Father: {fileID: 10081}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 133}
+  m_SizeDelta: {x: 630, y: 85}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10212
+CanvasRenderer:
+  m_GameObject: {fileID: 10210}
+  m_CullTransparentMesh: 1
+--- !u!114 &10213
+MonoBehaviour:
+  m_GameObject: {fileID: 10210}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10220
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10221}
+  - component: {fileID: 10222}
+  - component: {fileID: 10223}
+  m_Layer: 5
+  m_Name: "Next action"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10221
+RectTransform:
+  m_GameObject: {fileID: 10220}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10211}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 20}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10222
+CanvasRenderer:
+  m_GameObject: {fileID: 10220}
+  m_CullTransparentMesh: 1
+--- !u!114 &10223
+MonoBehaviour:
+  m_GameObject: {fileID: 10220}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "시루 작업대에서 한 판 만들기   ·   Q 메뉴 변경"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 17
+  m_fontSizeBase: 17
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10230
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10231}
+  - component: {fileID: 10232}
+  - component: {fileID: 10233}
+  m_Layer: 5
+  m_Name: "Hold key"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10231
+RectTransform:
+  m_GameObject: {fileID: 10230}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10211}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -14}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10232
+CanvasRenderer:
+  m_GameObject: {fileID: 10230}
+  m_CullTransparentMesh: 1
+--- !u!114 &10233
+MonoBehaviour:
+  m_GameObject: {fileID: 10230}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "E 꾹   ·   조리 시작"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 21
+  m_fontSizeBase: 21
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10240
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10241}
+  - component: {fileID: 10242}
+  - component: {fileID: 10243}
+  m_Layer: 5
+  m_Name: "Hold progress"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10241
+RectTransform:
+  m_GameObject: {fileID: 10240}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10211}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 3}
+  m_SizeDelta: {x: 0, y: 6}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10242
+CanvasRenderer:
+  m_GameObject: {fileID: 10240}
+  m_CullTransparentMesh: 1
+--- !u!114 &10243
+MonoBehaviour:
+  m_GameObject: {fileID: 10240}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.878431, g: 0.635294, b: 0.356863, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10250
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10251}
+  - component: {fileID: 10252}
+  - component: {fileID: 10253}
+  m_Layer: 5
+  m_Name: "Controls"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10251
+RectTransform:
+  m_GameObject: {fileID: 10250}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10261}
+  m_Father: {fileID: 10081}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 25}
+  m_SizeDelta: {x: 790, y: 39}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10252
+CanvasRenderer:
+  m_GameObject: {fileID: 10250}
+  m_CullTransparentMesh: 1
+--- !u!114 &10253
+MonoBehaviour:
+  m_GameObject: {fileID: 10250}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10260
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10261}
+  - component: {fileID: 10262}
+  - component: {fileID: 10263}
+  m_Layer: 5
+  m_Name: "Key guide"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10261
+RectTransform:
+  m_GameObject: {fileID: 10260}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10251}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10262
+CanvasRenderer:
+  m_GameObject: {fileID: 10260}
+  m_CullTransparentMesh: 1
+--- !u!114 &10263
+MonoBehaviour:
+  m_GameObject: {fileID: 10260}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "WASD 이동     마우스 시점     Q 메뉴     E 길게 사용     B 가게 확장     ESC 커서"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10270
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10271}
+  - component: {fileID: 10272}
+  - component: {fileID: 10273}
+  m_Layer: 5
+  m_Name: "Cooking"
+  m_TagString: Untagged
+  m_IsActive: 0
+--- !u!224 &10271
+RectTransform:
+  m_GameObject: {fileID: 10270}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10281}
+  - {fileID: 10291}
+  - {fileID: 10301}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 192}
+  m_SizeDelta: {x: 690, y: 176}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10272
+CanvasRenderer:
+  m_GameObject: {fileID: 10270}
+  m_CullTransparentMesh: 1
+--- !u!114 &10273
+MonoBehaviour:
+  m_GameObject: {fileID: 10270}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10280
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10281}
+  - component: {fileID: 10282}
+  - component: {fileID: 10283}
+  m_Layer: 5
+  m_Name: "Step"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10281
+RectTransform:
+  m_GameObject: {fileID: 10280}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10271}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 58}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10282
+CanvasRenderer:
+  m_GameObject: {fileID: 10280}
+  m_CullTransparentMesh: 1
+--- !u!114 &10283
+MonoBehaviour:
+  m_GameObject: {fileID: 10280}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "백설기     1 / 3     쌀가루 체치기"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 23
+  m_fontSizeBase: 23
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10290
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10291}
+  - component: {fileID: 10292}
+  - component: {fileID: 10293}
+  m_Layer: 5
+  m_Name: "Timing prompt"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10291
+RectTransform:
+  m_GameObject: {fileID: 10290}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10271}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10292
+CanvasRenderer:
+  m_GameObject: {fileID: 10290}
+  m_CullTransparentMesh: 1
+--- !u!114 &10293
+MonoBehaviour:
+  m_GameObject: {fileID: 10290}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "가운데 밝은 구간에서 왼쪽 클릭"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10300
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10301}
+  - component: {fileID: 10302}
+  - component: {fileID: 10303}
+  m_Layer: 5
+  m_Name: "Timing track"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10301
+RectTransform:
+  m_GameObject: {fileID: 10300}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10311}
+  - {fileID: 10321}
+  - {fileID: 10331}
+  - {fileID: 10341}
+  - {fileID: 10351}
+  m_Father: {fileID: 10271}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 3}
+  m_SizeDelta: {x: 600, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10302
+CanvasRenderer:
+  m_GameObject: {fileID: 10300}
+  m_CullTransparentMesh: 1
+--- !u!114 &10303
+MonoBehaviour:
+  m_GameObject: {fileID: 10300}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.545098, g: 0.305882, b: 0.203922, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10310
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10311}
+  - component: {fileID: 10312}
+  - component: {fileID: 10313}
+  m_Layer: 5
+  m_Name: "Not Bad"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10311
+RectTransform:
+  m_GameObject: {fileID: 10310}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10301}
+  m_AnchorMin: {x: 0.25, y: 0}
+  m_AnchorMax: {x: 0.75, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10312
+CanvasRenderer:
+  m_GameObject: {fileID: 10310}
+  m_CullTransparentMesh: 1
+--- !u!114 &10313
+MonoBehaviour:
+  m_GameObject: {fileID: 10310}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.878431, g: 0.635294, b: 0.356863, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10320
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10321}
+  - component: {fileID: 10322}
+  - component: {fileID: 10323}
+  m_Layer: 5
+  m_Name: "Okay"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10321
+RectTransform:
+  m_GameObject: {fileID: 10320}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10301}
+  m_AnchorMin: {x: 0.33, y: 0}
+  m_AnchorMax: {x: 0.67, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10322
+CanvasRenderer:
+  m_GameObject: {fileID: 10320}
+  m_CullTransparentMesh: 1
+--- !u!114 &10323
+MonoBehaviour:
+  m_GameObject: {fileID: 10320}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.65098, g: 0.768627, b: 0.34902, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10330
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10331}
+  - component: {fileID: 10332}
+  - component: {fileID: 10333}
+  m_Layer: 5
+  m_Name: "Good"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10331
+RectTransform:
+  m_GameObject: {fileID: 10330}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10301}
+  m_AnchorMin: {x: 0.4, y: 0}
+  m_AnchorMax: {x: 0.6, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10332
+CanvasRenderer:
+  m_GameObject: {fileID: 10330}
+  m_CullTransparentMesh: 1
+--- !u!114 &10333
+MonoBehaviour:
+  m_GameObject: {fileID: 10330}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.180392, g: 0.439216, b: 0.384314, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10340
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10341}
+  - component: {fileID: 10342}
+  - component: {fileID: 10343}
+  m_Layer: 5
+  m_Name: "Perfect"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10341
+RectTransform:
+  m_GameObject: {fileID: 10340}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10301}
+  m_AnchorMin: {x: 0.455, y: 0}
+  m_AnchorMax: {x: 0.545, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10342
+CanvasRenderer:
+  m_GameObject: {fileID: 10340}
+  m_CullTransparentMesh: 1
+--- !u!114 &10343
+MonoBehaviour:
+  m_GameObject: {fileID: 10340}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.933333, b: 0.788235, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10350
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10351}
+  - component: {fileID: 10352}
+  - component: {fileID: 10353}
+  m_Layer: 5
+  m_Name: "Needle"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10351
+RectTransform:
+  m_GameObject: {fileID: 10350}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10301}
+  m_AnchorMin: {x: 0.23, y: 0.5}
+  m_AnchorMax: {x: 0.23, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 6, y: 44}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10352
+CanvasRenderer:
+  m_GameObject: {fileID: 10350}
+  m_CullTransparentMesh: 1
+--- !u!114 &10353
+MonoBehaviour:
+  m_GameObject: {fileID: 10350}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10360
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10361}
+  - component: {fileID: 10362}
+  - component: {fileID: 10363}
+  m_Layer: 5
+  m_Name: "Expansion"
+  m_TagString: Untagged
+  m_IsActive: 0
+--- !u!224 &10361
+RectTransform:
+  m_GameObject: {fileID: 10360}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10371}
+  - {fileID: 10381}
+  - {fileID: 10391}
+  - {fileID: 10411}
+  - {fileID: 10431}
+  - {fileID: 10451}
+  - {fileID: 10471}
+  - {fileID: 10491}
+  - {fileID: 10511}
+  - {fileID: 10531}
+  - {fileID: 10551}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 31}
+  m_SizeDelta: {x: 676, y: 598}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10362
+CanvasRenderer:
+  m_GameObject: {fileID: 10360}
+  m_CullTransparentMesh: 1
+--- !u!114 &10363
+MonoBehaviour:
+  m_GameObject: {fileID: 10360}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10370
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10371}
+  - component: {fileID: 10372}
+  - component: {fileID: 10373}
+  m_Layer: 5
+  m_Name: "Balance"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10371
+RectTransform:
+  m_GameObject: {fileID: 10370}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 263}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10372
+CanvasRenderer:
+  m_GameObject: {fileID: 10370}
+  m_CullTransparentMesh: 1
+--- !u!114 &10373
+MonoBehaviour:
+  m_GameObject: {fileID: 10370}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "가게 확장      0 냥"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 26
+  m_fontSizeBase: 26
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10380
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10381}
+  - component: {fileID: 10382}
+  - component: {fileID: 10383}
+  m_Layer: 5
+  m_Name: "Requirement"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10381
+RectTransform:
+  m_GameObject: {fileID: 10380}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 215}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10382
+CanvasRenderer:
+  m_GameObject: {fileID: 10380}
+  m_CullTransparentMesh: 1
+--- !u!114 &10383
+MonoBehaviour:
+  m_GameObject: {fileID: 10380}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "숫자 키로 구입   ·   두 번째 메뉴와 테이블, 의자를 갖추면 매장 주문 시작"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10390
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10391}
+  - component: {fileID: 10392}
+  - component: {fileID: 10393}
+  m_Layer: 5
+  m_Name: "1 분쇄기  ·  쑥설기 추가"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10391
+RectTransform:
+  m_GameObject: {fileID: 10390}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10401}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 156}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10392
+CanvasRenderer:
+  m_GameObject: {fileID: 10390}
+  m_CullTransparentMesh: 1
+--- !u!114 &10393
+MonoBehaviour:
+  m_GameObject: {fileID: 10390}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10400
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10401}
+  - component: {fileID: 10402}
+  - component: {fileID: 10403}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10401
+RectTransform:
+  m_GameObject: {fileID: 10400}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10391}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10402
+CanvasRenderer:
+  m_GameObject: {fileID: 10400}
+  m_CullTransparentMesh: 1
+--- !u!114 &10403
+MonoBehaviour:
+  m_GameObject: {fileID: 10400}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "분쇄기  ·  쑥설기 추가"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10410
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10411}
+  - component: {fileID: 10412}
+  - component: {fileID: 10413}
+  m_Layer: 5
+  m_Name: "2 과즙기  ·  딸기설기 추가"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10411
+RectTransform:
+  m_GameObject: {fileID: 10410}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10421}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 103}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10412
+CanvasRenderer:
+  m_GameObject: {fileID: 10410}
+  m_CullTransparentMesh: 1
+--- !u!114 &10413
+MonoBehaviour:
+  m_GameObject: {fileID: 10410}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10420
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10421}
+  - component: {fileID: 10422}
+  - component: {fileID: 10423}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10421
+RectTransform:
+  m_GameObject: {fileID: 10420}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10411}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10422
+CanvasRenderer:
+  m_GameObject: {fileID: 10420}
+  m_CullTransparentMesh: 1
+--- !u!114 &10423
+MonoBehaviour:
+  m_GameObject: {fileID: 10420}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "과즙기  ·  딸기설기 추가"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10430
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10431}
+  - component: {fileID: 10432}
+  - component: {fileID: 10433}
+  m_Layer: 5
+  m_Name: "3 테이블"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10431
+RectTransform:
+  m_GameObject: {fileID: 10430}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10441}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 50}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10432
+CanvasRenderer:
+  m_GameObject: {fileID: 10430}
+  m_CullTransparentMesh: 1
+--- !u!114 &10433
+MonoBehaviour:
+  m_GameObject: {fileID: 10430}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10440
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10441}
+  - component: {fileID: 10442}
+  - component: {fileID: 10443}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10441
+RectTransform:
+  m_GameObject: {fileID: 10440}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10431}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10442
+CanvasRenderer:
+  m_GameObject: {fileID: 10440}
+  m_CullTransparentMesh: 1
+--- !u!114 &10443
+MonoBehaviour:
+  m_GameObject: {fileID: 10440}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "테이블"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10450
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10451}
+  - component: {fileID: 10452}
+  - component: {fileID: 10453}
+  m_Layer: 5
+  m_Name: "4 의자 두 개"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10451
+RectTransform:
+  m_GameObject: {fileID: 10450}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10461}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -3}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10452
+CanvasRenderer:
+  m_GameObject: {fileID: 10450}
+  m_CullTransparentMesh: 1
+--- !u!114 &10453
+MonoBehaviour:
+  m_GameObject: {fileID: 10450}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10460
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10461}
+  - component: {fileID: 10462}
+  - component: {fileID: 10463}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10461
+RectTransform:
+  m_GameObject: {fileID: 10460}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10451}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10462
+CanvasRenderer:
+  m_GameObject: {fileID: 10460}
+  m_CullTransparentMesh: 1
+--- !u!114 &10463
+MonoBehaviour:
+  m_GameObject: {fileID: 10460}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "의자 두 개"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10470
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10471}
+  - component: {fileID: 10472}
+  - component: {fileID: 10473}
+  m_Layer: 5
+  m_Name: "5 냉장 진열대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10471
+RectTransform:
+  m_GameObject: {fileID: 10470}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10481}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -56}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10472
+CanvasRenderer:
+  m_GameObject: {fileID: 10470}
+  m_CullTransparentMesh: 1
+--- !u!114 &10473
+MonoBehaviour:
+  m_GameObject: {fileID: 10470}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10480
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10481}
+  - component: {fileID: 10482}
+  - component: {fileID: 10483}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10481
+RectTransform:
+  m_GameObject: {fileID: 10480}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10471}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10482
+CanvasRenderer:
+  m_GameObject: {fileID: 10480}
+  m_CullTransparentMesh: 1
+--- !u!114 &10483
+MonoBehaviour:
+  m_GameObject: {fileID: 10480}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "냉장 진열대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10490
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10491}
+  - component: {fileID: 10492}
+  - component: {fileID: 10493}
+  m_Layer: 5
+  m_Name: "6 냉동 진열대"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10491
+RectTransform:
+  m_GameObject: {fileID: 10490}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10501}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -109}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10492
+CanvasRenderer:
+  m_GameObject: {fileID: 10490}
+  m_CullTransparentMesh: 1
+--- !u!114 &10493
+MonoBehaviour:
+  m_GameObject: {fileID: 10490}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10500
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10501}
+  - component: {fileID: 10502}
+  - component: {fileID: 10503}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10501
+RectTransform:
+  m_GameObject: {fileID: 10500}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10491}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10502
+CanvasRenderer:
+  m_GameObject: {fileID: 10500}
+  m_CullTransparentMesh: 1
+--- !u!114 &10503
+MonoBehaviour:
+  m_GameObject: {fileID: 10500}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "냉동 진열대"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10510
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10511}
+  - component: {fileID: 10512}
+  - component: {fileID: 10513}
+  m_Layer: 5
+  m_Name: "7 직원 고용  ·  자동 진열"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10511
+RectTransform:
+  m_GameObject: {fileID: 10510}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10521}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -162}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10512
+CanvasRenderer:
+  m_GameObject: {fileID: 10510}
+  m_CullTransparentMesh: 1
+--- !u!114 &10513
+MonoBehaviour:
+  m_GameObject: {fileID: 10510}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10520
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10521}
+  - component: {fileID: 10522}
+  - component: {fileID: 10523}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10521
+RectTransform:
+  m_GameObject: {fileID: 10520}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10511}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10522
+CanvasRenderer:
+  m_GameObject: {fileID: 10520}
+  m_CullTransparentMesh: 1
+--- !u!114 &10523
+MonoBehaviour:
+  m_GameObject: {fileID: 10520}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "직원 고용  ·  자동 진열"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10530
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10531}
+  - component: {fileID: 10532}
+  - component: {fileID: 10533}
+  m_Layer: 5
+  m_Name: "8 자동 시루  ·  직원 필요"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10531
+RectTransform:
+  m_GameObject: {fileID: 10530}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10541}
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -215}
+  m_SizeDelta: {x: 614, y: 45}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10532
+CanvasRenderer:
+  m_GameObject: {fileID: 10530}
+  m_CullTransparentMesh: 1
+--- !u!114 &10533
+MonoBehaviour:
+  m_GameObject: {fileID: 10530}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.219608, g: 0.278431, b: 0.258824, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10540
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10541}
+  - component: {fileID: 10542}
+  - component: {fileID: 10543}
+  m_Layer: 5
+  m_Name: "Item"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10541
+RectTransform:
+  m_GameObject: {fileID: 10540}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10531}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10542
+CanvasRenderer:
+  m_GameObject: {fileID: 10540}
+  m_CullTransparentMesh: 1
+--- !u!114 &10543
+MonoBehaviour:
+  m_GameObject: {fileID: 10540}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "자동 시루  ·  직원 필요"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10550
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10551}
+  - component: {fileID: 10552}
+  - component: {fileID: 10553}
+  m_Layer: 5
+  m_Name: "Capacity"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10551
+RectTransform:
+  m_GameObject: {fileID: 10550}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10361}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -273}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10552
+CanvasRenderer:
+  m_GameObject: {fileID: 10550}
+  m_CullTransparentMesh: 1
+--- !u!114 &10553
+MonoBehaviour:
+  m_GameObject: {fileID: 10550}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "진열 용량   일반 1판   /   냉장 2판   /   냉동 3판     ·     B 닫기"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10560
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10561}
+  - component: {fileID: 10562}
+  - component: {fileID: 10563}
+  m_Layer: 5
+  m_Name: "Notification"
+  m_TagString: Untagged
+  m_IsActive: 0
+--- !u!224 &10561
+RectTransform:
+  m_GameObject: {fileID: 10560}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10571}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 67}
+  m_SizeDelta: {x: 590, y: 39}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10562
+CanvasRenderer:
+  m_GameObject: {fileID: 10560}
+  m_CullTransparentMesh: 1
+--- !u!114 &10563
+MonoBehaviour:
+  m_GameObject: {fileID: 10560}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.180392, g: 0.439216, b: 0.384314, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10570
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10571}
+  - component: {fileID: 10572}
+  - component: {fileID: 10573}
+  m_Layer: 5
+  m_Name: "Message"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10571
+RectTransform:
+  m_GameObject: {fileID: 10570}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10561}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10572
+CanvasRenderer:
+  m_GameObject: {fileID: 10570}
+  m_CullTransparentMesh: 1
+--- !u!114 &10573
+MonoBehaviour:
+  m_GameObject: {fileID: 10570}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "한 판 완성"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 19
+  m_fontSizeBase: 19
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
+--- !u!1 &10580
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10581}
+  - component: {fileID: 10582}
+  - component: {fileID: 10583}
+  m_Layer: 5
+  m_Name: "Resume"
+  m_TagString: Untagged
+  m_IsActive: 0
+--- !u!224 &10581
+RectTransform:
+  m_GameObject: {fileID: 10580}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 10591}
+  m_Father: {fileID: 10001}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 450, y: 68}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10582
+CanvasRenderer:
+  m_GameObject: {fileID: 10580}
+  m_CullTransparentMesh: 1
+--- !u!114 &10583
+MonoBehaviour:
+  m_GameObject: {fileID: 10580}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.0784314, g: 0.160784, b: 0.14902, a: 0.941176}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_FillCenter: 1
+  m_FillAmount: 1
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &10590
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10591}
+  - component: {fileID: 10592}
+  - component: {fileID: 10593}
+  m_Layer: 5
+  m_Name: "Click guide"
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &10591
+RectTransform:
+  m_GameObject: {fileID: 10590}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 10581}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -12, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &10592
+CanvasRenderer:
+  m_GameObject: {fileID: 10590}
+  m_CullTransparentMesh: 1
+--- !u!114 &10593
+MonoBehaviour:
+  m_GameObject: {fileID: 10590}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_text: "왼쪽 클릭으로 계속하기"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 10
+  m_fontSizeMax: 40
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterHorizontalScale: 1
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isOrthographic: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 101}
+  - {fileID: 10001}

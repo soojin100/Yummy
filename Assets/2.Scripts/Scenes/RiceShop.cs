@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using TMPro;
 using System.Collections.Generic;
 
 namespace RainbowBridge
@@ -34,7 +36,6 @@ namespace RainbowBridge
             jade = new Color32(46,112,98,255), cream = new Color32(255,238,201,255);
         [SerializeField] CharacterController body;
         [SerializeField] Camera eye;
-        Font font;
         Tray held;
         [SerializeField] Transform guest, cutter;
         [SerializeField] GameObject slab;
@@ -51,7 +52,7 @@ namespace RainbowBridge
         void Start()
         {
             if (GameManager.Instance) GameManager.Instance.gameObject.SetActive(false);
-            font = Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Arial"},24);
+            BindUI();
             knifeRest = cutter.localPosition;
             pitch = Mathf.DeltaAngle(0, eye.transform.localEulerAngles.x);
             foreach (var item in upgrades) item.SetActive(false);
@@ -160,7 +161,9 @@ namespace RainbowBridge
             clock+=dt;
             if (!click) return;
             float d=Mathf.Abs(Needle-goal);
-            last=d<=.045f?4:d<=.10f?3:d<=.17f?2:d<=.25f?1:0;
+            last=0;
+            for (int i=0;i<ranges.Length;i++)
+                if (d<=ranges[i]) last=i+1;
             sum+=last;
             pause=1;
         }
@@ -286,19 +289,6 @@ namespace RainbowBridge
                 layer++;
             }
         }
-        // 추가: 중앙 조준점, 다음 행동, 주문과 판정 게이지를 표시한다.
-        GUIStyle style;
-        void Box(float x,float y,float w,float h,Color color)
-        {
-            GUI.color=color;
-            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);
-            GUI.color=Color.white;
-        }
-        void TextAt(float x,float y,float w,string text,int size=19)
-        {
-            style.fontSize=size;
-            GUI.Label(new Rect(x,y,w,36),text,style);
-        }
         string Guide()
         {
             if(held!=null) return $"{menus[held.menu]} {grades[held.grade]}급 한 판   →   진열대에 놓기";
@@ -306,84 +296,111 @@ namespace RainbowBridge
             foreach(var q in stock) if(q.Count>0) return "계산대에서 주문 처리   ·   다른 맛은 대체 제안 가능";
             return "시루 작업대에서 한 판 만들기   ·   Q 메뉴 변경";
         }
-        void OnGUI()
+        // 추가: 씬의 Canvas를 참조한다. 고정 안내문과 스타일은 각 UI 오브젝트에서 편집한다.
+        [System.Serializable]
+        sealed class ShopUI
         {
-            if (!eye) return;
-            style ??= new GUIStyle(GUI.skin.label){font=font,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
-            var old=GUI.matrix;
-            float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
-            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2,0),Quaternion.identity,Vector3.one*scale);
-            Color ink=new Color(.08f,.16f,.15f,.94f);
-            Box(20,18,340,86,ink);
-            TextAt(20,25,340,$"소담 떡집     {cash} 냥   /   판매 {sold}건",21);
-            TextAt(20,60,340,$"선택  {menus[menu]}   ·   "+(Seating?"포장 + 매장":"포장 전용"),16);
-            Box(902,18,358,86,ink);
-            TextAt(902,26,358,nextOrder>0?"다음 손님 오는 중":$"{(dine?"매장":"포장")} 주문    {menus[order]} {piecesPerBox}개",22);
-            TextAt(902,61,358,bought[7]?$"자동 생산 {automatic:0} / {autoSeconds:0}초":bought[6]?"직원 근무 중 · 자동 진열":"수동 생산   ·   최고 S급",16);
-            if(shop)
+            public RectTransform canvas;
+            public GameObject explore, cooking, expansion, toast, resume;
+            public TextMeshProUGUI sales, selection, orderInfo, production, guide, action, step, result, balance, message;
+            public RectTransform progress, needle;
+            public RectTransform[] zones;
+            public Image[] labels, rows;
+            public TextMeshProUGUI[] labelTexts, rowTexts;
+            public Color highlight = new Color32(46,112,98,255);
+            public float labelHeight = .85f;
+        }
+
+        [SerializeField] ShopUI ui;
+        Color[] normalLabels;
+        string instructions;
+        readonly float[] ranges = new float[4];
+
+        void BindUI()
+        {
+            normalLabels = System.Array.ConvertAll(ui.labels, image => image.color);
+            instructions = ui.result.text;
+            // 판정 구간은 바깥쪽부터 안쪽 순서로, 트랙 대비 앵커 폭을 사용한다.
+            for (int i=0; i<ranges.Length; i++)
+                ranges[i] = (ui.zones[i].anchorMax.x-ui.zones[i].anchorMin.x)*.5f;
+        }
+
+        static void Show(GameObject panel,bool visible)
+        {
+            if (panel.activeSelf != visible) panel.SetActive(visible);
+        }
+
+        static void Span(RectTransform rect,float left,float right)
+        {
+            if (!Mathf.Approximately(rect.anchorMin.x,left))
+                rect.anchorMin = new Vector2(left,rect.anchorMin.y);
+            if (!Mathf.Approximately(rect.anchorMax.x,right))
+                rect.anchorMax = new Vector2(right,rect.anchorMax.y);
+        }
+
+        void LateUpdate()
+        {
+            ui.sales.text = $"소담 떡집     {cash} 냥   /   판매 {sold}건";
+            ui.selection.text = $"선택  {menus[menu]}   ·   "+(Seating?"포장 + 매장":"포장 전용");
+            ui.orderInfo.text = nextOrder>0?"다음 손님 오는 중":$"{(dine?"매장":"포장")} 주문    {menus[order]} {piecesPerBox}개";
+            ui.production.text = bought[7]?$"자동 생산 {automatic:0} / {autoSeconds:0}초":bought[6]?"직원 근무 중 · 자동 진열":"수동 생산   ·   최고 S급";
+            Show(ui.explore,!shop && stage<0);
+            Show(ui.expansion,shop);
+            Show(ui.cooking,!shop && stage>=0);
+            Show(ui.toast,noticeTime>0);
+            Show(ui.resume,released || Cursor.lockState!=CursorLockMode.Locked);
+            if (noticeTime>0) ui.message.text=notice;
+
+            if (shop)
             {
-                Box(302,30,676,598,ink);
-                TextAt(310,48,660,$"가게 확장      {cash} 냥",26);
-                TextAt(310,96,660,"숫자 키로 구입   ·   두 번째 메뉴와 테이블, 의자를 갖추면 매장 주문 시작",16);
-                for(int i=0;i<goods.Length;i++)
+                ui.balance.text=$"가게 확장      {cash} 냥";
+                for (int i=0;i<goods.Length;i++)
                 {
-                    Box(333,150+i*53,614,45,bought[i]?jade:new Color(.22f,.28f,.26f));
-                    TextAt(342,154+i*53,595,$"{i+1}     {goods[i]}      "+(bought[i]?"완료":price[i]+" 냥"));
+                    if (bought[i]) ui.rows[i].color=ui.highlight;
+                    ui.rowTexts[i].text=$"{i+1}     {goods[i]}      "+(bought[i]?"완료":price[i]+" 냥");
                 }
-                TextAt(310,584,660,"진열 용량   일반 1판   /   냉장 2판   /   냉동 3판     ·     B 닫기",16);
             }
-            else if(stage>=0)
+            else if (stage>=0)
             {
-                Box(295,440,690,176,ink);
-                TextAt(305,452,670,$"{menus[menu]}     {stage+1} / 3     {steps[stage]}",23);
-                Box(340,514,600,22,wood);
-                float[] widths={.25f,.17f,.1f,.045f};
-                Color[] colors={honey,new Color(.65f,.77f,.35f),jade,cream};
-                for(int i=0;i<4;i++) Box(340+600*(goal-widths[i]),514,1200*widths[i],22,colors[i]);
-                Box(337+600*Needle,503,6,44,Color.white);
-                TextAt(305,560,670,pause>0?marks[last]:"가운데 밝은 구간에서 왼쪽 클릭",22);
+                ui.step.text=$"{menus[menu]}     {stage+1} / {steps.Length}     {steps[stage]}";
+                ui.result.text=pause>0?marks[last]:instructions;
+                Span(ui.needle,Needle,Needle);
+                for(int i=0;i<ranges.Length;i++) Span(ui.zones[i],goal-ranges[i],goal+ranges[i]);
             }
             else
             {
-                for(int i=0;i<spots.Length;i++)
-                {
-                    if(!Active(i)) continue;
-                    var p=eye.WorldToScreenPoint(spots[i].TransformPoint(Vector3.up*.85f));
-                    if(p.z<=0) continue;
-                    float x=(p.x-Screen.width*.5f)/scale+640,y=(Screen.height*.5f-p.y)/scale+360;
-                    if(y<106||y>525) continue;
-                    string label=fixtures[i];
-                    int s=System.Array.IndexOf(shelfIds,i);
-                    if(s>=0)
-                    {
-                        int count=0;
-                        foreach(var tray in stock[s]) count+=tray.boxes*piecesPerBox;
-                        label+=$"  {count}개";
-                    }
-                    Box(x-92,y,184,36,i==focus?jade:ink);
-                    TextAt(x-92,y,184,label,16);
-                }
-                Box(637,357,6,6,Color.white);
-                Box(325,544,630,85,ink);
-                TextAt(330,548,620,Guide(),17);
+                UpdateLabels();
+                ui.guide.text=Guide();
                 string task=focus<0?"설비에 가까이 가서 바라보세요":focus==0?"조리 시작":focus!=2?"한 판 진열":
                     incident==1?"흩어진 가루 쓸기":incident==2?"쏟은 차 닦기":incident==3?"넘어진 상자 치우기":"주문 처리";
-                TextAt(330,582,620,(focus>=0?"E 꾹   ·   ":"")+task,21);
-                Box(325,623,630*Mathf.Clamp01(hold/holdSeconds),6,honey);
-                Box(245,676,790,39,ink);
-                TextAt(245,677,790,"WASD 이동     마우스 시점     Q 메뉴     E 길게 사용     B 가게 확장     ESC 커서",16);
+                ui.action.text=(focus>=0?"E 꾹   ·   ":"")+task;
+                Span(ui.progress,0,Mathf.Clamp01(hold/holdSeconds));
             }
-            if(noticeTime>0)
+        }
+
+        void UpdateLabels()
+        {
+            for (int i=0;i<spots.Length;i++)
             {
-                Box(345,633,590,39,jade);
-                TextAt(345,634,590,notice);
+                var panel=ui.labels[i];
+                var screen=eye.WorldToScreenPoint(spots[i].TransformPoint(Vector3.up*ui.labelHeight));
+                var parent=(RectTransform)panel.transform.parent;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,screen,null,out var pos);
+                bool visible=Active(i) && screen.z>0 && parent.rect.Contains(pos);
+                Show(panel.gameObject,visible);
+                if (!visible) continue;
+                panel.rectTransform.localPosition=pos;
+                panel.color=i==focus?ui.highlight:normalLabels[i];
+                string label=fixtures[i];
+                int s=System.Array.IndexOf(shelfIds,i);
+                if(s>=0)
+                {
+                    int count=0;
+                    foreach(var tray in stock[s]) count+=tray.boxes*piecesPerBox;
+                    label+=$"  {count}개";
+                }
+                ui.labelTexts[i].text=label;
             }
-            if(released || Cursor.lockState!=CursorLockMode.Locked)
-            {
-                Box(415,326,450,68,ink);
-                TextAt(415,341,450,"왼쪽 클릭으로 계속하기",22);
-            }
-            GUI.matrix=old;
         }
     }
 }
