@@ -1,8 +1,0 @@
-﻿Key,Value
-InitialWeaknessDiscoveryRate,0.2
-AdvantageDiscoveryRate,1.0
-ResistanceDiscoveryRate,1.0
-ReceivedAttackDiscoveryRate,1.0
-FirstWeaknessChainRate,1.0
-WeaknessChainRate,0.4
-MaxWeaknessChainRate,0.9
