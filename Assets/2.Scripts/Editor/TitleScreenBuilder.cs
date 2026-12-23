@@ -22,7 +22,7 @@ namespace RainbowBridge.EditorTools
         static readonly Color Card = new Color32(255, 248, 235, 255);
         static readonly Color Band = new Color(0.30f, 0.21f, 0.14f, 0.16f);
 
-        [MenuItem("Tools/소담 떡집/Build Title Screen")]
+        [MenuItem("Tools/Yummy/Build Title Screen")]
         public static void Build()
         {
             var scene = SceneManager.GetActiveScene();
@@ -74,25 +74,19 @@ namespace RainbowBridge.EditorTools
             brt.anchoredPosition = Vector2.zero; brt.sizeDelta = new Vector2(480, 0);
 
             // 타이틀(좌상단).
-            var title = NewText("TitleText", canvasGo.transform, font, "소담 떡집", 96, Brown, TextAlignmentOptions.TopLeft);
+            var title = NewText("TitleText", canvasGo.transform, font, "Yummy", 110, Brown, TextAlignmentOptions.TopLeft);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(0, 1); trt.pivot = new Vector2(0, 1);
-            trt.anchoredPosition = new Vector2(96, -72); trt.sizeDelta = new Vector2(780, 150);
-
-            var sub = NewText("SubtitleText", canvasGo.transform, font, "Rainbow Bridge", 26, CreamDark, TextAlignmentOptions.TopLeft);
-            sub.color = new Color32(150, 120, 92, 255);
-            var srt = sub.rectTransform;
-            srt.anchorMin = new Vector2(0, 1); srt.anchorMax = new Vector2(0, 1); srt.pivot = new Vector2(0, 1);
-            srt.anchoredPosition = new Vector2(100, -186); srt.sizeDelta = new Vector2(500, 40);
+            trt.anchoredPosition = new Vector2(96, -72); trt.sizeDelta = new Vector2(780, 160);
 
             // 세로 메뉴.
             string[,] items =
             {
-                { "NewGameButton", "새 게임" },
-                { "ContinueButton", "이어하기" },
-                { "SettingsButton", "설정" },
-                { "LanguageButton", "언어" },
-                { "ExitButton", "나가기" },
+                { "NewGameButton", "New Game" },
+                { "ContinueButton", "Continue" },
+                { "SettingsButton", "Settings" },
+                { "LanguageButton", "Language" },
+                { "ExitButton", "Exit" },
             };
             float y = 120f;
             for (int i = 0; i < items.GetLength(0); i++)

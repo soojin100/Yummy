@@ -11,11 +11,11 @@ namespace RainbowBridge
     // 버튼을 찾아 onClick을 연결하고, 언어 전환/설정 패널을 처리한다.
     public sealed class TitleSceneController : MonoBehaviour
     {
-        enum Lang { KO, EN }
+        enum Lang { EN, KO }
 
         static readonly Dictionary<string, (string ko, string en)> Labels = new()
         {
-            ["TitleText"] = ("소담 떡집", "Sodam Tteok"),
+            ["TitleText"] = ("Yummy", "Yummy"),
             ["NewGameButton"] = ("새 게임", "New Game"),
             ["ContinueButton"] = ("이어하기", "Continue"),
             ["SettingsButton"] = ("설정", "Settings"),
