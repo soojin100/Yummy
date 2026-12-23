@@ -37,16 +37,32 @@ namespace RainbowBridge
                 return;
             }
             _root = canvas.transform;
-            _lang = (Lang)PlayerPrefs.GetInt("title_lang", 0);
+            _lang = (Lang)PlayerPrefs.GetInt("title_lang", 1); // 기본 한글(게임 콘텐츠와 일치)
             AudioListener.volume = PlayerPrefs.GetFloat("master_volume", 1f);
 
-            Bind("NewGameButton", () => SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
-            Bind("ContinueButton", () => SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
+            Bind("NewGameButton", NewGame);
+            Bind("ContinueButton", Continue);
             Bind("SettingsButton", ToggleSettings);
             Bind("LanguageButton", ToggleLanguage);
             Bind("ExitButton", Quit);
 
+            // 저장된 게임이 없으면 '이어하기'는 비활성(눌리지 않음) → 정직한 어포던스.
+            var cont = _root.Find("ContinueButton")?.GetComponent<Button>();
+            if (cont != null) cont.interactable = PlayerPrefs.GetInt("has_save", 0) == 1;
+
             ApplyLanguage();
+        }
+
+        void NewGame()
+        {
+            PlayerPrefs.SetInt("has_save", 1);
+            SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene);
+        }
+
+        void Continue()
+        {
+            if (PlayerPrefs.GetInt("has_save", 0) != 1) return;
+            SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene);
         }
 
         void Bind(string name, Action action)

@@ -27,79 +27,83 @@ namespace RainbowBridge.EditorTools
             if (scene.path != ScenePath)
                 scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
-            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(KoreanFontGuid));
-
             foreach (var n in new[] { "Canvas", "TitleUICanvas" })
             {
                 var old = GameObject.Find(n);
                 if (old != null) Object.DestroyImmediate(old);
             }
 
-            var canvasGo = new GameObject("TitleUICanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = 0.5f;
+            var canvas = UIKit.MakeCanvas("TitleUICanvas");
+            var root = canvas.transform;
 
-            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
-                new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
-                    typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
-
-            // 배경 (아트가 있으면 사용).
-            var bg = NewImage("Background", canvasGo.transform, Cream);
-            Stretch(bg.rectTransform);
+            // ── 배경: 크림 바탕 + 하단 딥 틴트(바닥 암시) ──
+            var bg = UIKit.Img("Background", root, UIKit.Bg, rounded: false, raycast: false);
+            UIKit.Stretch(bg);
             var art = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/4.Art/UI/TitleBackground.png");
-            if (art != null) { bg.sprite = art; bg.color = Color.white; bg.preserveAspect = false; }
+            if (art != null) { var im = bg.GetComponent<Image>(); im.sprite = art; im.color = Color.white; }
 
-            // 하단 틴트 띠.
-            var floor = NewImage("BottomTint", canvasGo.transform, CreamDark);
-            var frt = floor.rectTransform;
-            frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 0);
-            frt.anchoredPosition = Vector2.zero; frt.sizeDelta = new Vector2(0, 120);
+            var band = UIKit.Img("BottomBand", root, UIKit.BgDeep, rounded: false, raycast: false);
+            var brt = UIKit.Rect(band);
+            brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 0); brt.pivot = new Vector2(0.5f, 0);
+            brt.anchoredPosition = Vector2.zero; brt.sizeDelta = new Vector2(0, 150);
 
-            // 타이틀 (상단 중앙).
-            var title = NewText("TitleText", canvasGo.transform, font, "Yummy", 150, Brown, TextAlignmentOptions.Center);
-            var trt = title.rectTransform;
-            trt.anchorMin = new Vector2(0.5f, 1); trt.anchorMax = new Vector2(0.5f, 1); trt.pivot = new Vector2(0.5f, 1);
-            trt.anchoredPosition = new Vector2(0, -56); trt.sizeDelta = new Vector2(1000, 190);
-            AddShadow(title.gameObject, new Color(0.3f, 0.2f, 0.12f, 0.25f), new Vector2(2, -4));
-
-            // 타이틀 밑 골드 액센트 바.
-            var accent = NewImage("Accent", canvasGo.transform, Gold);
-            accent.sprite = Rounded(); accent.type = Image.Type.Sliced;
-            var acc = accent.rectTransform;
-            acc.anchorMin = new Vector2(0.5f, 1); acc.anchorMax = new Vector2(0.5f, 1); acc.pivot = new Vector2(0.5f, 1);
-            acc.anchoredPosition = new Vector2(0, -246); acc.sizeDelta = new Vector2(220, 8);
-
-            // 메뉴 카드 (중앙) + 세로 레이아웃.
-            var card = NewImage("MenuCard", canvasGo.transform, new Color(1f, 0.99f, 0.96f, 0.95f));
-            card.sprite = Rounded(); card.type = Image.Type.Sliced;
-            var crt = card.rectTransform;
-            crt.anchorMin = new Vector2(0.5f, 0.5f); crt.anchorMax = new Vector2(0.5f, 0.5f); crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = new Vector2(0, -116); crt.sizeDelta = new Vector2(460, 440);
-            AddShadow(card.gameObject, new Color(0.3f, 0.2f, 0.12f, 0.22f), new Vector2(0, -6));
-            var vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(30, 30, 28, 28);
-            vlg.spacing = 16;
-            vlg.childAlignment = TextAnchor.MiddleCenter;
-            vlg.childControlWidth = true; vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
-
-            string[,] items =
+            // 아트가 없을 때 은은한 원형 모티프로 여백에 온기를 준다.
+            if (art == null)
             {
-                { "NewGameButton", "New Game" },
-                { "ContinueButton", "Continue" },
-                { "SettingsButton", "Settings" },
-                { "LanguageButton", "Language" },
-                { "ExitButton", "Exit" },
+                var knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+                var soft = new Color(UIKit.SurfaceAlt.r, UIKit.SurfaceAlt.g, UIKit.SurfaceAlt.b, 0.55f);
+                var c1 = UIKit.Img("Motif1", root, soft, rounded: false, raycast: false);
+                c1.GetComponent<Image>().sprite = knob;
+                UIKit.Anchor(c1, new Vector2(1, 1), new Vector2(420, 420), new Vector2(-40, 20));
+                var c2 = UIKit.Img("Motif2", root, new Color(soft.r, soft.g, soft.b, 0.45f), rounded: false, raycast: false);
+                c2.GetComponent<Image>().sprite = knob;
+                UIKit.Anchor(c2, new Vector2(0, 0), new Vector2(300, 300), new Vector2(30, 40));
+                c1.transform.SetSiblingIndex(1); // 배경 바로 위
+                c2.transform.SetSiblingIndex(2);
+            }
+
+            // ── 워드마크 "Yummy" (상단 중앙) ──
+            var title = UIKit.Txt("TitleText", root, "Yummy", UIKit.Role.Display, UIKit.Text, TextAlignmentOptions.Center, bold: true);
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
+            UIKit.Anchor(title.gameObject, new Vector2(0.5f, 1f), new Vector2(1000, 160), new Vector2(0, -40));
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
+            UIKit.AddShadow(title.gameObject, new Vector2(2, -5));
+
+            // 골드 액센트 바
+            var accent = UIKit.Img("Accent", root, UIKit.Primary, rounded: true, raycast: false);
+            UIKit.Anchor(accent, new Vector2(0.5f, 1f), new Vector2(200, 8), new Vector2(0, -206));
+
+            // 장르 서브타이틀(무엇을 하는 게임인지 안내 — UX)
+            var sub = UIKit.Txt("Subtitle", root, "떡집 경영 시뮬레이션", UIKit.Role.Body, UIKit.TextMuted, TextAlignmentOptions.Center);
+            sub.characterSpacing = 6f;
+            UIKit.Anchor(sub.gameObject, new Vector2(0.5f, 1f), new Vector2(700, 36), new Vector2(0, -230));
+
+            // ── 메뉴 카드 (중앙 하단) ──
+            var card = UIKit.Panel("MenuCard", root, new Color(UIKit.Surface.r, UIKit.Surface.g, UIKit.Surface.b, 0.97f));
+            UIKit.Anchor(card, new Vector2(0.5f, 0.5f), new Vector2(460, 398), new Vector2(0, -96));
+            UIKit.VStack(card, 12f, new RectOffset(30, 30, 26, 26));
+
+            (string name, string label, UIKit.BtnStyle style)[] items =
+            {
+                ("NewGameButton",  "새 게임",  UIKit.BtnStyle.Primary),
+                ("ContinueButton", "이어하기", UIKit.BtnStyle.Secondary),
+                ("SettingsButton", "설정",     UIKit.BtnStyle.Secondary),
+                ("LanguageButton", "언어",     UIKit.BtnStyle.Secondary),
+                ("ExitButton",     "나가기",   UIKit.BtnStyle.Secondary),
             };
-            for (int i = 0; i < items.GetLength(0); i++)
-                MakeButton(card.transform, items[i, 0], items[i, 1], font, i == 0 ? Gold : Card);
+            foreach (var it in items)
+            {
+                var b = UIKit.Btn(it.name, card.transform, it.label, it.style, out _);
+                UIKit.Pref(b, 58f);
+            }
+
+            // ── 하단 조작 힌트 ──
+            var hint = UIKit.Txt("Hint", root, "마우스로 메뉴를 선택하세요", UIKit.Role.Caption, UIKit.TextMuted, TextAlignmentOptions.Center);
+            UIKit.Anchor(hint.gameObject, new Vector2(0.5f, 0f), new Vector2(700, 30), new Vector2(0, 46));
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[TitleScreenBuilder] 타이틀 화면 재구성 완료.");
+            Debug.Log("[TitleScreenBuilder] 타이틀 화면 재구성 완료 (UIKit 디자인 시스템).");
         }
 
         // RiceShop HUD: 겹쳐 쌓인 스테이션 라벨을 균등한 그리드로 재배치한다.
