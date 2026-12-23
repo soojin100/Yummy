@@ -8,6 +8,7 @@ namespace Oisiku.Boxes
         public Transform entrance, exit, first, shelfRoot, customerModel;
         public WasteBin waste;
         public Vector3 productPoint=new Vector3(0,.975f,-.52f);
+        public Transform basketRack,returns;
         public Vector3 basketPoint=new Vector3(0,.94f,.52f);
         string Packing=>Ready && line[0].DineIn?$"매장 식사   {line[0].Order.total}원   E 계산":Ready?$"포장 {line[0].Order.Packed}/{line[0].Order.amount}    합계 {line[0].Order.Subtotal:N0}원    "+
             (line[0].Order.Complete?"E  계산":"떡을 좌클릭해 담기"):"";
@@ -38,6 +39,19 @@ namespace Oisiku.Boxes
             if(component) return component;
             var existing=GetComponent<T>();
             return existing?existing:gameObject.AddComponent<T>();
+        }
+        internal CarryBox Borrow(Transform guest)
+        {
+            var baskets=basketRack.GetComponentsInChildren<CarryBox>();
+            if(baskets.Length==0) return null;
+            var basket=baskets[baskets.Length-1];
+            if(basket) basket.MoveBasket(guest,new Vector3(0,.85f,.41f),false);
+            return basket;
+        }
+        internal void ReturnBasket(CarryBox basket,bool atTill)
+        {
+            var parent=atTill?returns:basketRack;
+            basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),atTill);
         }
         void Awake()
         {
@@ -124,16 +138,7 @@ namespace Oisiku.Boxes
         {
             if(cashier || !Ready) return false;
             var g=line[0];
-            if(!g.Order.Complete)
-            {
-                var tray=g.GetComponent<CheckoutTray>();
-                if(tray && !g.DineIn)
-                {
-                    if(!g.Order.OnCounter) tray.Present(this);
-                    tray.PackNext();
-                }
-                return false;
-            }
+            if(!g.Order.Complete) return false;
             if(!day.Pay(g.Order,g.Order.Change)) return false;
             g.Leave(true);return true;
         }
@@ -145,57 +150,44 @@ namespace Oisiku.Boxes
             if(!day.Pay(guest.Order,change)){Finish();return;}
             guest.Leave(true);
         }
-        void Report(float width,float height)
+        internal void RefreshUI(BoxBarUI ui)
         {
-            GUILayout.BeginArea(new Rect(width/2-220,height/2-195,440,390),GUI.skin.window);
-            GUILayout.Label($"Day {day.Day}    영업 마감 정산");
-            GUILayout.Space(12);
-            GUILayout.Label($"방문 {day.Visits}명    결제 {Sales}건    미구매 {day.Visits-Sales}명   가격 포기 {day.PriceExits}명");
-            GUILayout.Label($"판매 {day.Pieces}조각    폐기 {day.Discarded}조각 + 재료 {day.IngredientWaste}팩");
-            GUILayout.Space(12);
-            GUILayout.Label($"재료 발주   {day.Purchases:N0}원    현금 증감   {day.CashFlow:N0}원");
-            GUILayout.Label($"매출   {Revenue:N0}원");
-            GUILayout.Label($"판매 원가   {day.SoldCost:N0}원");
-            GUILayout.Label($"폐기 원가   {day.WasteCost:N0}원");
-            GUILayout.Label($"가구·확장   {day.Investment:N0}원    채용비   {day.Hiring:N0}원");
-            GUILayout.Label($"급여   {day.Wages:N0}원");
-            GUILayout.Space(10);
-            GUILayout.Label($"순이익   {day.Profit:N0}원     보유 자금   {Balance:N0}원");
-            GUILayout.Label($"오늘 평판 +{day.TodayPoints}     누적 평판 {Reputation}");
-            GUILayout.Space(16);
-            if(GUILayout.Button("다음 날 준비",GUILayout.Height(40)))
+            ui.Label("Status",$"Day {day.Day}   {day.Clock}   {day.Status}    보유 {Balance:N0}원    매출 {Revenue:N0}원    평판 {Reputation}    매장 {customers.Count}명    대기 {line.Count}명    T 태블릿");
+            ui.Panel("Packing Panel",Ready && !cashier);
+            ui.Label("Packing",Packing);
+            bool report=day.Phase==DayPhase.Report;
+            ui.Panel("Report",report);
+            ui.Panel("Payment",!report && cashier && Ready);
+            if(report)
             {
-                day.NextDay();customers.ResetGuests();Finish();
+                ui.Label("Summary",string.Join("\n\n",new[]{
+                    $"Day {day.Day}    영업 마감 정산",
+                    $"방문 {day.Visits}명    결제 {Sales}건    미구매 {day.Visits-Sales}명   가격 포기 {day.PriceExits}명",
+                    $"판매 {day.Pieces}조각    폐기 {day.Discarded}조각 + 재료 {day.IngredientWaste}팩",
+                    $"재료 발주   {day.Purchases:N0}원    현금 증감   {day.CashFlow:N0}원",
+                    $"매출   {Revenue:N0}원",
+                    $"판매 원가   {day.SoldCost:N0}원",
+                    $"폐기 원가   {day.WasteCost:N0}원",
+                    $"가구·확장   {day.Investment:N0}원    채용비   {day.Hiring:N0}원",
+                    $"급여   {day.Wages:N0}원",
+                    $"순이익   {day.Profit:N0}원     보유 자금   {Balance:N0}원",
+                    $"오늘 평판 +{day.TodayPoints}     누적 평판 {Reputation}"}));
+                if(ui.Button("NextDay","다음 날 준비"))
+                {
+                    day.NextDay();customers.ResetGuests();Finish();
+                }
             }
-            GUILayout.EndArea();
-        }
-        void OnGUI()
-        {
-            var old=GUI.matrix;
-            var f=GUI.skin.font;
-            if(font) GUI.skin.font=font;
-            float scale=Mathf.Max(.1f,Mathf.Min(Screen.width/860f,Screen.height/500f));
-            GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
-            GUI.Box(new Rect(10,10,840,30),$"Day {day.Day}   {day.Clock}   {day.Status}    보유 {Balance:N0}원    매출 {Revenue:N0}원    평판 {Reputation}    매장 {customers.Count}명    대기 {line.Count}명    T 태블릿");
-            if(Ready && !cashier) GUI.Box(new Rect(10,43,520,32),Packing);
-            if(day.Phase==DayPhase.Report) Report(Screen.width/scale,Screen.height/scale);
             else if(cashier && Ready)
             {
                 var t=line[0].Order;
-                GUILayout.BeginArea(new Rect(Screen.width/scale/2-220,Screen.height/scale/2-130,440,260),GUI.skin.window);
-                GUILayout.Label(t.label+"     "+t.total+"원");
-                GUILayout.Label("받은 돈 "+t.Tender.ToString("N0")+"원     돌려줄 돈 "+t.Change+"원     선택 "+change+"원");
-                GUILayout.BeginHorizontal();
+                ui.Label("Receipt",$"{t.label}   {t.total:N0}원\n받은 돈 {t.Tender:N0}원   거스름돈 {t.Change}원   선택 {change}원");
                 foreach(int n in new[]{500,100,50,10})
-                    if(GUILayout.Button(n+"원",GUILayout.Height(52))) change=Mathf.Min(2000,change+n);
-                GUILayout.EndHorizontal();
-                GUILayout.Label(feedback);
-                if(GUILayout.Button("다시 세기")) {change=0;feedback="";}
-                if(GUILayout.Button("거스름돈 건네기",GUILayout.Height(36))) Pay();
-                if(GUILayout.Button("계산대에서 나오기")) Finish();
-                GUILayout.EndArea();
+                    if(ui.Button("Coin"+n,n+"원")) change=Mathf.Min(2000,change+n);
+                ui.Label("Feedback",feedback);
+                if(ui.Button("Reset","다시 세기")){change=0;feedback="";}
+                if(ui.Button("Pay","거스름돈 건네기")) Pay();
+                if(ui.Button("Exit","계산대에서 나오기")) Finish();
             }
-            GUI.skin.font=f;GUI.matrix=old;
         }
     }
 }

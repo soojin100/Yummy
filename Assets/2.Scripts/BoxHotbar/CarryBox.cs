@@ -4,7 +4,7 @@ namespace Oisiku.Boxes
 {
     public enum BoxGrade { F, C, B, A, S }
     public enum BoxStorage { Normal, Refrigerated, Frozen }
-    public enum BoxKind { Food, Ingredient }
+    public enum BoxKind { Food, Ingredient, Basket }
 
     // 한 오브젝트가 상자 하나다. 슬롯을 바꿔도 내용물은 이 인스턴스에 남는다.
     [RequireComponent(typeof(BoxCollider))]
@@ -20,7 +20,16 @@ namespace Oisiku.Boxes
         [SerializeField,Min(0)] int quantity=24;
         public int Quantity => quantity;
         public bool CanDisplay => kind==BoxKind.Food && grade!=BoxGrade.F && quantity>0;
-        public string Label => quantity==0 ? "빈 상자" :
+        public bool single;
+        internal void MoveBasket(Transform parent,Vector3 offset,bool pickup)
+        {
+            Owner=null;
+            transform.SetParent(parent,false);
+            transform.localPosition=offset;
+            transform.localRotation=Quaternion.identity;
+            GetComponent<BoxCollider>().enabled=pickup;
+        }
+        public string Label => kind==BoxKind.Basket?"장바구니":single?itemName+" 1개": quantity==0 ? "빈 상자" :
             itemName + (kind==BoxKind.Food ? " "+grade+"급" : "") + " × "+quantity;
         public FiveBoxInventory Owner {get; private set;}
         public BoxStand Stand {get; private set;}

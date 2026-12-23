@@ -3,13 +3,14 @@ using UnityEngine.AI;
 
 namespace Oisiku.Boxes
 {
-    public enum VisitState { Browsing, Inspecting, ToSeat, Seated, Eating, Queuing, Waiting, Leaving }
+    public enum VisitState { ToRack, Browsing, Inspecting, ToSeat, Seated, Eating, Queuing, Waiting, Leaving }
     public sealed class CustomerController : MonoBehaviour
     {
         public VisitState State {get;private set;}
         public DisplaySlot.Ticket Order {get;private set;}
         CustomerManager manager;
         CheckoutTray tray;
+        CarryBox basket;
         TakeoutCounter desk;
         NavMeshAgent agent;
         DisplaySlot[] options;
@@ -51,6 +52,7 @@ namespace Oisiku.Boxes
         }
         void EndOrder()
         {
+            if(basket && desk){desk.ReturnBasket(basket,false);basket=null;}
             Vacate();
             if(Order!=null && Order.Open)
             {
@@ -68,7 +70,9 @@ namespace Oisiku.Boxes
             index=Random.Range(0,remaining);
             table=manager.SeatFor(this);
             if(table && Walk(table.Seat)){State=VisitState.ToSeat;DineIn=true;return;}
-            Vacate();Browse();
+            Vacate();
+            State=VisitState.ToRack;
+            if(!desk.basketRack || !Walk(desk.basketRack.position+desk.basketRack.forward*.83f-Vector3.up*.75f)) Leave();
         }
         bool Walk(Vector3 point)
         {
@@ -105,6 +109,15 @@ namespace Oisiku.Boxes
         {
             if(removed || !manager) return;
             if(!agent.isOnNavMesh || !desk || !desk.isActiveAndEnabled){Remove();return;}
+            if(State==VisitState.ToRack)
+            {
+                if(Time.time>=deadline){Leave();return;}
+                if(agent.pathPending || agent.remainingDistance>agent.stoppingDistance+.08f) return;
+                basket=desk.Borrow(transform);
+                if(basket) Browse();
+                else Leave();
+                return;
+            }
             if(State==VisitState.ToSeat)
             {
                 if(!table || Time.time>=deadline){Leave();return;}
@@ -192,14 +205,19 @@ namespace Oisiku.Boxes
             else if(State==VisitState.Queuing)
             {
                 Face(desk.first.forward);
-                if(queueIndex==0 && !DineIn) tray.Present(desk);
+                if(queueIndex==0 && !DineIn)
+                {
+                    desk.ReturnBasket(basket,true);
+                    basket=null;
+                    tray.Present(desk);
+                }
                 State=VisitState.Waiting;
             }
         }
         internal bool Ready=>State==VisitState.Waiting && queueIndex==0;
         internal void Leave(bool paid=false)
         {
-            if(tray && paid) tray.TakeBasket();
+            if(tray && paid) tray.TakeBag();
             else if(tray) tray.Clear();
             EndOrder();
             desk.Unlink(this);

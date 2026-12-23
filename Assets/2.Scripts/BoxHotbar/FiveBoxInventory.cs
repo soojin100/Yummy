@@ -7,6 +7,16 @@ namespace Oisiku.Boxes
         public const int Capacity=5;
         public Transform handPoint;
         readonly CarryBox[] slots=new CarryBox[Capacity];
+        internal sealed class Furniture
+        {
+            public ShopLayout layout;
+            public int type;
+            public string label;
+            public Transform original;
+        }
+        internal readonly Furniture[] furniture=new Furniture[Capacity];
+        internal Furniture SelectedFurniture=>furniture[Selected];
+        public bool Occupied=>Held || SelectedFurniture!=null;
         public int Selected {get;private set;}
         public CarryBox Held => slots[Selected];
         public CarryBox At(int index) => index>=0 && index<Capacity ? slots[index] : null;
@@ -24,7 +34,7 @@ namespace Oisiku.Boxes
             if(!handPoint || !box || box.Disposed || box.Owner || !box.gameObject.activeInHierarchy) return false;
             if(box.Stand && box.Stand.reservedBy && box.Stand.reservedBy!=this) return false;
             int index=Selected;
-            if(slots[index]) return false;
+            if(Occupied) return false;
             slots[index]=box;
             box.Carry(this,handPoint);
             Select(index);
@@ -45,7 +55,7 @@ namespace Oisiku.Boxes
         public bool TryRelease(Camera view,bool launch)
         {
             var box=Held;
-            if(!box || !view) return false;
+            if(!box || box.kind==BoxKind.Basket || !view) return false;
             var shape=box.GetComponent<BoxCollider>();
             if(!shape || shape.isTrigger) return false;
             Vector3 scale=box.transform.localScale;
@@ -78,7 +88,7 @@ namespace Oisiku.Boxes
 
         public bool TryPlace(BoxStand stand)
         {
-            if(!stand || !Held || !stand.FromHand(Held,this)) return false;
+            if(!stand || !Held || Held.single || Held.kind==BoxKind.Basket || !stand.FromHand(Held,this)) return false;
             slots[Selected]=null;
             return true;
         }

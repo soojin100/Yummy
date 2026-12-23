@@ -50,16 +50,16 @@ namespace Oisiku.Boxes
             }
             pending--; arrival=Time.time+1;note="입고 구역에서 한 상자씩 수령하세요";
         }
-        public void DrawTab()
+        public void DrawTab(BoxBarUI ui)
         {
-            GUI.Label(new Rect(30,35,640,35),"설기 재료팩    1팩 = 한 판 분량     "+kitCost.ToString("N0")+"원");
-            if(GUI.Button(new Rect(30,90,72,44),"-")) quantity=Mathf.Max(1,quantity-1);
-            GUI.Label(new Rect(137,102,80,30),quantity+"팩");
-            if(GUI.Button(new Rect(210,90,72,44),"+")) quantity=Mathf.Min(10,quantity+1);
-            if(pending>0) GUI.Label(new Rect(30,165,650,34),$"입고 대기 {pending}팩    남은 시간 {Mathf.Max(0,Mathf.CeilToInt(arrival-Time.time))}초");
-            else if(GUI.Button(new Rect(30,165,330,48),$"발주하기    {(long)quantity*kitCost:N0}원")) Order();
-            GUI.Label(new Rect(30,240,690,36),note);
-            GUI.Label(new Rect(30,288,690,64),"입고 구역에서 한 상자씩 수령하세요.   오늘 발주액 "+counter.day.Purchases.ToString("N0")+"원");
+            ui.Label("Kit","설기 재료팩    1팩 = 한 판 분량     "+kitCost.ToString("N0")+"원");
+            if(ui.Button("Minus","-")) quantity=Mathf.Max(1,quantity-1);
+            ui.Label("Count",quantity+"팩");
+            if(ui.Button("Plus","+")) quantity=Mathf.Min(10,quantity+1);
+            if(pending>0) ui.Label("Pending",$"입고 대기 {pending}팩    남은 시간 {Mathf.Max(0,Mathf.CeilToInt(arrival-Time.time))}초");
+            else if(ui.Button("Order",$"발주하기    {(long)quantity*kitCost:N0}원")) Order();
+            ui.Label("Note",note);
+            ui.Label("Purchases","입고 구역에서 한 상자씩 수령하세요.   오늘 발주액 "+counter.day.Purchases.ToString("N0")+"원");
         }
     }
 }

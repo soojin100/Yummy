@@ -9,14 +9,14 @@ namespace Oisiku.Boxes
         public int Discarded {get;private set;}
         public int BoxesDiscarded {get;private set;}
         public long Loss {get;private set;}
-        public bool Accepts(CarryBox b)=>b && !b.Disposed;
+        public bool Accepts(CarryBox b)=>b && b.kind!=BoxKind.Basket && !b.Disposed;
         public bool Discard(CarryBox b)
         {
             if(!Accepts(b)) return false;
             if(b.Owner && !b.Owner.RemoveHeld(b)) return false;
             if(b.kind==BoxKind.Ingredient) Ingredients+=b.Quantity;
             else Discarded+=b.Quantity;
-            BoxesDiscarded++;
+            if(!b.single) BoxesDiscarded++;
             Loss+=(long)b.Quantity*(b.kind==BoxKind.Ingredient?b.ingredientCost:unitCost);
             b.DisposeBox();
             return true;

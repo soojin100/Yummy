@@ -84,20 +84,20 @@ namespace Oisiku.Boxes
                 obj.SetActive(true);
             }
         }
-        public void DrawTab()
+        public void DrawTab(BoxBarUI ui)
         {
-            GUI.Label(new Rect(20,15,730,38),$"직원 {team.Count}/5    채용비 {hireCost:N0}원    1인 일급 {wage:N0}원    오늘 인건비 {Eligible*wage:N0}원");
-            if(GUI.Button(new Rect(20,59,210,40),"직원 고용"))
+            ui.Label("Team",$"직원 {team.Count}/5    채용비 {hireCost:N0}원    1인 일급 {wage:N0}원    오늘 인건비 {Eligible*wage:N0}원");
+            if(ui.Button("Hire","직원 고용"))
                 notice=Hire()?"고용 완료 · 업무를 배정하세요":"잔액과 정원을 확인하세요";
-            GUI.Label(new Rect(249,67,500,36),notice);
+            ui.Label("Notice",notice);
             for(int i=0;i<team.Count;i++)
             {
-                int y=120+i*57;var w=team[i];
-                GUI.Label(new Rect(22,y,212,52),$"직원 {i+1}    처리 {w.work}회\n"+(w.startDay>desk.day.Day?"Day "+w.startDay+" 출근":w.actor?w.actor.Status:jobs[(int)w.role]));
-                int next=GUI.Toolbar(new Rect(242,y,486,38),(int)w.role,jobs);
+                var w=team[i];
+                ui.Label("Employee"+i,$"직원 {i+1}    처리 {w.work}회\n"+(w.startDay>desk.day.Day?"Day "+w.startDay+" 출근":w.actor?w.actor.Status:jobs[(int)w.role]));
+                int next=ui.Tabs("Job"+i,(int)w.role,jobs);
                 if(next!=(int)w.role) notice=Assign(i,(StaffRole)next)?"배정 완료":"계산 담당은 한 명만 가능합니다";
             }
-            GUI.Label(new Rect(20,418,730,74),"영업 중 채용 시 내일부터 근무 및 급여 적용 · 휴식도 급여 지급\n서빙 담당은 주문 전달과 식탁 정리를 맡습니다.");
+            ui.Label("Rules","영업 중 채용 시 내일부터 근무 및 급여 적용 · 휴식도 급여 지급\n서빙 담당은 주문 전달과 식탁 정리를 맡습니다.");
         }
     }
 }

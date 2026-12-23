@@ -48,6 +48,10 @@ namespace Oisiku.Boxes
             var table=Object.FindObjectOfType<DiningTable>();
             Require(table && table.GetComponent<FurnitureCells>().area.center==new Vector3(2.25f,0,-3) && d.Balance==46200,"격자 및 재차감 방지");
             layout.Lift(player,table.transform);
+            layout.SwitchSlot(1);
+            Require(!layout.Carrying && !player.GetComponent<FiveBoxInventory>().Occupied,"빈손 전환");
+            player.GetComponent<FiveBoxInventory>().Select(0);
+            layout.Resume(player);
             layout.TestCancel();
             Require(layout.Carrying && !layout.Placing && !table.gameObject.activeSelf,"설치된 식탁 손에 유지");
             layout.TestReturn();
@@ -58,14 +62,32 @@ namespace Oisiku.Boxes
             box.SetContents("white","백설기",BoxKind.Food,BoxStorage.Normal,BoxGrade.B,4);
             for(int i=0;i<4;i++) Require(slot.MoveOne(box,false),"진열");
             Object.Destroy(box.gameObject);
+            var inventory=player.GetComponent<FiveBoxInventory>();
+            player.TakeOne(slot,null);
+            var one=inventory.Held;
+            Require(one && one.single && one.Quantity==1 && slot.Available==3,"떡 한 개 집기");
+            inventory.Select(1);
+            Require(!inventory.Occupied && !one.gameObject.activeSelf,"떡 보관");
+            inventory.Select(0);
+            Require(slot.MoveOne(one,false) && inventory.RemoveHeld(one),"떡 다시 진열");
+            one.DisposeBox();
+            int total=d.basketRack.GetComponentsInChildren<CarryBox>().Length;
+            Require(total>0,"장바구니 비치");
             d.customers.diningChance=0;
             d.customers.dailyLimit=1;
             d.pricing.baseChance=1;
             d.Use(player);
             float until=Time.time+45;
             bool entered=false,walked=false;
+            int packed=0;
             while(d.Sales==0 && Time.time<until)
             {
+                foreach(var piece in Object.FindObjectsOfType<CheckoutPiece>())
+                    if(piece.GetComponent<Collider>().enabled)
+                    {
+                        Require(d.returns.childCount==1 && d.Sales==0,"장바구니 반납 및 결제 대기");
+                        piece.Pack();packed++;break;
+                    }
                 var worker=Object.FindObjectOfType<StoreWorker>();
                 if(worker)
                 {
@@ -76,7 +98,16 @@ namespace Oisiku.Boxes
                 yield return null;
             }
             Require(entered && walked,"입구 출근과 계산대 이동");
-            Require(d.Sales==1 && d.Revenue==660 && slot.Reserved==0,"직원 자동 포장 및 결제");
+            Require(packed==4,"개별 포장");
+            var basket=d.returns.GetComponentInChildren<CarryBox>();
+            Require(inventory.TryPickUp(basket) && inventory.Occupied,"장바구니 회수");
+            inventory.Select(1);
+            Require(!inventory.Occupied,"장바구니 보관");
+            inventory.Select(0);
+            Require(inventory.RemoveHeld(basket),"장바구니 꺼내기");
+            d.ReturnBasket(basket,false);
+            Require(d.basketRack.GetComponentsInChildren<CarryBox>().Length==total,"장바구니 수동 반납");
+            Require(d.Sales==1 && d.Revenue==660 && slot.Reserved==0,"개별 포장 및 직원 결제");
             layout.Expand();
             Require(layout.Level==1 && d.day.Investment==12800,"영업 중 확장");
             Debug.Log("배송, 취소, 격자 설치, 직원 자동 결제, 확장 검사 통과. Play를 종료해 테스트 상태를 초기화하세요.");

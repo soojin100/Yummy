@@ -29,6 +29,7 @@ namespace Oisiku.Boxes
         public string Error(CarryBox box,bool recover)
         {
             if(!box) return "상자를 선택하세요";
+            if(box.kind==BoxKind.Basket || (recover && box.single)) return "빈 슬롯을 선택하세요";
             if(recover)
             {
                 if(Available<1) return "회수 가능한 떡이 없습니다";

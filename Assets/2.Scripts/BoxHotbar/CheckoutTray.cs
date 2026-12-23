@@ -1,13 +1,13 @@
 using UnityEngine;
 namespace Oisiku.Boxes
 {
-    // 손님이 집은 네 조각을 손 -> 계산대 -> 장바구니로 옮긴다.
+    // 손님이 집은 네 조각을 손 -> 계산대 -> 포장 봉투로 옮긴다.
     public sealed class CheckoutTray : MonoBehaviour
     {
         public Vector3 handOffset=new Vector3(0,.93f,.41f);
         DisplaySlot.Ticket ticket;
         Transform desk;
-        GameObject basket,board;
+        GameObject bag,board;
         CheckoutPiece[] pieces;
         static GameObject Block(Transform parent,Vector3 pos,Vector3 size,Material mat,Color color)
         {
@@ -44,15 +44,15 @@ namespace Oisiku.Boxes
             if(board) Destroy(board);
             desk=till.transform;ticket.Present();
             var mat=pieces[0].GetComponent<Renderer>().sharedMaterial;
-            basket=new GameObject("Shopping basket");
-            basket.transform.SetParent(desk,false);
-            basket.transform.localPosition=till.basketPoint;
-            Color wood=new Color(.76f,.46f,.19f);
-            Block(basket.transform,Vector3.zero,new Vector3(.49f,.03f,.44f),mat,wood);
+            bag=new GameObject("Shopping bag");
+            bag.transform.SetParent(desk,false);
+            bag.transform.localPosition=till.basketPoint;
+            Color wood=new Color(1,.86f,.63f);
+            Block(bag.transform,Vector3.zero,new Vector3(.49f,.03f,.44f),mat,wood);
             foreach(int side in new[]{-1,1})
             {
-                Block(basket.transform,new Vector3(side*.235f,.055f,0),new Vector3(.02f,.11f,.44f),mat,wood);
-                Block(basket.transform,new Vector3(0,.055f,side*.21f),new Vector3(.48f,.11f,.02f),mat,wood);
+                Block(bag.transform,new Vector3(side*.235f,.105f,0),new Vector3(.02f,.21f,.44f),mat,wood);
+                Block(bag.transform,new Vector3(0,.105f,side*.21f),new Vector3(.48f,.21f,.02f),mat,wood);
             }
             foreach(var p in pieces)
             {
@@ -63,27 +63,22 @@ namespace Oisiku.Boxes
         }
         internal void Pack(CheckoutPiece p)
         {
-            if(!basket || !desk || p.transform.parent!=desk || !ticket.PackOne()) return;
+            if(!bag || !desk || p.transform.parent!=desk || !ticket.PackOne()) return;
             p.GetComponent<Collider>().enabled=false;
-            p.transform.SetParent(basket.transform,false);
+            p.transform.SetParent(bag.transform,false);
             p.transform.localPosition=Grid(ticket.Packed-1)+Vector3.up*.065f;
         }
-        internal void PackNext()
+        public void TakeBag()
         {
-            if(pieces==null || !desk) return;
-            foreach(var p in pieces) if(p && p.transform.parent==desk){Pack(p);return;}
-        }
-        public void TakeBasket()
-        {
-            if(!basket) return;
-            basket.transform.SetParent(transform,false);
-            basket.transform.localPosition=handOffset;
+            if(!bag) return;
+            bag.transform.SetParent(transform,false);
+            bag.transform.localPosition=handOffset;
         }
         public void Clear()
         {
             if(pieces!=null) foreach(var p in pieces) if(p){p.gameObject.SetActive(false);Destroy(p.gameObject);}
             if(board) Destroy(board);
-            if(basket) Destroy(basket);
+            if(bag) Destroy(bag);
             pieces=null;ticket=null;
         }
         void OnDestroy()=>Clear();

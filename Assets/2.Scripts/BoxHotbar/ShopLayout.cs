@@ -106,22 +106,18 @@ namespace Oisiku.Boxes
             picked=false;dirtyPreview=true;nextPreview=0;
             grid.SetActive(aiming);preview.SetActive(false);marker.SetActive(false);zones.SetActive(false);
         }
-        void DrawAlerts()
-        {
-            if(!aiming || !picked || dirtyPreview) return;
-            foreach(var alert in alerts)
-            {
-                var p=carrier.view.WorldToScreenPoint(alert.pos+Vector3.up*.55f);
-                if(p.z<=0) continue;
-                var old=GUI.color;GUI.color=new Color(1,.52f,.45f);
-                GUI.Box(new Rect(Mathf.Clamp(p.x-92,0,Screen.width-184),Mathf.Clamp(Screen.height-p.y,44,Screen.height-155),184,29),"× "+alert.title);
-                GUI.color=old;
-            }
-        }
         bool CanEdit=>(desk.day.Phase==DayPhase.Preparation || desk.day.Phase==DayPhase.Open) && !desk.navigation.useExistingNavMesh;
         public void RotatePreview(){if(kind>=0) heading=(heading+1)%4;}
+        readonly Dictionary<BoxStorage,DisplaySlot> templates=new Dictionary<BoxStorage,DisplaySlot>();
         void Start()
         {
+            foreach(var shelf in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
+            {
+                if(templates.ContainsKey(shelf.storage)) continue;
+                var template=Instantiate(shelf,transform);
+                template.gameObject.SetActive(false);
+                templates.Add(shelf.storage,template);
+            }
             // 이전 버전의 데모 씬은 기본 블록 위치로 참조를 찾는다.
             foreach(var go in gameObject.scene.GetRootGameObjects())
             {
@@ -160,6 +156,7 @@ namespace Oisiku.Boxes
         {
             yield return (desk.entrance.position,"입구");
             yield return (desk.exit.position,"출구");
+            if(desk.basketRack) yield return (desk.basketRack.position+desk.basketRack.forward*.83f-Vector3.up*.75f,"장바구니 거치대");
             var staff=desk.GetComponent<ShopStaff>();
             Vector3 register;
             if(staff.TryRegister(out register)) yield return (register,"계산 직원 자리");
@@ -192,6 +189,16 @@ namespace Oisiku.Boxes
             if(!picked || kind<0) return false;
             Vector3 size=Footprint;
             var area=Reservation;
+            foreach(var item in player.GetComponent<FiveBoxInventory>().furniture)
+            {
+                if(item==null || !item.original || item.original==moving) continue;
+                foreach(var c in item.original.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    var sizeInWorld=Vector3.Scale(c.size,c.transform.lossyScale);
+                    var bounds=new Bounds(c.transform.TransformPoint(c.center),sizeInWorld);
+                    if(area.Intersects(bounds)) return false;
+                }
+            }
             foreach(var cells in FindObjectsOfType<FurnitureCells>())
                 if(cells.transform!=moving && cells.gameObject.scene==gameObject.scene && area.Intersects(cells.area)) return false;
             Vector3 center=Center;
@@ -230,11 +237,10 @@ namespace Oisiku.Boxes
                 stand.anchor.SetParent(t,false);stand.anchor.localPosition=Vector3.up*1.02f;
                 return t;
             }
-            foreach(var s in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
+            if(templates.TryGetValue((BoxStorage)kind,out var s))
             {
-                if((int)s.storage!=kind) continue;
                 var copy=Instantiate(s,desk.shelfRoot);
-                copy.name=names[kind];copy.ResetForPurchase(desk.pricing);
+                copy.gameObject.SetActive(true);copy.name=names[kind];copy.ResetForPurchase(desk.pricing);
                 return copy.transform;
             }
             return null;
@@ -280,15 +286,15 @@ namespace Oisiku.Boxes
                 t.localScale=new Vector3(.2f,3.2f,10+4*level);
             }
         }
-        public void DrawExpansion()
+        public void DrawExpansion(BoxBarUI ui)
         {
-            GUI.Label(new Rect(32,35,690,42),$"매장 {Level+1}단계     12 × {Depth} m     면적 {12*Depth} m²");
-            if(Level>=2){GUI.Label(new Rect(32,115,620,52),"최대 규모에 도달했습니다.");return;}
+            ui.Label("Level",$"매장 {Level+1}단계     12 × {Depth} m     면적 {12*Depth} m²");
+            if(Level>=2){ui.Label("Max","최대 규모에 도달했습니다.");return;}
             int cost=expansionCosts[Level];
-            GUI.Label(new Rect(32,100,690,42),$"다음 단계    뒤쪽 4m 확장   /   +48 m²    {cost:N0}원");
-            GUI.Label(new Rect(32,155,690,60),$"누적 판매 {desk.day.LifetimePieces} / {requiredPieces[Level]}조각      평판 {desk.Reputation} / {requiredReputation[Level]}");
-            if(GUI.Button(new Rect(32,230,290,50),"확장 구매")) Expand();
-            GUI.Label(new Rect(32,310,710,58),message);
+            ui.Label("Upgrade",$"다음 단계    뒤쪽 4m 확장   /   +48 m²    {cost:N0}원");
+            ui.Label("Goal",$"누적 판매 {desk.day.LifetimePieces} / {requiredPieces[Level]}조각      평판 {desk.Reputation} / {requiredReputation[Level]}");
+            if(ui.Button("Expand","확장 구매")) Expand();
+            ui.Label("Result",message);
         }
         internal void Expand()
         {
@@ -329,7 +335,7 @@ namespace Oisiku.Boxes
         public string Receive(BoxInput player,FurnitureParcel box)
         {
             if(!box || box!=dock || !box.gameObject.activeInHierarchy || !CanEdit || Carrying) return "지금은 설치할 수 없습니다";
-            if(player.GetComponent<FiveBoxInventory>().Held) return "빈 슬롯을 먼저 선택하세요";
+            if(player.GetComponent<FiveBoxInventory>().Occupied) return "빈 슬롯을 먼저 선택하세요";
             if(!box.Opened){box.Open();return "상자 개봉 완료 · 다시 좌클릭해서 가구 꺼내기";}
             unpacking=true;
             box.gameObject.SetActive(false);
@@ -341,18 +347,17 @@ namespace Oisiku.Boxes
         Vector3 Center=>target+Rotation*Vector3.back*(kind==4?.49f:0);
         public bool Carrying=>carrier;
         int Cost(int i)=>i==4?diningPrice:prices[i];
-        public void DrawFurniture(BoxInput player)
+        public void DrawFurniture(BoxBarUI ui)
         {
-            GUI.Label(new Rect(24,20,725,40),"재료 입고 구역으로 배송됩니다. 좌클릭으로 개봉 후 다시 클릭해 꺼내세요.");
+            ui.Label("Delivery","재료 입고 구역으로 배송됩니다. 좌클릭으로 개봉 후 다시 클릭해 꺼내세요.");
             for(int i=0;i<names.Length;i++)
             {
-                int y=70+i*65;
-                GUI.Label(new Rect(28,y+6,380,38),$"{names[i]}      {Cost(i):N0}원");
-                if(GUI.Button(new Rect(445,y,260,42),"구매 및 배송 요청")) OrderFurniture(i);
+                ui.Label("Name"+i,$"{names[i]}      {Cost(i):N0}원");
+                if(ui.Button("Buy"+i,"구매 및 배송 요청")) OrderFurniture(i);
             }
             string info=dock?dock.label+" 도착 · 입고 구역에서 수령":shipments.Count==0?"배송 대기 없음":
                 names[shipments.Peek().type]+"  "+Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))+"초  "+deliveryStatus;
-            GUI.Label(new Rect(26,404,716,82),message+"\n"+info+"    대기 "+shipments.Count+"건");
+            ui.Label("Shipment",message+"\n"+info+"    대기 "+shipments.Count+"건");
         }
         internal void OrderFurniture(int i)
         {
@@ -378,7 +383,7 @@ namespace Oisiku.Boxes
         public string Lift(BoxInput player,Transform t)
         {
             if(!CanEdit || Carrying || !t) return "지금은 옮길 수 없습니다";
-            if(player.GetComponent<FiveBoxInventory>().Held) return "빈 슬롯을 선택하세요";
+            if(player.GetComponent<FiveBoxInventory>().Occupied) return "빈 슬롯을 선택하세요";
             if(Busy(t)) return "사용 중인 가구입니다. 상자와 식탁을 비워 주세요";
             var slot=t.GetComponent<DisplaySlot>();
             BeginCarry(player,slot?(int)slot.storage:t.GetComponent<BoxStand>()?3:4,t);
@@ -400,6 +405,9 @@ namespace Oisiku.Boxes
         }
         void BeginCarry(BoxInput player,int type,Transform original)
         {
+            var bag=player.GetComponent<FiveBoxInventory>();
+            bag.furniture[bag.Selected]=new FiveBoxInventory.Furniture{
+                layout=this,type=type,label=names[type],original=original};
             Cancel();kind=type;carrier=player;moving=original;
             player.blocked=true;ShowGrid();
             zones=new GameObject("손님 및 직원 접근 영역");
@@ -437,7 +445,25 @@ namespace Oisiku.Boxes
         }
         int startFrame;
         
-        void EndCarry()
+        internal void Resume(BoxInput player)
+        {
+            var item=player.GetComponent<FiveBoxInventory>().SelectedFurniture;
+            unpacking=!item.original;
+            BeginCarry(player,item.type,item.original);
+        }
+        float discardTime;
+        internal void SwitchSlot(int index)
+        {
+            var bag=carrier.GetComponent<FiveBoxInventory>();
+            if(index==bag.Selected) return;
+            var player=carrier;
+            moving=null;
+            unpacking=false;
+            EndCarry(true);
+            bag.Select(index);
+            if(bag.SelectedFurniture!=null) Resume(player);
+        }
+        void EndCarry(bool storing=false)
         {
             if(moving) moving.gameObject.SetActive(true);
             if(unpacking && dock) dock.gameObject.SetActive(true);
@@ -448,6 +474,9 @@ namespace Oisiku.Boxes
             if(parcel) Destroy(parcel);if(preview) Destroy(preview);if(marker) Destroy(marker);
             if(carrier)
             {
+                var bag=carrier.GetComponent<FiveBoxInventory>();
+                if(!storing) bag.furniture[bag.Selected]=null;
+                discardTime=0;
                 carrier.blocked=carrier.atCounter;
                 carrier.skipClickFrame=Time.frameCount;
             }
@@ -463,14 +492,46 @@ namespace Oisiku.Boxes
 #if ENABLE_INPUT_SYSTEM
             var k=Keyboard.current;var m=Mouse.current;
             if(k==null || m==null) return;
+            int slotIndex=-1;
+            for(int i=0;i<5;i++) if(k[(Key)((int)Key.Digit1+i)].wasPressedThisFrame) slotIndex=i;
+            bool discard=k.eKey.isPressed;
             bool restore=k.gKey.wasPressedThisFrame;
             bool cancel=m.rightButton.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame;
             bool rotate=k.rKey.wasPressedThisFrame,place=m.leftButton.wasPressedThisFrame;
 #else
+            int slotIndex=-1;
+            for(int i=0;i<5;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) slotIndex=i;
+            bool discard=Input.GetKey(KeyCode.E);
             bool restore=Input.GetKeyDown(KeyCode.G);
             bool cancel=Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape);
             bool rotate=Input.GetKeyDown(KeyCode.R),place=Input.GetMouseButtonDown(0);
 #endif
+            if(slotIndex>=0){SwitchSlot(slotIndex);return;}
+            if(discard && Physics.Raycast(carrier.view.transform.position,carrier.view.transform.forward,
+                out var binHit,carrier.distance,carrier.targetMask,QueryTriggerInteraction.Ignore)
+                && binHit.collider.GetComponentInParent<WasteBin>())
+            {
+                discardTime+=Time.deltaTime;
+                if(discardTime>=carrier.discardSeconds)
+                {
+                    if(moving)
+                    {
+                        var shelf=moving.GetComponent<DisplaySlot>();
+                        if(shelf && shelf.Count>0){message="진열대를 먼저 비워 주세요";return;}
+                        Destroy(moving.gameObject);
+                        moving=null;
+                        desk.navigation.Rebuild();
+                    }
+                    else if(unpacking && dock)
+                    {
+                        Destroy(dock.gameObject);dock=null;unpacking=false;
+                        desk.GetComponent<SupplyPhone>().dockReserved=false;
+                    }
+                    EndCarry();
+                }
+                return;
+            }
+            discardTime=0;
             if(restore){EndCarry();return;}
             if(cancel){if(aiming) TogglePlacement();return;}
             if(!aiming){if(place) TogglePlacement();return;}
@@ -522,17 +583,11 @@ namespace Oisiku.Boxes
         internal void TestCancel()=>TogglePlacement();
         internal void TestReturn()=>EndCarry();
 #endif
-        void OnGUI()
-        {
-            if(!carrier) return;
-            var old=GUI.skin.font;if(desk.font) GUI.skin.font=desk.font;
-            DrawAlerts();
-            GUI.Box(new Rect(Screen.width/2-335,Screen.height-146,670,88),
-                names[kind]+"  "+Mathf.RoundToInt(Footprint.x/Unit)+" × "+Mathf.RoundToInt(Footprint.z/Unit)+"칸    "+
-                (aiming?"좌클릭 설치   R 회전   우클릭 취소   G 반납\n하늘색 손님·공용   주황 직원   빨강 접근 불가\n"+
-                (picked?message:"가까운 빈 바닥을 바라보세요"):"손에 든 상태   좌클릭 배치 재개   G 원위치로 반납"));
-            GUI.Label(new Rect(Screen.width/2-6,Screen.height/2-12,20,24),"+");
-            GUI.skin.font=old;
-        }
+        internal string Hint=>discardTime>0?
+            (moving && moving.GetComponent<DisplaySlot>()?.Count>0?"진열대를 먼저 비워 주세요":
+                $"가구 폐기   {Mathf.Min(100,(int)(100*discardTime/carrier.discardSeconds))}%"):
+            names[kind]+"   1~5 전환   폐기함에서 E 꾹   G 원위치\n"+
+            (aiming?"좌클릭 설치   R 회전   우클릭 취소\n"+(picked?message:"가까운 빈 바닥을 바라보세요"):
+                "좌클릭 배치 재개");
     }
 }

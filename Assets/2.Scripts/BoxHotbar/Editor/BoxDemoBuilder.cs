@@ -39,6 +39,14 @@ namespace Oisiku.Boxes
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode ||
                !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            const string source="Assets/DisplayDemo/DisplayDemo.unity";
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(source))
+            {
+                var copy=AssetDatabase.GenerateUniqueAssetPath(source);
+                if(AssetDatabase.CopyAsset(source,copy)) EditorSceneManager.OpenScene(copy);
+                else Debug.LogError("데모 씬 복사 실패");
+                return;
+            }
             var scene=EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects,NewSceneMode.Single);
             path=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets","DisplayDemo"));
             var cream=Paint("Cream",new Color(.96f,.87f,.69f));
