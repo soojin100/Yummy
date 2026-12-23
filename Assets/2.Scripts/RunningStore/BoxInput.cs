@@ -39,7 +39,7 @@ namespace Oisiku.Boxes
         void Awake()
         {
             bag=GetComponent<FiveBoxInventory>();
-            shop=FindObjectOfType<TakeoutCounter>();
+            shop=FindFirstObjectByType<TakeoutCounter>();
             if(!view) view=GetComponentInChildren<Camera>();
             if(!view) view=Camera.main;
         }
@@ -90,7 +90,7 @@ namespace Oisiku.Boxes
             if(lift)
             {
                 Scan();StopHold();
-                if(!layout) layout=FindObjectOfType<ShopLayout>();
+                if(!layout) layout=FindFirstObjectByType<ShopLayout>();
                 if(layout && (slot || stand || table))
                     Say(layout.Lift(this,slot?slot.transform:stand?stand.transform:table.transform));
                 return;
@@ -179,7 +179,7 @@ namespace Oisiku.Boxes
         }
         DiningTable Pending()
         {
-            foreach(var t in FindObjectsOfType<DiningTable>())
+            foreach(var t in FindObjectsByType<DiningTable>(FindObjectSortMode.None))
                 if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
             return null;
         }

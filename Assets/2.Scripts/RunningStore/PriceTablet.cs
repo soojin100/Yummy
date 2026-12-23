@@ -19,7 +19,7 @@ namespace Oisiku.Boxes
         int index;
         bool shown;
         StorePricing Prices=>counter.pricing;
-        void Start(){if(!player) player=FindObjectOfType<BoxInput>();}
+        void Start(){if(!player) player=FindFirstObjectByType<BoxInput>();}
         public void HideForPlacement()=>Close();
         void OnDisable()=>Close();
         void Close()

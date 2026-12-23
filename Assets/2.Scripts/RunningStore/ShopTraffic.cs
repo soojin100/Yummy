@@ -18,7 +18,7 @@ namespace Oisiku.Boxes
         }
         public static bool Free(Vector3 at,NavMeshAgent self=null)
         {
-            foreach(var a in Object.FindObjectsOfType<NavMeshAgent>())
+            foreach(var a in Object.FindObjectsByType<NavMeshAgent>(FindObjectSortMode.None))
             {
                 if(a==self || !a.isActiveAndEnabled) continue;
                 if((a.transform.position-at).sqrMagnitude<.81f) return false;

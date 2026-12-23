@@ -10,7 +10,7 @@ namespace Oisiku.Boxes
         [MenuItem("Tools/Oisiku/Check Grid Demo (Play Mode)")]
         static void Run()
         {
-            var layout=Object.FindObjectOfType<ShopLayout>();
+            var layout=Object.FindFirstObjectByType<ShopLayout>();
             if(!Application.isPlaying || !layout || layout.gameObject.scene.name!="DisplayDemo" ||
                 !layout.desk || layout.desk.day.Day!=1 || layout.desk.day.Phase!=DayPhase.Preparation ||
                 layout.desk.day.Balance!=50000 || layout.Carrying)
@@ -26,13 +26,13 @@ namespace Oisiku.Boxes
         {
             yield return null;
             var d=layout.desk;
-            var player=Object.FindObjectOfType<BoxInput>();
+            var player=Object.FindFirstObjectByType<BoxInput>();
             var staff=d.GetComponent<ShopStaff>();
             var supply=d.GetComponent<SupplyPhone>();
             supply.delay=.1f;
             layout.OrderFurniture(4);
             yield return new WaitForSeconds(.45f);
-            var package=Object.FindObjectOfType<FurnitureParcel>();
+            var package=Object.FindFirstObjectByType<FurnitureParcel>();
             Require(package && package.kind==4 && d.Balance==46200,"배송 및 차감");
             layout.Receive(player,package);
             Require(package.Opened && !layout.Carrying,"상자 개봉");
@@ -45,7 +45,7 @@ namespace Oisiku.Boxes
             layout.Receive(player,package);
             Require(layout.TestBlocked(new Vector3(2.09f,0,-4.65f)),"의자 뒤 벽 접근 경고");
             layout.TestInstall(new Vector3(2.09f,0,-3.08f));
-            var table=Object.FindObjectOfType<DiningTable>();
+            var table=Object.FindFirstObjectByType<DiningTable>();
             Require(table && table.GetComponent<FurnitureCells>().area.center==new Vector3(2.25f,0,-3) && d.Balance==46200,"격자 및 재차감 방지");
             layout.Lift(player,table.transform);
             layout.SwitchSlot(1);
@@ -82,13 +82,13 @@ namespace Oisiku.Boxes
             int packed=0;
             while(d.Sales==0 && Time.time<until)
             {
-                foreach(var piece in Object.FindObjectsOfType<CheckoutPiece>())
+                foreach(var piece in Object.FindObjectsByType<CheckoutPiece>(FindObjectSortMode.None))
                     if(piece.GetComponent<Collider>().enabled)
                     {
                         Require(d.returns.childCount==1 && d.Sales==0,"장바구니 반납 및 결제 대기");
                         piece.Pack();packed++;break;
                     }
-                var worker=Object.FindObjectOfType<StoreWorker>();
+                var worker=Object.FindFirstObjectByType<StoreWorker>();
                 if(worker)
                 {
                     float distance=Vector3.Distance(worker.transform.position,d.entrance.position);

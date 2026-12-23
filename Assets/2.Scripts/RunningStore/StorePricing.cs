@@ -22,7 +22,7 @@ namespace Oisiku.Boxes
         }
         public void Discover(Transform root)
         {
-            foreach(var b in FindObjectsOfType<CarryBox>(true))
+            foreach(var b in FindObjectsByType<CarryBox>(FindObjectsInactive.Include, FindObjectSortMode.None))
                 if(b.gameObject.scene==gameObject.scene && b.kind==BoxKind.Food && !b.Disposed)
                     Register(b.itemId,b.itemName);
             if(!root) return;
