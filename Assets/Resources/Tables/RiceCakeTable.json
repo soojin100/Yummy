@@ -74,6 +74,7 @@
             "ProductionCount": 24,
             "PiecesPerBox": 6,
             "SteamTime": 5.0,
+            "BakeTime": 5.0,
             "ColorHex": "#FFBD59",
             "RequiredMachine": "None",
             "CountsForDining": true

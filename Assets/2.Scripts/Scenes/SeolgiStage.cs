@@ -64,7 +64,18 @@ namespace RainbowBridge
         [SerializeField] private Renderer[] toppings;
         [SerializeField] private Transform pointer;
         [SerializeField] private Renderer sauce;
-        [SerializeField] private Renderer cheese;
+        [SerializeField] private Renderer sauceLayer;
+        [SerializeField] private Transform sauceBrush;
+        private PizzaSurface surfaceMap;
+        public int CheeseCount => cheeseShreds.Length;
+        public float Coverage => surfaceMap.Coverage;
+        public Vector2 PizzaSize => new Vector2(sauceLayer.transform.localScale.x, sauceLayer.transform.localScale.y);
+        [Header("피자설기 · 치즈와 오븐")]
+        [SerializeField] private Renderer[] cheeseShreds;
+        [SerializeField] private Transform ovenRack;
+        [SerializeField] private Renderer ovenLamp;
+        private Transform toppingStation;
+        private bool baked;
         private Renderer[] targets;
         public int TargetCount => targets.Length;
 
@@ -74,6 +85,7 @@ namespace RainbowBridge
         public void Initialize()
         {
             lampColor ??= new MaterialPropertyBlock();
+            if (!toppingStation) toppingStation = pizzaBoard.transform.parent;
         }
         private Vector3 savedPosition;
         private Quaternion savedRotation;
@@ -141,6 +153,8 @@ namespace RainbowBridge
             ladle.gameObject.SetActive(false);
             tongs.gameObject.SetActive(false);
             heatLight.SetActive(false);
+            pizzaBoard.SetActive(false);
+            Paint(ovenLamp, new Color32(65, 65, 68, 255));
             inUse = false;
         }
 
@@ -174,6 +188,8 @@ namespace RainbowBridge
             tint.SetColor("_Color", color);
             foreach (var food in carriedFood) food.SetPropertyBlock(tint);
             carriedItems[index].SetActive(true);
+            if (completed == SeolgiCooking.Step.TopPizza || completed == SeolgiCooking.Step.Bake)
+                PlacePizza(carriedItems[index].transform, Vector3.up * 0.021f, 0.21f);
         }
 
         public void Show(SeolgiCooking.Step step)
@@ -184,7 +200,22 @@ namespace RainbowBridge
             sugarBase.gameObject.SetActive(sugarStep);
             foreach (var cube in sugar) cube.gameObject.SetActive(false);
             rainbowBoard.SetActive(step == SeolgiCooking.Step.ShapeRainbow);
-            pizzaBoard.SetActive(step == SeolgiCooking.Step.TopPizza);
+            pizzaBoard.SetActive(false);
+            if (step == SeolgiCooking.Step.TopPizza)
+            {
+                baked = false;
+                PlacePizza(toppingStation, Vector3.zero, 1f);
+            }
+            else if (step == SeolgiCooking.Step.Bake)
+            {
+                baked = true;
+                PlacePizza(ovenRack, Vector3.zero, 1f);
+            }
+            else if (step == SeolgiCooking.Step.Slice && baked)
+            {
+                PlacePizza(slab.transform.parent, slab.transform.localPosition - Vector3.up * 0.029f, 1f);
+                baked = false;
+            }
             pointer.gameObject.SetActive(seasoning && !sugarStep);
             stepModels[(int)SeolgiCooking.Step.StackSugar].SetActive(seasoning);
             stepModels[(int)SeolgiCooking.Step.FillSteamer].SetActive(!seasoning);
@@ -315,18 +346,104 @@ namespace RainbowBridge
         public Vector2 StartPattern(bool rainbow)
         {
             targets = rainbow ? rainbowDots : toppings;
-            if (!rainbow)
-            {
-                Paint(sauce, new Color32(192, 52, 29, 255));
-                Paint(cheese, new Color32(255, 206, 87, 255));
-            }
-
+            sauceBrush.gameObject.SetActive(false);
+            pointer.gameObject.SetActive(true);
+            foreach (var target in targets) target.gameObject.SetActive(true);
             foreach (var target in targets) Paint(target, new Color32(164, 148, 127, 255));
             Paint(targets[0], Color.magenta);
             Paint(pointer.GetComponent<Renderer>(), Color.cyan);
             Vector2 start = rainbow ? TargetPosition(0) : Vector2.zero;
             MovePointer(start, 0);
             return start;
+        }
+
+        // 추가: 토핑을 붙인 한 판을 그대로 운반하고, 오븐과 자르기 작업대에서도 유지한다.
+        private void PlacePizza(Transform parent, Vector3 offset, float scale)
+        {
+            Transform board = pizzaBoard.transform;
+            board.SetParent(parent, false);
+            board.SetLocalPositionAndRotation(offset, Quaternion.identity);
+            board.localScale = Vector3.one * scale;
+            pizzaBoard.SetActive(true);
+        }
+
+        // 추가: 표면의 실제 칠해진 영역을 표시하고 같은 데이터로 채점한다.
+        public void BeginSauce()
+        {
+            surfaceMap ??= new PizzaSurface(PizzaSize);
+            surfaceMap.ClearSauce();
+            var properties = new MaterialPropertyBlock();
+            properties.SetTexture("_BaseMap", surfaceMap.Texture);
+            properties.SetTexture("_MainTex", surfaceMap.Texture);
+            sauceLayer.SetPropertyBlock(properties);
+            Paint(sauce, new Color32(255, 242, 211, 255));
+            foreach (var topping in toppings) topping.gameObject.SetActive(false);
+            foreach (var shred in cheeseShreds)
+            {
+                shred.gameObject.SetActive(false);
+                Paint(shred, new Color32(255, 243, 181, 255));
+            }
+            pointer.gameObject.SetActive(false);
+            sauceBrush.gameObject.SetActive(true);
+        }
+
+        public void ReleaseSurface() => surfaceMap?.Release();
+
+        public void Brush(Vector2 from, Vector2 to, float radius, bool held)
+        {
+            sauceBrush.localPosition = new Vector3(to.x, held ? 0.105f : 0.145f, to.y);
+            if (!held) return;
+
+            // 프레임 사이에 붓이 멀리 움직여도 선이 끊기지 않게 보간한다.
+            int samples = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / (radius * 0.35f)));
+            for (int i = 0; i <= samples; i++)
+                surfaceMap.Cover(Vector2.Lerp(from, to, (float)i / samples), radius, true);
+            surfaceMap.Upload();
+        }
+
+        public void BeginCheese()
+        {
+            surfaceMap.ResetCoverage();
+            pointer.gameObject.SetActive(true);
+            Paint(pointer.GetComponent<Renderer>(), new Color32(255, 247, 160, 255));
+        }
+
+        public void DropCheese(int index, Vector2 point, float radius)
+        {
+            surfaceMap.Cover(point, radius, false);
+            Transform shred = cheeseShreds[index].transform;
+            shred.localPosition = new Vector3(point.x, 0.29f, point.y);
+            shred.localScale = new Vector3(0.113f, 0.014f, 0.028f);
+            shred.gameObject.SetActive(true);
+        }
+
+        public void UpdateCheese(Vector2 point, int dropped, float deltaTime)
+        {
+            pointer.localPosition = new Vector3(point.x, 0.17f, point.y);
+            if (dropped == CheeseCount) pointer.gameObject.SetActive(false);
+            for (int i = 0; i < dropped; i++)
+            {
+                Transform shred = cheeseShreds[i].transform;
+                Vector3 position = shred.localPosition;
+                position.y = Mathf.MoveTowards(position.y, 0.14f + i * 0.0002f, deltaTime * 1.2f);
+                shred.localPosition = position;
+            }
+        }
+
+        public void HeatPizza(float progress)
+        {
+            Color gold = new Color32(255, 185, 53, 255);
+            Color tint = progress < 1f
+                ? Color.Lerp(new Color32(255, 243, 181, 255), gold, progress)
+                : Color.Lerp(gold, new Color32(87, 40, 18, 255), (progress - 1f) * 2f);
+            float melt = Mathf.Clamp01(progress);
+            foreach (var shred in cheeseShreds)
+            {
+                Paint(shred, tint);
+                shred.transform.localScale = Vector3.Lerp(new Vector3(0.113f, 0.014f, 0.028f),
+                    new Vector3(0.144f, 0.009f, 0.063f), melt);
+            }
+            Paint(ovenLamp, progress <= 0.9f ? Color.yellow : progress < 1.1f ? Color.green : Color.red);
         }
 
         private Vector2 TargetPosition(int index)

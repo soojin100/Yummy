@@ -21,6 +21,7 @@ namespace RainbowBridge
             public int ProductionCount;
             public int PiecesPerBox;
             public float SteamTime;
+            public float BakeTime;
             public string ColorHex;
             public string RequiredMachine;
             public bool CountsForDining;
@@ -82,6 +83,14 @@ namespace RainbowBridge
         {
             if (string.IsNullOrWhiteSpace(recipe.Name) || recipe.Steps == null)
                 return "이름과 조리 단계가 필요합니다.";
+            // 추가: 피자설기는 토핑과 치즈를 얹은 다음 오븐에서 한 번만 굽는다.
+            int bake = Array.IndexOf(recipe.Steps, SeolgiCooking.Step.Bake);
+            int pizza = Array.IndexOf(recipe.Steps, SeolgiCooking.Step.TopPizza);
+            if (pizza >= 0 || bake >= 0)
+            {
+                if (pizza < 0 || bake != pizza + 1 || bake != recipe.Steps.Length - 2 || recipe.BakeTime <= 0f)
+                    return "TopPizza → Bake → Slice 순서와 양수인 BakeTime이 필요합니다.";
+            }
             if (recipe.BasePrice < 0 || recipe.GradeBonus < 0 || recipe.SteamTime < 0f)
                 return "가격, 등급 보너스, 찌는 시간은 음수가 될 수 없습니다.";
             if (recipe.PiecesPerBox <= 0 || recipe.ProductionCount <= 0 ||

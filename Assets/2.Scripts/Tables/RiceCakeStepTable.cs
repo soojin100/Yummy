@@ -47,7 +47,7 @@ namespace RainbowBridge
                     steps.Add(step);
                 }
 
-                // 자르기 직전에 찌기 대기 시간이 시작되며, 자른 뒤 완성품을 전달한다.
+                // 모든 메뉴는 마지막에 한 번 자른 뒤 완성품을 전달한다.
                 if (steps.Count < 2 || steps.IndexOf(SeolgiCooking.Step.Slice) != steps.Count - 1)
                 {
                     Debug.LogError($"[RiceCakeStepTable] {group.Key}의 마지막 단계에만 Slice를 한 번 지정하세요.");

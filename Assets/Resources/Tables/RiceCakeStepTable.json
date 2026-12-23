@@ -26,6 +26,7 @@
         {"ID": 100601, "RiceCakeID": 1006, "StepOrder": 1, "StepType": "MixFlour"},
         {"ID": 100602, "RiceCakeID": 1006, "StepOrder": 2, "StepType": "FillSteamer"},
         {"ID": 100603, "RiceCakeID": 1006, "StepOrder": 3, "StepType": "TopPizza"},
-        {"ID": 100604, "RiceCakeID": 1006, "StepOrder": 4, "StepType": "Slice"}
+        {"ID": 100605, "RiceCakeID": 1006, "StepOrder": 4, "StepType": "Bake"},
+        {"ID": 100604, "RiceCakeID": 1006, "StepOrder": 5, "StepType": "Slice"}
     ]
 }
