@@ -102,6 +102,36 @@ namespace RainbowBridge.EditorTools
             Debug.Log("[TitleScreenBuilder] 타이틀 화면 재구성 완료.");
         }
 
+        // RiceShop HUD: 겹쳐 쌓인 스테이션 라벨을 균등한 그리드로 재배치한다.
+        [MenuItem("Tools/Yummy/Fix RiceShop Station Labels")]
+        public static void FixRiceShopStationLabels()
+        {
+            var parent = GameObject.Find("Station labels");
+            if (parent == null) { Debug.LogWarning("[Fix] 'Station labels' 오브젝트를 찾지 못함 (RiceShopScene을 열어두세요)."); return; }
+
+            var children = new System.Collections.Generic.List<RectTransform>();
+            foreach (Transform c in parent.transform)
+                if (c is RectTransform rtc) children.Add(rtc);
+
+            int cols = 5;
+            int rows = Mathf.CeilToInt(children.Count / (float)cols);
+            const float xStep = 201f, yStep = 46f, baseY = 65f;
+            float startY = baseY + (rows - 1) * yStep / 2f;
+
+            for (int i = 0; i < children.Count; i++)
+            {
+                int row = i / cols, col = i % cols;
+                float x = (col - (cols - 1) / 2f) * xStep;
+                float y = startY - row * yStep;
+                children[i].anchoredPosition = new Vector2(x, y);
+            }
+
+            var scene = SceneManager.GetActiveScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Fix] 스테이션 라벨 {children.Count}개 재배치 완료 ({rows}행 x {cols}열).");
+        }
+
         static void MakeButton(Transform parent, string name, string label, TMP_FontAsset font, Color bg)
         {
             var img = NewImage(name, parent, bg);
