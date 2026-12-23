@@ -82,7 +82,7 @@ namespace Oisiku.Boxes
             int packed=0;
             while(d.Sales==0 && Time.time<until)
             {
-                foreach(var piece in Object.FindObjectsByType<CheckoutPiece>(FindObjectSortMode.None))
+                foreach(var piece in Object.FindObjectsByType<CheckoutPiece>(FindObjectsSortMode.None))
                     if(piece.GetComponent<Collider>().enabled)
                     {
                         Require(d.returns.childCount==1 && d.Sales==0,"장바구니 반납 및 결제 대기");

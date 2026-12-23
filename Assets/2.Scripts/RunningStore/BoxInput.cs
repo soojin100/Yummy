@@ -179,7 +179,7 @@ namespace Oisiku.Boxes
         }
         DiningTable Pending()
         {
-            foreach(var t in FindObjectsByType<DiningTable>(FindObjectSortMode.None))
+            foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
             return null;
         }

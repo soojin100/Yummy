@@ -71,7 +71,7 @@ namespace Oisiku.Boxes
         {
             if(useExistingNavMesh) return false;
             var saved=new List<(NavMeshAgent agent,Vector3 point,bool moving,Vector3 goal,bool stopped)>();
-            foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectSortMode.None))
+            foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
             {
                 if(a.gameObject.scene!=gameObject.scene || !a.enabled || !a.isOnNavMesh) continue;
                 saved.Add((a,a.transform.position,a.hasPath || a.pathPending,a.destination,a.isStopped));

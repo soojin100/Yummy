@@ -17,7 +17,7 @@ namespace Oisiku.Boxes
         internal DiningTable SeatFor(CustomerController guest)
         {
             if(diningChance<=0 || (diningChance<1 && Random.value>diningChance)) return null;
-            foreach(var t in FindObjectsByType<DiningTable>(FindObjectSortMode.None))
+            foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 if(t.gameObject.scene==gameObject.scene && t.Claim(guest)) return t;
             return null;
         }

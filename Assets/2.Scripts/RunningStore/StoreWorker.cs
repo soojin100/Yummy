@@ -76,7 +76,7 @@ namespace Oisiku.Boxes
             if(job==StaffRole.Server)
             {
                 Status="서빙 대기";
-                foreach(var t in FindObjectsByType<DiningTable>(FindObjectSortMode.None))
+                foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 {
                     if(t.gameObject.scene!=gameObject.scene || !t.Assign(this)) continue;
                     table=t;
@@ -92,7 +92,7 @@ namespace Oisiku.Boxes
             }
             Status="진열 대기";
             var slots=Desk.shelfRoot.GetComponentsInChildren<DisplaySlot>();
-            foreach(var s in FindObjectsByType<BoxStand>(FindObjectSortMode.None))
+            foreach(var s in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
             {
                 if(s.gameObject.scene!=gameObject.scene || s.reservedBy || !s.Occupant || !s.Occupant.CanDisplay) continue;
                 foreach(var dest in slots)
