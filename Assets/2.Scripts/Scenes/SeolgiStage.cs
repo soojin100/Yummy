@@ -55,7 +55,18 @@ namespace RainbowBridge
 
         public int CubeCount => sugar.Length;
         public int BinCount => piles.Length;
-        public bool AllPicked => System.Array.TrueForAll(caps, cap => !cap.activeSelf);
+        public float PickedFraction => (float)System.Array.FindAll(caps, cap => !cap.activeSelf).Length / caps.Length;
+
+        [Header("추가: 찜기 장식 작업대")]
+        [SerializeField] private GameObject rainbowBoard;
+        [SerializeField] private GameObject pizzaBoard;
+        [SerializeField] private Renderer[] rainbowDots;
+        [SerializeField] private Renderer[] toppings;
+        [SerializeField] private Transform pointer;
+        [SerializeField] private Renderer sauce;
+        [SerializeField] private Renderer cheese;
+        private Renderer[] targets;
+        public int TargetCount => targets.Length;
 
         // Unity가 씬을 역직렬화할 때는 네이티브 리소스를 생성하지 않는다.
         [System.NonSerialized] private MaterialPropertyBlock lampColor;
@@ -167,7 +178,14 @@ namespace RainbowBridge
 
         public void Show(SeolgiCooking.Step step)
         {
-            bool seasoning = step == SeolgiCooking.Step.StackSugar;
+            bool sugarStep = step == SeolgiCooking.Step.StackSugar;
+            bool seasoning = sugarStep || step == SeolgiCooking.Step.ShapeRainbow ||
+                             step == SeolgiCooking.Step.TopPizza;
+            sugarBase.gameObject.SetActive(sugarStep);
+            foreach (var cube in sugar) cube.gameObject.SetActive(false);
+            rainbowBoard.SetActive(step == SeolgiCooking.Step.ShapeRainbow);
+            pizzaBoard.SetActive(step == SeolgiCooking.Step.TopPizza);
+            pointer.gameObject.SetActive(seasoning && !sugarStep);
             stepModels[(int)SeolgiCooking.Step.StackSugar].SetActive(seasoning);
             stepModels[(int)SeolgiCooking.Step.FillSteamer].SetActive(!seasoning);
             ladle.gameObject.SetActive(step == SeolgiCooking.Step.FillSteamer);
@@ -293,6 +311,61 @@ namespace RainbowBridge
             warningLamp.SetPropertyBlock(lampColor);
         }
 
+        // 추가: 점의 배치와 진행 순서는 작업대 자식과 Inspector 배열에서 조절한다.
+        public Vector2 StartPattern(bool rainbow)
+        {
+            targets = rainbow ? rainbowDots : toppings;
+            if (!rainbow)
+            {
+                Paint(sauce, new Color32(192, 52, 29, 255));
+                Paint(cheese, new Color32(255, 206, 87, 255));
+            }
+
+            foreach (var target in targets) Paint(target, new Color32(164, 148, 127, 255));
+            Paint(targets[0], Color.magenta);
+            Paint(pointer.GetComponent<Renderer>(), Color.cyan);
+            Vector2 start = rainbow ? TargetPosition(0) : Vector2.zero;
+            MovePointer(start, 0);
+            return start;
+        }
+
+        private Vector2 TargetPosition(int index)
+        {
+            Vector3 point = pointer.parent.InverseTransformPoint(targets[index].transform.position);
+            return new Vector2(point.x, point.z);
+        }
+
+        public float MovePointer(Vector2 point, int index)
+        {
+            pointer.localPosition = new Vector3(point.x, 0.145f, point.y);
+            return Vector2.Distance(point, TargetPosition(index));
+        }
+
+        public void PaintTarget(int index)
+        {
+            Color32 color;
+            if (targets == rainbowDots)
+            {
+                int band = index * 3 / targets.Length;
+                color = band == 0 ? new Color32(246, 77, 110, 255) :
+                        band == 1 ? new Color32(255, 219, 116, 255) : new Color32(85, 172, 83, 255);
+            }
+            else
+            {
+                color = index % 2 == 0 ? new Color32(51, 56, 32, 255) : new Color32(197, 42, 24, 255);
+            }
+            Paint(targets[index], color);
+            if (index + 1 < targets.Length) Paint(targets[index + 1], Color.magenta);
+            else pointer.gameObject.SetActive(false);
+        }
+
+        private void Paint(Renderer surface, Color color)
+        {
+            lampColor.SetColor("_BaseColor", color);
+            lampColor.SetColor("_Color", color);
+            surface.SetPropertyBlock(lampColor);
+        }
+
         public void ResetSugar()
         {
             foreach (Transform cube in sugar) cube.gameObject.SetActive(false);
@@ -311,12 +384,18 @@ namespace RainbowBridge
             cube.localPosition = new Vector3(index % 2 == 0 ? x : -x, height + 0.045f, support.localPosition.z);
         }
 
-        public float PlaceCube(int index)
+        public float CubeOverlap(int index)
         {
             Transform cube = sugar[index];
             Transform support = Support(index);
             float distance = Mathf.Abs(cube.localPosition.x - support.localPosition.x);
-            float overlap = 1f - distance / ((cube.localScale.x + support.localScale.x) * 0.5f);
+            return Mathf.Clamp01(1f - distance / ((cube.localScale.x + support.localScale.x) * 0.5f));
+        }
+
+        public float PlaceCube(int index)
+        {
+            float overlap = CubeOverlap(index);
+            Transform cube = sugar[index];
             cube.localPosition -= Vector3.up * 0.045f;
             if (overlap <= 0f) cube.gameObject.SetActive(false);
             return overlap;

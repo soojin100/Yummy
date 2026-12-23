@@ -15,7 +15,9 @@ namespace RainbowBridge
             MixFlour,
             FillSteamer,
             StackSugar,
-            Slice
+            Slice,
+            ShapeRainbow,
+            TopPizza
         }
 
         private static readonly string[] Ratings = { "BAD", "NOT BAD", "OKAY", "GOOD", "PERFECT" };
@@ -25,6 +27,7 @@ namespace RainbowBridge
         [SerializeField] private GameObject storeHud;
         [SerializeField] private TextMeshProUGUI title;
         [SerializeField] private TextMeshProUGUI feedback;
+        [SerializeField] private TextMeshProUGUI liveRating;
         [SerializeField] private SeolgiStage stage;
 
         [Header("카메라 전환 시간 (초)")]
@@ -45,7 +48,9 @@ namespace RainbowBridge
 
         private Step[] sequence;
         private int stepIndex;
-        private int totalScore;
+        private int lowestScore;
+        private int targetsDone;
+        private float traceError;
         private int columns;
         private int rows;
         private float resultTime;
@@ -78,6 +83,7 @@ namespace RainbowBridge
         {
             stage.Initialize();
             panel.SetActive(false);
+            liveRating.transform.parent.gameObject.SetActive(false);
         }
 
         // 한 판의 진행 상태는 작업대에서 나와도 유지한다.
@@ -102,7 +108,7 @@ namespace RainbowBridge
                 batchColor = recipe.Tint;
                 steamSeconds = recipe.SteamTime;
                 stepIndex = 0;
-                totalScore = 0;
+                lowestScore = Ratings.Length - 1;
             }
 
             IsCooking = true;
@@ -129,6 +135,7 @@ namespace RainbowBridge
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
                 panel.SetActive(true);
+                liveRating.transform.parent.gameObject.SetActive(true);
             }
             else
             {
@@ -158,6 +165,7 @@ namespace RainbowBridge
             resultTime = 0f;
             tool = Vector2.zero;
             feedback.text = string.Empty;
+            liveRating.text = "준비";
 
             switch (CurrentStep)
             {
@@ -192,6 +200,16 @@ namespace RainbowBridge
                     placed = sugarScore = 0;
                     travel = 0f;
                     stage.ResetSugar();
+                    break;
+                case Step.ShapeRainbow:
+                case Step.TopPizza:
+                    bool rainbow = CurrentStep == Step.ShapeRainbow;
+                    title.text = rainbow
+                        ? "무지개 그리기   ·   왼쪽 버튼을 누르고 보라색 점을 따라 세 줄을 그리세요"
+                        : "피자 토핑   ·   보라색 자리에 맞춰 클릭해 올리브와 페페로니를 놓으세요";
+                    targetsDone = 0;
+                    traceError = 0f;
+                    tool = stage.StartPattern(rainbow);
                     break;
                 case Step.Slice:
                     title.text = "자르기   ·   칼을 중심선에 맞추고 왼쪽 버튼을 누른 채 아래로 그으세요";
@@ -246,6 +264,10 @@ namespace RainbowBridge
                 case Step.StackSugar:
                     MoveSugar(deltaTime, clicked);
                     break;
+                case Step.ShapeRainbow:
+                case Step.TopPizza:
+                    Decorate(delta, held, clicked);
+                    break;
                 case Step.Slice:
                     CutAlongLine(delta, held);
                     break;
@@ -266,10 +288,9 @@ namespace RainbowBridge
             if (radius > 0.35f && Mathf.Abs(angle) < 90f) rotation += angle;
             float progress = Mathf.Clamp01(Mathf.Abs(rotation) / 720f);
             stage.Mix(tool, progress, -angle);
-            if (progress < 1f) return;
 
             float meanError = mixingError / Mathf.Max(0.01f, mixingDistance);
-            FinishStep(4 - Mathf.FloorToInt(meanError / 0.14f));
+            Report(progress, 4 - Mathf.FloorToInt(meanError / 0.14f));
         }
 
         private void FillSteamer(float deltaTime, float horizontal, bool held)
@@ -284,12 +305,12 @@ namespace RainbowBridge
             }
 
             stage.Pour(tool.x, portions, held && flourUsed < 1f, flourUsed);
-            if (flourUsed < 1f) return;
+
 
             float excess = 0f;
             foreach (float portion in portions)
                 excess += Mathf.Max(0f, portion - 1f / portions.Length);
-            FinishStep(4 - Mathf.FloorToInt(excess / 0.075f));
+            Report(flourUsed, 4 - Mathf.FloorToInt(excess / 0.075f));
         }
 
         private void GrindMugwort()
@@ -306,7 +327,7 @@ namespace RainbowBridge
             }
 
             UpdateMill();
-            if (strokes >= millStrokes) FinishStep(4 - mistakes);
+            Report((float)strokes / millStrokes, 4 - mistakes);
         }
 
         private void UpdateMill()
@@ -325,7 +346,7 @@ namespace RainbowBridge
             if (!clicked) return;
 
             if (!stage.TryPick()) mistakes++;
-            if (stage.AllPicked) FinishStep(4 - mistakes);
+            Report(stage.PickedFraction, 4 - mistakes);
         }
 
         private void BlendStrawberries(float deltaTime, bool held)
@@ -348,14 +369,22 @@ namespace RainbowBridge
             }
 
             stage.Blend(Mathf.Clamp01(puree), held && !cooling, heat, deltaTime, cooling);
-            if (puree >= 1f) FinishStep(4 - mistakes);
+            Report(puree, 4 - mistakes, cooling ? "과열" : heat > 0.72f ? "버튼 놓기" : "");
         }
 
         private void MoveSugar(float deltaTime, bool clicked)
         {
             travel += deltaTime * sugarSpeed * 0.003f;
             stage.MoveCube(placed, travel);
-            if (!clicked) return;
+            if (!clicked)
+            {
+                float alignment = stage.CubeOverlap(placed);
+                int prediction = alignment > 0f
+                    ? Mathf.RoundToInt((sugarScore + Mathf.CeilToInt(alignment * 4f)) / (placed + 1f))
+                    : Mathf.RoundToInt((float)sugarScore / stage.CubeCount);
+                Report((float)placed / stage.CubeCount, prediction, "지금 놓으면");
+                return;
+            }
 
             float overlap = stage.PlaceCube(placed);
             if (overlap > 0f)
@@ -363,7 +392,8 @@ namespace RainbowBridge
                 sugarScore += Mathf.CeilToInt(overlap * 4f);
                 placed++;
                 travel = 0f;
-                if (placed < stage.CubeCount) return;
+                Report((float)placed / stage.CubeCount, Mathf.RoundToInt((float)sugarScore / placed));
+                return;
             }
 
             FinishStep(Mathf.RoundToInt((float)sugarScore / stage.CubeCount));
@@ -389,13 +419,57 @@ namespace RainbowBridge
             }
 
             stage.GuideKnife(tool.x, depth);
-            if (depth >= 1f) FinishStep(4 - mistakes - Mathf.FloorToInt(cutError / 0.041f));
+            float offset = dragging ? cutError : Mathf.Abs(tool.x);
+            Report(depth, 4 - mistakes - Mathf.FloorToInt(offset / 0.041f));
+        }
+
+        // 추가: 무지개는 경로를 따라 칠하고, 피자는 각 토핑 위치를 한 번씩 맞춘다.
+        private void Decorate(Vector2 delta, bool held, bool clicked)
+        {
+            tool.x = Mathf.Clamp(tool.x + delta.x / 400f, -0.44f, 0.44f);
+            tool.y = Mathf.Clamp(tool.y + delta.y / 360f, -0.28f, 0.28f);
+            float distance = stage.MovePointer(tool, targetsDone);
+            bool rainbow = CurrentStep == Step.ShapeRainbow;
+            if (rainbow ? !held : !clicked) return;
+
+            if (distance <= (rainbow ? 0.05f : 0.065f))
+            {
+                stage.PaintTarget(targetsDone);
+                targetsDone++;
+            }
+            else if (rainbow)
+            {
+                // 다음 점으로 이동하는 거리는 허용하고 경로를 크게 벗어난 거리만 누적한다.
+                if (distance > 0.105f) traceError += delta.magnitude / 400f;
+            }
+            else
+            {
+                mistakes++;
+            }
+
+            int score = 4 - mistakes - Mathf.FloorToInt(traceError / 0.12f);
+            Report((float)targetsDone / stage.TargetCount, score);
+        }
+
+        // 추가: 현재까지의 실수로 예상 판정을 표시하고 완료 시 같은 값으로 확정한다.
+        private void Report(float progress, int score, string hint = "")
+        {
+            score = Mathf.Clamp(score, 0, Ratings.Length - 1);
+            if (progress >= 1f)
+            {
+                FinishStep(score);
+                return;
+            }
+
+            string color = score >= 3 ? "#98F3BD" : score == 2 ? "#FFDB83" : "#FF938B";
+            liveRating.text = $"{Mathf.FloorToInt(progress * 100)}%   ·   예상 <color={color}>{Ratings[score]}</color>   {hint}";
         }
 
         private void FinishStep(int score)
         {
             score = Mathf.Clamp(score, 0, Ratings.Length - 1);
-            totalScore += score;
+            lowestScore = Mathf.Min(lowestScore, score);
+            liveRating.transform.parent.gameObject.SetActive(false);
             title.text = string.Empty;
             feedback.text = Ratings[score];
             resultTime = resultSeconds;
@@ -426,13 +500,13 @@ namespace RainbowBridge
 
             if (stepIndex == sequence.Length)
             {
-                Grade = Mathf.RoundToInt((float)totalScore / sequence.Length);
+                Grade = Mathf.Min(lowestScore + 1, Ratings.Length - 1);
                 sequence = null;
                 stage.Carry(completed, batchColor);
             }
             else if (CurrentStep == Step.Slice && steamSeconds > 0f)
             {
-                // 특별 백설기는 양념까지 올린 뒤 찐다. 기다리는 동안 매장을 돌아다닐 수 있다.
+                // 토핑이 있는 설기는 토핑까지 올린 뒤 찐다. 기다리는 동안 매장을 돌아다닐 수 있다.
                 steamRemaining = steamSeconds;
                 stage.SetSteaming(true);
             }
@@ -449,6 +523,7 @@ namespace RainbowBridge
             storeHud.SetActive(hudWasVisible);
             IsCooking = false;
             panel.SetActive(false);
+            liveRating.transform.parent.gameObject.SetActive(false);
         }
     }
 }

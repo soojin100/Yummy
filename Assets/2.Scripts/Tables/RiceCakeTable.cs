@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RainbowBridge
@@ -28,12 +29,20 @@ namespace RainbowBridge
             [NonSerialized] public Machine MachineType;
             [NonSerialized] public SeolgiCooking.Step[] Steps;
 
+            // 추가: 판매 단가는 한 조각 기준, 배합과 차감은 한 판 기준이다.
+            public IReadOnlyDictionary<int, int> GramsPerTray { get; internal set; }
+            public decimal TrayCost { get; internal set; }
+            public decimal PieceCost => TrayCost / ProductionCount;
+            public decimal CostPercent => BasePrice > 0 ? PieceCost * 100m / BasePrice : 0m;
+
             public int BoxesPerTray => ProductionCount / PiecesPerBox;
             public int PriceForGrade(int grade) => BasePrice + grade * GradeBonus;
         }
 
         protected override string RelativePath => "RiceCakeTable";
         protected override int GetID(Row row) => row.ID;
+
+        public IEnumerable<Row> MenuRows => Rows;
 
         public static bool TryLoadMenu(out Row[] menu)
         {
@@ -42,6 +51,11 @@ namespace RainbowBridge
             if (!manager.EnsureTable<RiceCakeTable>() || !manager.EnsureTable<RiceCakeStepTable>())
                 return false;
 
+            if (!manager.EnsureTable<RiceIngredientTable>() || !manager.EnsureTable<RiceCakeBomTable>())
+                return false;
+
+            var ingredients = manager.GetTable<RiceIngredientTable>();
+            var bom = manager.GetTable<RiceCakeBomTable>();
             var recipes = manager.GetTable<RiceCakeTable>();
             var steps = manager.GetTable<RiceCakeStepTable>();
             foreach (var recipe in recipes.Rows) recipe.Steps = null;
@@ -49,6 +63,7 @@ namespace RainbowBridge
 
             foreach (var recipe in recipes.Rows)
             {
+                if (!bom.TryBind(recipe, ingredients)) return false;
                 string error = Validate(recipe);
                 if (error == null) continue;
 
