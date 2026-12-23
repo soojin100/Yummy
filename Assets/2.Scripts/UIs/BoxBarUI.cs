@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     [RequireComponent(typeof(FiveBoxInventory))]
     public sealed class BoxBarUI : MonoBehaviour

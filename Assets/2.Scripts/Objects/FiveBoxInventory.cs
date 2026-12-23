@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     [DisallowMultipleComponent]
     public sealed class FiveBoxInventory : MonoBehaviour

@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     [RequireComponent(typeof(BoxCollider))]
     public sealed class WasteBin : MonoBehaviour

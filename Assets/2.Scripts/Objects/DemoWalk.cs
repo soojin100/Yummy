@@ -2,7 +2,7 @@ using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     // 독립 테스트 씬에서만 사용한다.
     [RequireComponent(typeof(CharacterController))]

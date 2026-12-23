@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     // 한 구역에 한 상품과 한 등급만 진열한다.
     [RequireComponent(typeof(BoxCollider))]

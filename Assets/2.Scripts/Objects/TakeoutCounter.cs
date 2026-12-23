@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     // 테스트 매장용 고정 동선. 같은 복도에 입구, 진열대 방문점, 줄, 출구를 둔다.
     public sealed class TakeoutCounter : MonoBehaviour

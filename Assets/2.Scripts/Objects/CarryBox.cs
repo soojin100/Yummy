@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Oisiku.Boxes
+namespace Oisiku.Boxes.Legacy
 {
     public enum BoxGrade { F, C, B, A, S }
     public enum BoxStorage { Normal, Refrigerated, Frozen }
