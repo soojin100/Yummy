@@ -1,0 +1,10 @@
+{
+    "Rows": [
+        {"ID": 1001, "Name": "백설기", "BaseID": 0, "Items": [{"IngredientID": 1, "Grams": 1800}, {"IngredientID": 2, "Grams": 300}, {"IngredientID": 3, "Grams": 90}]},
+        {"ID": 1002, "Name": "쑥설기", "BaseID": 1001, "Items": [{"IngredientID": 4, "Grams": 280}]},
+        {"ID": 1003, "Name": "딸기설기", "BaseID": 1001, "Items": [{"IngredientID": 5, "Grams": 850}, {"IngredientID": 2, "Grams": 390}]},
+        {"ID": 1004, "Name": "설탕설기", "BaseID": 1001, "Items": [{"IngredientID": 6, "Grams": 530}]},
+        {"ID": 1005, "Name": "무지개설기", "BaseID": 1001, "Items": [{"IngredientID": 4, "Grams": 180}, {"IngredientID": 5, "Grams": 550}]},
+        {"ID": 1006, "Name": "피자설기", "BaseID": 1001, "Items": [{"IngredientID": 7, "Grams": 300}, {"IngredientID": 8, "Grams": 400}, {"IngredientID": 9, "Grams": 100}, {"IngredientID": 10, "Grams": 240}]}
+    ]
+}

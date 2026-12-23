@@ -17,7 +17,8 @@ namespace Oisiku.Boxes
         public int Sales {get;private set;}
         public int Pieces {get;private set;}
         public long Revenue {get;private set;}
-        public long SoldCost {get;private set;}
+        decimal soldCost;
+        public long SoldCost=>(long)decimal.Round(soldCost,0,System.MidpointRounding.AwayFromZero);
         public long Wages {get;private set;}
         public int Reputation {get;private set;}
         public int TodayPoints {get;private set;}
@@ -78,7 +79,7 @@ namespace Oisiku.Boxes
             if((Phase!=DayPhase.Open && Phase!=DayPhase.Closing) || ticket==null ||
                 change!=ticket.Change || !ticket.Commit()) return false;
             Sales++; Pieces+=ticket.amount; LifetimePieces+=ticket.amount;
-            Revenue+=ticket.total; SoldCost+=(long)ticket.amount*pieceCost;
+            Revenue+=ticket.total; soldCost+=ticket.amount*(ticket.pieceCost??pieceCost);
             int points=Mathf.Max(0,(int)ticket.grade-1)*ticket.amount;
             Reputation+=points;TodayPoints+=points;
             return true;
@@ -88,7 +89,7 @@ namespace Oisiku.Boxes
             if(Phase!=DayPhase.Report) return;
             priorIngredients+=IngredientWaste; IngredientWaste=0;previousCash+=CashFlow;Purchases=Investment=Hiring=0; baseLoss+=WasteCost; basePieces+=Discarded;
             Day++; Elapsed=0;PriceExits=Visits=Sales=Pieces=Discarded=TodayPoints=0;
-            Revenue=SoldCost=WasteCost=Wages=0;
+            Revenue=WasteCost=Wages=0;soldCost=0;
             Phase=DayPhase.Preparation;
         }
     }

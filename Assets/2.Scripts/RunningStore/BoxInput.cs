@@ -46,7 +46,7 @@ namespace Oisiku.Boxes
         void StopHold(){active=null;source=null;elapsed=0;}
         void OnDisable(){StopHold();EndDelivery();}
         void OnApplicationFocus(bool focus){if(!focus) StopHold();}
-        void Say(string text){message=text;until=Time.unscaledTime+1.1f;}
+        internal void Say(string text){message=text;until=Time.unscaledTime+1.1f;}
 
         void Update()
         {
@@ -167,6 +167,15 @@ namespace Oisiku.Boxes
             {
                 carton.TryRemove(1);
                 one.SetContents(carton.itemId,carton.itemName,carton.kind,carton.storage,carton.grade,1);
+            }
+            if(shop && shop.pricing && shop.pricing.Recipe(one.itemId) is { } recipe)
+            {
+                var tint=new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor",recipe.Tint);
+                tint.SetColor("_Color",recipe.Tint);
+                if(shop.GetComponent<SupplyPhone>().carton)
+                    obj.GetComponent<Renderer>().sharedMaterial=shop.GetComponent<SupplyPhone>().carton;
+                obj.GetComponent<Renderer>().SetPropertyBlock(tint);
             }
             one.single=true;
             obj.name=one.Label;

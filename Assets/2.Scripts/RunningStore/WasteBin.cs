@@ -17,7 +17,10 @@ namespace Oisiku.Boxes
             if(b.kind==BoxKind.Ingredient) Ingredients+=b.Quantity;
             else Discarded+=b.Quantity;
             if(!b.single) BoxesDiscarded++;
-            Loss+=(long)b.Quantity*(b.kind==BoxKind.Ingredient?b.ingredientCost:unitCost);
+            var prices=FindFirstObjectByType<StorePricing>();
+            var recipe=prices?prices.Recipe(b.itemId):null;
+            Loss+=b.kind==BoxKind.Ingredient?(long)b.Quantity*b.ingredientCost:
+                (long)decimal.Round(b.Quantity*(recipe?.PieceCost??unitCost),0,System.MidpointRounding.AwayFromZero);
             b.DisposeBox();
             return true;
         }

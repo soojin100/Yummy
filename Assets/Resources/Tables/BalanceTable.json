@@ -1,0 +1,64 @@
+{
+  "Rows": [
+    {
+      "key": "restaurant.minCustomersPerWave",
+      "value": 2
+    },
+    {
+      "key": "restaurant.maxCustomersPerWave",
+      "value": 3
+    },
+    {
+      "key": "restaurant.maxWaves",
+      "value": 3
+    },
+    {
+      "key": "restaurant.initialSatisfaction",
+      "value": 100
+    },
+    {
+      "key": "restaurant.reputationMin",
+      "value": 0
+    },
+    {
+      "key": "restaurant.reputationMax",
+      "value": 100
+    },
+    {
+      "key": "restaurant.goodSatisfaction",
+      "value": 80
+    },
+    {
+      "key": "restaurant.badSatisfaction",
+      "value": 50
+    },
+    {
+      "key": "employee.restStressReduction",
+      "value": 20
+    },
+    {
+      "key": "employee.workStressReduction",
+      "value": 5
+    },
+    {
+      "key": "battle.maxAllies",
+      "value": 3
+    },
+    {
+      "key": "battle.minEnemies",
+      "value": 4
+    },
+    {
+      "key": "battle.maxEnemies",
+      "value": 5
+    },
+    {
+      "key": "merge.normalMaterialDropCount",
+      "value": 1
+    },
+    {
+      "key": "merge.normalIngredientDropCount",
+      "value": 1
+    }
+  ]
+}

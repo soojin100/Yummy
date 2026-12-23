@@ -78,6 +78,7 @@ namespace Oisiku.Boxes
             public readonly string label;
             public readonly BoxGrade grade;
             public readonly int unit;
+            public readonly decimal? pieceCost;
             public int Packed {get;private set;}
             public int Subtotal=>Packed*unit;
             public int Tender=>Mathf.Max(1000,((total+999)/1000)*1000);
@@ -95,6 +96,7 @@ namespace Oisiku.Boxes
             public bool Open {get;private set;}
             internal Ticket(DisplaySlot slot,int n)
             {
+                pieceCost=slot.pricing?slot.pricing.Recipe(slot.ItemId)?.PieceCost:null;
                 grade=slot.Grade;unit=slot.Price;shelf=slot;amount=n;total=n*slot.Price;
                 label=slot.ProductName+" "+slot.Grade+"급 × "+n;
                 Open=true;
@@ -121,6 +123,7 @@ namespace Oisiku.Boxes
             var block=new MaterialPropertyBlock();
             Color color=itemId=="mugwort"?new Color(.44f,.7f,.32f):itemId=="berry"?new Color(1,.55f,.65f):
                 itemId=="ice"?new Color(.55f,.85f,1):new Color(1,.95f,.8f);
+            if(pricing && pricing.Recipe(itemId) is { } recipe) color=recipe.Tint;
             block.SetColor("_Color",color);block.SetColor("_BaseColor",color);
             for(int i=0;i<pieces.Length;i++)
             {

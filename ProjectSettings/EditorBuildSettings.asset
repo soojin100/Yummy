@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/1.Scenes/StoreSimulatorScene.unity
+    guid: 2df3f09bc8854831ad622921853ae685
+  - enabled: 1
     path: Assets/1.Scenes/RiceShopScene.unity
     guid: b074015eac57466aaab310ce17c07f7d
   m_configObjects:

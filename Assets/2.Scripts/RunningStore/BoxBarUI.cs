@@ -66,6 +66,8 @@ namespace Oisiku.Boxes
             Panel("Inventory",!input.blocked || layout.Carrying);
             Label("Aim","+");
             string hint=layout.Carrying?layout.Hint:string.IsNullOrEmpty(input.Message)?input.Prompt:input.Message;
+            if(counter.kitchen && !input.blocked)
+                hint=counter.kitchen.Guide+(string.IsNullOrEmpty(hint)?"":"\n"+hint);
             Panel("Hint Panel",!string.IsNullOrEmpty(hint));
             Label("Hint",hint);
             for(int i=0;i<FiveBoxInventory.Capacity;i++)

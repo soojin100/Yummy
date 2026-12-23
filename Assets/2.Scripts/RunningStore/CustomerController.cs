@@ -127,9 +127,9 @@ namespace Oisiku.Boxes
                 waitUntil=Time.time+manager.patience;
                 foreach(var s in options)
                 {
-                    if(!s || !s.isActiveAndEnabled || !s.visitPoint || s.Available<4) continue;
+                    if(!s || !s.isActiveAndEnabled || !s.visitPoint || s.Available<4 || desk.pricing.Recipe(s.ItemId)?.CountsForDining==false) continue;
                     s.pricing=desk.pricing;
-                    if(Random.value>desk.pricing.Chance(s.Price,s.Grade,sensitivity)) continue;
+                    if(Random.value>desk.pricing.Chance(s.Price,s.Grade,sensitivity,s.ItemId)) continue;
                     Order=s.Reserve(4);
                     if(Order!=null){target=s;return;}
                 }
@@ -155,7 +155,7 @@ namespace Oisiku.Boxes
                 if(!target || !target.isActiveAndEnabled || target.Available<4){Browse();return;}
                 var key=(target.ItemId,target.Grade);
                 if(rejected.Contains(key)){Browse();return;}
-                float chance=desk.pricing.Chance(target.Price,target.Grade,sensitivity);
+                float chance=desk.pricing.Chance(target.Price,target.Grade,sensitivity,target.ItemId);
                 if(chance<1f && Random.value>=chance)
                 {
                     rejected.Add(key);

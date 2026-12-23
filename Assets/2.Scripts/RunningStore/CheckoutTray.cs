@@ -30,6 +30,7 @@ namespace Oisiku.Boxes
             var s=t.shelf;
             var color=s.ItemId=="mugwort"?new Color(.44f,.7f,.32f):s.ItemId=="berry"?
                 new Color(1,.55f,.65f):s.ItemId=="ice"?new Color(.55f,.85f,1):new Color(1,.95f,.8f);
+            if(s.pricing && s.pricing.Recipe(s.ItemId) is { } recipe) color=recipe.Tint;
             Material mat=s.pieces!=null && s.pieces.Length>0 && s.pieces[0]?s.pieces[0].sharedMaterial:null;
             board=Block(transform,handOffset-Vector3.up*.064f,new Vector3(.44f,.03f,.405f),mat,new Color(.58f,.34f,.16f));
             for(int i=0;i<pieces.Length;i++)
