@@ -16,7 +16,6 @@ namespace RainbowBridge
             FillSteamer,
             StackSugar,
             Slice,
-            ShapeRainbow,
             TopPizza,
             Bake
         }
@@ -70,8 +69,12 @@ namespace RainbowBridge
         private Step[] sequence;
         private int stepIndex;
         private int lowestScore;
-        private int targetsDone;
-        private float traceError;
+        private RiceCakeTable.Row recipeInProgress;
+        private int doughIndex;
+        private bool choosingDough;
+        private bool LayeredStep => recipeInProgress.IsLayered &&
+            (CurrentStep == Step.MixFlour || CurrentStep == Step.FillSteamer);
+        private string DoughLabel => $"{doughIndex + 1}/{recipeInProgress.Doughs.Length}  {recipeInProgress.Doughs[doughIndex].Name}";
         private int columns;
         private int rows;
         private float resultTime;
@@ -119,6 +122,9 @@ namespace RainbowBridge
         private float spreadTime;
         private int droppedCheese;
         private int sauceScore;
+        private int toppingScore;
+        private readonly System.Collections.Generic.List<Vector2> olives = new();
+        private readonly System.Collections.Generic.List<Vector2> pepperoni = new();
         private float bakeSeconds;
         private float bakeElapsed;
         private float steamSeconds;
@@ -136,6 +142,8 @@ namespace RainbowBridge
 
             if (!HasBatch)
             {
+                recipeInProgress = recipe;
+                stage.SetRecipe(recipe);
                 sequence = recipe.Steps;
                 columns = recipe.PiecesPerBox;
                 rows = recipe.BoxesPerTray;
@@ -150,7 +158,9 @@ namespace RainbowBridge
             hudWasVisible = storeHud.activeSelf;
             storeHud.SetActive(false);
             cabinet.HideTray();
+            doughIndex = 0;
             stage.Enter(batchColor, CurrentStep);
+            if (LayeredStep) PrepareDough();
             cameraMove = CameraMove.ToStation;
             travelTime = 0f;
             BeginStep();
@@ -170,7 +180,7 @@ namespace RainbowBridge
             if (entering)
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
-                if (CurrentStep == Step.MixFlour && cabinet.HasTray)
+                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough)
                 {
                     SelectingIngredient = true;
                     EnableIngredientCursor();
@@ -197,9 +207,37 @@ namespace RainbowBridge
         }
 
         public void ClearHands() => stage.ClearHands();
+        public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => stage.ApplyLayers(piece, menu);
+
+        // 추가: 카메라를 유지한 채 한 작업대에서 같은 공정을 반죽별로 진행한다.
+        private void PrepareDough()
+        {
+            if (CurrentStep == Step.MixFlour)
+            {
+                cabinet.EmptyBowl();
+                cabinet.MeasureDough(recipeInProgress, doughIndex);
+            }
+            stage.PrepareDough(CurrentStep, doughIndex);
+        }
+
+        private bool StartNextDough()
+        {
+            if (!LayeredStep || doughIndex + 1 >= recipeInProgress.Doughs.Length) return false;
+            doughIndex++;
+            PrepareDough();
+            BeginStep();
+            if (CurrentStep == Step.MixFlour || choosingDough)
+            {
+                SelectingIngredient = true;
+                EnableIngredientCursor();
+            }
+            liveRating.transform.parent.gameObject.SetActive(true);
+            return true;
+        }
 
         private void BeginStep()
         {
+            choosingDough = LayeredStep && CurrentStep == Step.FillSteamer;
             stage.Show(CurrentStep);
             inputReady = !Mouse.current.leftButton.isPressed;
             mistakes = 0;
@@ -214,20 +252,25 @@ namespace RainbowBridge
                     if (cabinet.HasTray)
                     {
                         cabinet.ArrangeAtBasin();
-                        title.text = "다라이 양옆의 재료를 하나씩 클릭하세요";
+                        title.text = LayeredStep ? $"{DoughLabel}   ·   계량된 재료를 클릭하세요" : "다라이 양옆의 재료를 하나씩 클릭하세요";
                         liveRating.text = cabinet.Progress;
                         break;
                     }
-                    title.text = "가루 섞기   ·   왼쪽 버튼을 누르고 그릇 가장자리를 따라 두 바퀴 돌리세요";
+                    title.text = LayeredStep
+                        ? $"{DoughLabel}   ·   왼쪽 버튼을 누르고 두 바퀴 섞으세요"
+                        : "가루 섞기   ·   왼쪽 버튼을 누르고 그릇 가장자리를 따라 두 바퀴 돌리세요";
                     tool = Vector2.up;
                     rotation = mixingDistance = mixingError = 0f;
                     stage.Mix(tool, 0f, 0f);
                     break;
                 case Step.FillSteamer:
-                    title.text = "찜기에 넣기   ·   좌우로 움직이며 왼쪽 버튼으로 세 칸의 눈금까지 부으세요";
+                    title.text = LayeredStep
+                        ? $"{doughIndex + 1}층   ·   찜기 뒤쪽의 {recipeInProgress.Doughs[doughIndex].Name} 그릇을 클릭하세요"
+                        : "찜기에 넣기   ·   좌우로 움직이며 왼쪽 버튼으로 세 칸의 눈금까지 부으세요";
                     portions = new float[stage.BinCount];
                     flourUsed = 0f;
                     stage.Pour(0f, portions, false, 0f);
+                    if (choosingDough) stage.WaitForDough();
                     break;
                 case Step.GrindMugwort:
                     strokes = 0;
@@ -249,17 +292,9 @@ namespace RainbowBridge
                     travel = 0f;
                     stage.ResetSugar();
                     break;
-                case Step.ShapeRainbow:
-                    title.text = "무지개 그리기   ·   왼쪽 버튼을 누르고 보라색 점을 따라 세 줄을 그리세요";
-                    targetsDone = 0;
-                    traceError = 0f;
-                    tool = stage.StartPattern(true);
-                    break;
                 case Step.TopPizza:
                     pizzaPhase = PizzaPhase.Sauce;
                     spreadTime = 0f;
-                    targetsDone = 0;
-                    traceError = 0f;
                     stage.BeginSauce();
                     stage.Brush(tool, tool, brushRadius, false);
                     title.text = "토마토소스   ·   왼쪽 버튼을 누르고 빈 곳을 따라 골고루 펴 바르세요";
@@ -302,11 +337,28 @@ namespace RainbowBridge
                 return;
             }
 
+            if (choosingDough)
+            {
+                if (!clicked) return;
+                if (!stage.PickDough(mouse.position.ReadValue(), doughIndex))
+                {
+                    liveRating.text = $"{recipeInProgress.Doughs[doughIndex].Name} 차례입니다";
+                    return;
+                }
+
+                choosingDough = false;
+                EndSelection();
+                inputReady = false;
+                title.text = $"{DoughLabel}   ·   좌우로 움직이며 왼쪽 버튼으로 세 칸에 고르게 부으세요";
+                liveRating.text = $"{doughIndex + 1}층 채우기";
+                return;
+            }
+
             // 추가: 재료를 전부 담은 뒤에만 기존 섞기 판정과 회전 입력을 시작한다.
-            if (SelectingIngredient)
+            if (SelectingIngredient && CurrentStep == Step.MixFlour)
             {
                 bool ready = cabinet.TickPour(deltaTime, mouse.position.ReadValue(), clicked, out string hint);
-                title.text = hint;
+                title.text = LayeredStep ? $"{DoughLabel}   ·   {hint}" : hint;
                 liveRating.text = cabinet.Progress;
                 if (ready)
                 {
@@ -337,11 +389,9 @@ namespace RainbowBridge
                 case Step.StackSugar:
                     MoveSugar(deltaTime, clicked);
                     break;
-                case Step.ShapeRainbow:
-                    Decorate(delta, held, clicked);
-                    break;
                 case Step.TopPizza:
-                    if (pizzaPhase == PizzaPhase.Toppings) Decorate(delta, held, clicked);
+                    if (pizzaPhase == PizzaPhase.Toppings)
+                        PlaceTopping(mouse.position.ReadValue(), clicked, mouse.rightButton.wasPressedThisFrame);
                     else SpreadPizza(delta, deltaTime, held);
                     break;
                 case Step.Bake:
@@ -502,44 +552,49 @@ namespace RainbowBridge
             Report(depth, 4 - mistakes - Mathf.FloorToInt(offset / 0.041f));
         }
 
-        // 추가: 무지개는 경로를 따라 칠하고, 피자는 각 토핑 위치를 한 번씩 맞춘다.
-        private void Decorate(Vector2 delta, bool held, bool clicked)
+        // 추가: 두 재료의 배치 순서는 자유다. 모두 놓은 뒤 치즈 단계로 넘어간다.
+        private void BeginToppings()
         {
-            tool.x = Mathf.Clamp(tool.x + delta.x / 400f, -0.44f, 0.44f);
-            tool.y = Mathf.Clamp(tool.y + delta.y / 360f, -0.28f, 0.28f);
-            float distance = stage.MovePointer(tool, targetsDone);
-            bool rainbow = CurrentStep == Step.ShapeRainbow;
-            if (rainbow ? !held : !clicked) return;
+            olives.Clear();
+            pepperoni.Clear();
+            pizzaPhase = PizzaPhase.Toppings;
+            stage.BeginToppings();
+            SelectingIngredient = true;
+            EnableIngredientCursor();
+            inputReady = false;
+            title.text = "왼쪽 클릭 올리브   ·   오른쪽 클릭 페페로니   ·   골고루 놓으세요";
+            ShowToppingCounts();
+        }
 
-            if (distance <= (rainbow ? 0.05f : 0.065f))
-            {
-                stage.PaintTarget(targetsDone);
-                targetsDone++;
-            }
-            else if (rainbow)
-            {
-                // 다음 점으로 이동하는 거리는 허용하고 경로를 크게 벗어난 거리만 누적한다.
-                if (distance > 0.105f) traceError += delta.magnitude / 400f;
-            }
-            else
-            {
-                mistakes++;
-            }
+        private void ShowToppingCounts()
+        {
+            liveRating.text = $"<size=85%>올리브 {stage.OliveCount - olives.Count}개 남음    페페로니 {stage.PepperoniCount - pepperoni.Count}개 남음</size>";
+        }
 
-            int score = 4 - mistakes - Mathf.FloorToInt(traceError / 0.12f);
-            if (!rainbow && targetsDone == stage.TargetCount)
-            {
-                pizzaPhase = PizzaPhase.Cheese;
-                spreadTime = 0f;
-                droppedCheese = 0;
-                stage.BeginCheese();
-                stage.UpdateCheese(tool, 0, 0f);
-                title.text = "치즈   ·   왼쪽 버튼을 누르고 움직여 빈 곳에 뿌리세요. 놓으면 멈춥니다";
-                ShowCoverage("치즈", 1f);
-                inputReady = false;
-                return;
-            }
-            Report((float)targetsDone / stage.TargetCount, score);
+        private void PlaceTopping(Vector2 screen, bool left, bool right)
+        {
+            if (left == right) return;
+            var positions = left ? olives : pepperoni;
+            int available = left ? stage.OliveCount : stage.PepperoniCount;
+            if (positions.Count >= available) return;
+            int placed = olives.Count + pepperoni.Count;
+            if (!stage.TryPlaceTopping(screen, left, positions.Count, placed, out Vector2 point)) return;
+
+            positions.Add(point);
+            ShowToppingCounts();
+            if (olives.Count < stage.OliveCount || pepperoni.Count < stage.PepperoniCount) return;
+
+            toppingScore = CoverageScore(PizzaSurface.Distribution(stage.PizzaSize, olives, pepperoni));
+            EndSelection();
+            pizzaPhase = PizzaPhase.Cheese;
+            spreadTime = 0f;
+            droppedCheese = 0;
+            tool = Vector2.zero;
+            stage.BeginCheese();
+            stage.UpdateCheese(tool, 0, 0f);
+            title.text = "치즈   ·   왼쪽 버튼을 누르고 움직여 빈 곳에 뿌리세요. 놓으면 멈춥니다";
+            liveRating.text = $"소스 {Ratings[sauceScore]}   ·   토핑 {Ratings[toppingScore]}";
+            inputReady = false;
         }
 
         // 추가: 소스와 치즈 모두 실제 도구 위치를 사용하며, 버튼을 놓고 위치를 바꿀 수 있다.
@@ -563,11 +618,7 @@ namespace RainbowBridge
                 if (used < 1f && stage.Coverage < 0.99f) return;
 
                 sauceScore = CoverageScore(stage.Coverage);
-                pizzaPhase = PizzaPhase.Toppings;
-                tool = stage.StartPattern(false);
-                title.text = "피자 토핑   ·   보라색 자리에 맞춰 클릭해 올리브와 페페로니를 놓으세요";
-                liveRating.text = $"소스 {Ratings[sauceScore]}   ·   토핑 0/{stage.TargetCount}";
-                inputReady = false;
+                BeginToppings();
                 return;
             }
 
@@ -588,7 +639,7 @@ namespace RainbowBridge
 
             // 소스, 토핑, 치즈 중 가장 낮은 판정을 피자 공정 점수로 사용한다.
             int score = Mathf.Min(sauceScore, CoverageScore(stage.Coverage));
-            FinishStep(Mathf.Min(score, 4 - mistakes));
+            FinishStep(Mathf.Min(score, toppingScore));
         }
 
         private void ShowCoverage(string name, float remaining)
@@ -637,7 +688,8 @@ namespace RainbowBridge
             lowestScore = Mathf.Min(lowestScore, score);
             liveRating.transform.parent.gameObject.SetActive(false);
             title.text = string.Empty;
-            feedback.text = Ratings[score];
+            feedback.text = LayeredStep ? $"{DoughLabel}   {Ratings[score]}" : Ratings[score];
+            if (LayeredStep && CurrentStep == Step.MixFlour) stage.StoreDough(doughIndex);
             resultTime = resultSeconds;
         }
 
@@ -652,7 +704,7 @@ namespace RainbowBridge
                 stage.Cut(progress, columns, rows);
             }
 
-            if (resultTime > 0f) return;
+            if (resultTime > 0f || StartNextDough()) return;
             panel.SetActive(false);
             cameraMove = CameraMove.ToPlayer;
             travelTime = 0f;

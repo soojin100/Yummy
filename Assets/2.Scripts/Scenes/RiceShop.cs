@@ -122,10 +122,9 @@ namespace RainbowBridge
             SeolgiCooking.Step.GrindMugwort => "쑥 갈기",
             SeolgiCooking.Step.RemoveStems => "꼭지 따기",
             SeolgiCooking.Step.BlendStrawberries => "딸기 갈기",
-            SeolgiCooking.Step.MixFlour => "가루 섞기",
-            SeolgiCooking.Step.FillSteamer => "나눠 담기",
+            SeolgiCooking.Step.MixFlour => selectedMenu.IsLayered ? "삼색 반죽 만들기" : "가루 섞기",
+            SeolgiCooking.Step.FillSteamer => selectedMenu.IsLayered ? "반죽 세 층 쌓기" : "나눠 담기",
             SeolgiCooking.Step.StackSugar => "각설탕 쌓기",
-            SeolgiCooking.Step.ShapeRainbow => "무지개 그리기",
             SeolgiCooking.Step.TopPizza => "피자 토핑",
             SeolgiCooking.Step.Bake => "오븐에 굽기",
             _ => "자르기"
@@ -616,7 +615,9 @@ namespace RainbowBridge
                     float x = -0.39f + (index % 4) * 0.26f;
                     float y = 0.13f + layer * 0.16f;
                     float z = -0.695f + (index / 4 + 0.5f) * spacing;
-                    pieces[shelf].Add(CreateModel(display, new Vector3(x, y, z), size, tray.Menu.Tint));
+                    var piece = CreateModel(display, new Vector3(x, y, z), size, tray.Menu.Tint);
+                    if (tray.Menu.IsLayered) cooking.ApplyLayers(piece.GetComponent<Renderer>(), tray.Menu);
+                    pieces[shelf].Add(piece);
                 }
             }
         }

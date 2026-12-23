@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RainbowBridge
@@ -70,6 +71,52 @@ namespace RainbowBridge
                     if (sauce) pixels[index] = new Color32(201, 56, 32, 255);
                 }
             }
+        }
+
+        // 추가: 각 지점에서 가장 가까운 토핑까지의 거리로 분포를 평가한다.
+        // 전체 배치 60%, 올리브와 페페로니 각각 20%. 고정된 정답 위치는 없다.
+        public static float Distribution(Vector2 size, IReadOnlyList<Vector2> olives,
+            IReadOnlyList<Vector2> pepperoni)
+        {
+            const int columns = 40;
+            const int rows = 25;
+            float area = size.x * size.y;
+            float allRadiusSquared = 0.52f * area / (olives.Count + pepperoni.Count);
+            float oliveRadiusSquared = 0.52f * area / olives.Count;
+            float pepperoniRadiusSquared = 0.52f * area / pepperoni.Count;
+            float coveredArea = 0f;
+
+            for (int row = 0; row < rows; row++)
+            {
+                for (int column = 0; column < columns; column++)
+                {
+                    Vector2 sample = new Vector2(
+                        ((column + 0.5f) / columns - 0.5f) * size.x,
+                        ((row + 0.5f) / rows - 0.5f) * size.y);
+                    float olive = NearestSquared(sample, olives);
+                    float meat = NearestSquared(sample, pepperoni);
+                    if (Mathf.Min(olive, meat) <= allRadiusSquared) coveredArea += 0.6f;
+                    if (olive <= oliveRadiusSquared) coveredArea += 0.2f;
+                    if (meat <= pepperoniRadiusSquared) coveredArea += 0.2f;
+                }
+            }
+
+            // 두 종류를 같은 자리에 겹쳐 놓아도 각각의 분포만으로 높은 점수를 받지 않게 한다.
+            float overlap = 0f;
+            foreach (var olive in olives)
+            {
+                float distance = Mathf.Sqrt(NearestSquared(olive, pepperoni));
+                overlap += Mathf.Clamp01(1f - distance / 0.11f);
+            }
+            return Mathf.Clamp01(coveredArea / (columns * rows) - 0.3f * overlap / olives.Count);
+        }
+
+        private static float NearestSquared(Vector2 sample, IReadOnlyList<Vector2> pieces)
+        {
+            float nearest = float.MaxValue;
+            for (int i = 0; i < pieces.Count; i++)
+                nearest = Mathf.Min(nearest, (pieces[i] - sample).sqrMagnitude);
+            return nearest;
         }
 
         public void Release() => Object.Destroy(texture);

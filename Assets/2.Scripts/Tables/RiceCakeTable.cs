@@ -10,6 +10,16 @@ namespace RainbowBridge
     {
         public enum Machine { None, Mill, Juicer }
 
+        // 추가: 배열 순서가 반죽을 만드는 순서이자 찜기의 아래층부터 쌓는 순서다.
+        [Serializable]
+        public sealed class Dough
+        {
+            public string Name;
+            public int FlavorID;
+            public string ColorHex;
+            [NonSerialized] public Color Tint;
+        }
+
         [Serializable]
         public sealed class Row
         {
@@ -25,6 +35,17 @@ namespace RainbowBridge
             public string ColorHex;
             public string RequiredMachine;
             public bool CountsForDining;
+            public Dough[] Doughs;
+            public bool IsLayered => Doughs != null && Doughs.Length > 0;
+
+            // 전용 재료는 한 반죽에만 넣고, 공통 재료의 나머지 g은 앞쪽 반죽부터 배분한다.
+            public int GramsForDough(int id, int index)
+            {
+                int grams = GramsPerTray[id];
+                int flavor = Array.FindIndex(Doughs, dough => dough.FlavorID == id);
+                if (flavor >= 0) return flavor == index ? grams : 0;
+                return grams / Doughs.Length + (index < grams % Doughs.Length ? 1 : 0);
+            }
 
             [NonSerialized] public Color Tint;
             [NonSerialized] public Machine MachineType;
@@ -83,6 +104,24 @@ namespace RainbowBridge
         {
             if (string.IsNullOrWhiteSpace(recipe.Name) || recipe.Steps == null)
                 return "이름과 조리 단계가 필요합니다.";
+            if (recipe.IsLayered)
+            {
+                if (recipe.Doughs.Length != 3)
+                    return "삼색 반죽은 아래층부터 세 가지를 지정하세요.";
+                var flavors = new HashSet<int>();
+                foreach (var dough in recipe.Doughs)
+                {
+                    if (dough == null || string.IsNullOrWhiteSpace(dough.Name) ||
+                        !ColorUtility.TryParseHtmlString(dough.ColorHex, out dough.Tint))
+                        return "각 반죽의 이름과 색상을 확인하세요.";
+                    if (dough.FlavorID != 0 && (!recipe.GramsPerTray.ContainsKey(dough.FlavorID) ||
+                        !flavors.Add(dough.FlavorID)))
+                        return "전용 재료는 배합에 있는 ID를 중복 없이 지정하세요.";
+                }
+                for (int i = 0; i < recipe.Doughs.Length; i++)
+                    if (!recipe.GramsPerTray.Keys.Any(id => recipe.GramsForDough(id, i) > 0))
+                        return "각 반죽에는 한 가지 이상의 재료가 필요합니다.";
+            }
             // 추가: 피자설기는 토핑과 치즈를 얹은 다음 오븐에서 한 번만 굽는다.
             int bake = Array.IndexOf(recipe.Steps, SeolgiCooking.Step.Bake);
             int pizza = Array.IndexOf(recipe.Steps, SeolgiCooking.Step.TopPizza);

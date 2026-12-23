@@ -57,10 +57,19 @@ namespace RainbowBridge
         public int BinCount => piles.Length;
         public float PickedFraction => (float)System.Array.FindAll(caps, cap => !cap.activeSelf).Length / caps.Length;
 
-        [Header("추가: 찜기 장식 작업대")]
-        [SerializeField] private GameObject rainbowBoard;
+        [Header("삼색 반죽과 찜기")]
+        [SerializeField] private Transform[] upperPiles;
+        [SerializeField] private Transform doughTray;
+        [SerializeField] private Transform doughRest;
+        [SerializeField] private Transform carryAnchor;
+        [SerializeField] private Transform steamerRest;
+        [SerializeField] private GameObject steamerFront;
+        [SerializeField] private Transform[] fillMarks;
+        [SerializeField] private Renderer[] doughPortions;
+        private RiceCakeTable.Row recipe;
+        private int layer;
+        private readonly LayeredCakeView cakeView = new();
         [SerializeField] private GameObject pizzaBoard;
-        [SerializeField] private Renderer[] rainbowDots;
         [SerializeField] private Renderer[] toppings;
         [SerializeField] private Transform pointer;
         [SerializeField] private Renderer sauce;
@@ -76,8 +85,8 @@ namespace RainbowBridge
         [SerializeField] private Renderer ovenLamp;
         private Transform toppingStation;
         private bool baked;
-        private Renderer[] targets;
-        public int TargetCount => targets.Length;
+        public int OliveCount => (toppings.Length + 1) / 2;
+        public int PepperoniCount => toppings.Length / 2;
 
         // Unity가 씬을 역직렬화할 때는 네이티브 리소스를 생성하지 않는다.
         [System.NonSerialized] private MaterialPropertyBlock lampColor;
@@ -114,11 +123,12 @@ namespace RainbowBridge
             knifeVisible = knife.gameObject.activeSelf;
             inUse = true;
 
-            var tint = new MaterialPropertyBlock();
-            tint.SetColor("_BaseColor", color);
-            tint.SetColor("_Color", color);
-            foreach (Renderer surface in flourSurfaces)
-                surface.SetPropertyBlock(tint);
+            foreach (Renderer surface in flourSurfaces) Paint(surface, color);
+            if (step == SeolgiCooking.Step.Slice && recipe.IsLayered)
+            {
+                ApplyLayers(slab.GetComponent<Renderer>(), recipe);
+                foreach (var piece in pieces) ApplyLayers(piece.GetComponent<Renderer>(), recipe);
+            }
         }
 
         // 같은 경로를 양방향으로 사용한다. 0은 플레이어 시점, 1은 작업대 앵커다.
@@ -160,19 +170,35 @@ namespace RainbowBridge
 
         public void SetSteaming(bool active)
         {
+            doughTray.gameObject.SetActive(false);
             steamLid.SetActive(active);
             if (!active)
-                foreach (Transform pile in piles) pile.gameObject.SetActive(false);
+            {
+                HidePiles();
+                steamerFront.SetActive(true);
+            }
+        }
+
+        private void HidePiles()
+        {
+            foreach (var pile in piles) pile.gameObject.SetActive(false);
+            foreach (var pile in upperPiles) pile.gameObject.SetActive(false);
         }
 
         public void ClearHands()
         {
+            doughTray.gameObject.SetActive(false);
             foreach (GameObject item in carriedItems) item.SetActive(false);
         }
 
         public void Carry(SeolgiCooking.Step completed, Color color)
         {
             ClearHands();
+            if (recipe.IsLayered && completed == SeolgiCooking.Step.MixFlour)
+            {
+                MoveDoughTray(carryAnchor);
+                return;
+            }
             int index = completed switch
             {
                 SeolgiCooking.Step.RemoveStems => 0,
@@ -187,6 +213,9 @@ namespace RainbowBridge
             tint.SetColor("_BaseColor", color);
             tint.SetColor("_Color", color);
             foreach (var food in carriedFood) food.SetPropertyBlock(tint);
+            if (recipe.IsLayered && index >= 2)
+                foreach (var food in carriedFood)
+                    if (food.transform.IsChildOf(carriedItems[index].transform)) ApplyLayers(food, recipe);
             carriedItems[index].SetActive(true);
             if (completed == SeolgiCooking.Step.TopPizza || completed == SeolgiCooking.Step.Bake)
                 PlacePizza(carriedItems[index].transform, Vector3.up * 0.021f, 0.21f);
@@ -195,11 +224,9 @@ namespace RainbowBridge
         public void Show(SeolgiCooking.Step step)
         {
             bool sugarStep = step == SeolgiCooking.Step.StackSugar;
-            bool seasoning = sugarStep || step == SeolgiCooking.Step.ShapeRainbow ||
-                             step == SeolgiCooking.Step.TopPizza;
+            bool seasoning = sugarStep || step == SeolgiCooking.Step.TopPizza;
             sugarBase.gameObject.SetActive(sugarStep);
             foreach (var cube in sugar) cube.gameObject.SetActive(false);
-            rainbowBoard.SetActive(step == SeolgiCooking.Step.ShapeRainbow);
             pizzaBoard.SetActive(false);
             if (step == SeolgiCooking.Step.TopPizza)
             {
@@ -226,7 +253,16 @@ namespace RainbowBridge
             cutGuide.SetActive(cutting);
             slab.SetActive(cutting);
             if (step == SeolgiCooking.Step.FillSteamer)
-                foreach (Transform pile in piles) pile.gameObject.SetActive(true);
+            {
+                steamerFront.SetActive(!recipe.IsLayered);
+                float target = recipe.IsLayered ? (layer + 1f) / recipe.Doughs.Length : 1f;
+                foreach (var mark in fillMarks)
+                {
+                    Vector3 p = mark.localPosition;
+                    p.y = 0.032f + 0.107f * target;
+                    mark.localPosition = p;
+                }
+            }
             stream.gameObject.SetActive(false);
             spin = 0f;
             sliced = false;
@@ -270,12 +306,90 @@ namespace RainbowBridge
             return nearest;
         }
 
+        // 추가: 조리와 진열에 같은 층 순서와 색상을 사용한다.
+        public void SetRecipe(RiceCakeTable.Row menu)
+        {
+            recipe = menu;
+            layer = 0;
+            HidePiles();
+            foreach (var portion in doughPortions) portion.transform.parent.gameObject.SetActive(false);
+        }
+
+        public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => cakeView.Apply(piece, menu);
+
+        private void MoveDoughTray(Transform anchor)
+        {
+            doughTray.SetParent(anchor, false);
+            doughTray.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            doughTray.localScale = Vector3.one;
+            doughTray.gameObject.SetActive(true);
+        }
+
+        public void StoreDough(int index)
+        {
+            var portion = doughPortions[index];
+            Paint(portion, recipe.Doughs[index].Tint);
+            portion.transform.parent.gameObject.SetActive(true);
+        }
+
+        public void PrepareDough(SeolgiCooking.Step step, int index)
+        {
+            layer = index;
+            Color tint = recipe.Doughs[index].Tint;
+            if (step == SeolgiCooking.Step.MixFlour)
+            {
+                MoveDoughTray(doughRest);
+                foreach (var surface in flourSurfaces) Paint(surface, tint);
+                return;
+            }
+
+            MoveDoughTray(steamerRest);
+            Paint(scoopContents.GetComponent<Renderer>(), tint);
+            Paint(stream.GetComponent<Renderer>(), tint);
+            for (int bin = 0; bin < piles.Length; bin++)
+            {
+                Transform pile = PileAt(index, bin);
+                Paint(pile.GetComponent<Renderer>(), tint);
+                pile.gameObject.SetActive(true);
+            }
+        }
+
+        // 추가: 다음 층에 해당하는 그릇을 골라야 국자에 반죽이 담긴다.
+        public void WaitForDough() => ladle.gameObject.SetActive(false);
+
+        public bool PickDough(Vector2 screen, int index)
+        {
+            Ray ray = view.ScreenPointToRay(screen);
+            var portion = doughPortions[index];
+            var dish = portion.transform.parent.GetComponentInChildren<Renderer>();
+            if (!portion.bounds.IntersectRay(ray) && !dish.bounds.IntersectRay(ray)) return false;
+            portion.transform.parent.gameObject.SetActive(false);
+            ladle.gameObject.SetActive(true);
+            return true;
+        }
+
+        private Transform PileAt(int level, int bin) =>
+            level == 0 ? piles[bin] : upperPiles[(level - 1) * piles.Length + bin];
+
+        // 같은 칸에 이미 담긴 높이에서 다음 층을 시작한다.
+        private void FillBin(int bin, float amount)
+        {
+            float bottom = 0f;
+            for (int i = 0; i < layer; i++)
+                bottom += PileAt(i, bin).localScale.y;
+            Transform pile = PileAt(layer, bin);
+            float thickness = amount * 0.32f / (recipe.IsLayered ? recipe.Doughs.Length : 1);
+            Raise(pile, thickness);
+            pile.localPosition += Vector3.up * bottom;
+            pile.gameObject.SetActive(amount > 0f);
+        }
+
         public void Pour(float horizontal, float[] portions, bool pouring, float used)
         {
             int bin = NearestBin(horizontal);
             scoopContents.localScale = new Vector3(0.188f, 0.075f, 0.188f) * Mathf.Sqrt(1f - used);
             for (int i = 0; i < piles.Length; i++)
-                Raise(piles[i], portions[i] * 0.32f);
+                FillBin(i, portions[i]);
 
             float x = Mathf.Clamp(horizontal, -1f, 1f) * 0.33f;
             ladle.localPosition = new Vector3(x, 0.43f, 0.1f);
@@ -284,8 +398,8 @@ namespace RainbowBridge
             if (!pouring) return;
 
             Vector3 start = ladle.localPosition + new Vector3(0f, -0.06f, -0.07f);
-            Vector3 end = piles[bin].localPosition;
-            end.y = piles[bin].localScale.y;
+            Transform activePile = PileAt(layer, bin);
+            Vector3 end = activePile.localPosition + Vector3.up * (activePile.localScale.y * 0.5f);
             stream.localPosition = (start + end) * 0.5f;
             stream.localRotation = Quaternion.FromToRotation(Vector3.up, start - end);
             stream.localScale = new Vector3(0.036f, Vector3.Distance(start, end) * 0.5f, 0.036f);
@@ -342,19 +456,35 @@ namespace RainbowBridge
             warningLamp.SetPropertyBlock(lampColor);
         }
 
-        // 추가: 점의 배치와 진행 순서는 작업대 자식과 Inspector 배열에서 조절한다.
-        public Vector2 StartPattern(bool rainbow)
+        // 추가: 화면의 클릭 지점을 설기 표면에 투영한다. 바깥쪽 클릭은 재료를 소모하지 않는다.
+        public void BeginToppings()
         {
-            targets = rainbow ? rainbowDots : toppings;
             sauceBrush.gameObject.SetActive(false);
-            pointer.gameObject.SetActive(true);
-            foreach (var target in targets) target.gameObject.SetActive(true);
-            foreach (var target in targets) Paint(target, new Color32(164, 148, 127, 255));
-            Paint(targets[0], Color.magenta);
-            Paint(pointer.GetComponent<Renderer>(), Color.cyan);
-            Vector2 start = rainbow ? TargetPosition(0) : Vector2.zero;
-            MovePointer(start, 0);
-            return start;
+            pointer.gameObject.SetActive(false);
+        }
+
+        public bool TryPlaceTopping(Vector2 screen, bool olive, int number, int placed, out Vector2 point)
+        {
+            point = default;
+            Transform board = pizzaBoard.transform;
+            Ray ray = view.ScreenPointToRay(screen);
+            var plane = new Plane(board.up, sauceLayer.transform.position);
+            if (!plane.Raycast(ray, out float distance)) return false;
+
+            Vector3 local = board.InverseTransformPoint(ray.GetPoint(distance));
+            Vector2 edge = PizzaSize * 0.5f;
+            if (Mathf.Abs(local.x) > edge.x || Mathf.Abs(local.z) > edge.y) return false;
+
+            // 씬 배열은 올리브와 페페로니가 교대로 연결돼 있다.
+            Renderer piece = toppings[number * 2 + (olive ? 0 : 1)];
+            float radius = piece.transform.localScale.x * 0.5f;
+            edge -= Vector2.one * radius;
+            point = new Vector2(Mathf.Clamp(local.x, -edge.x, edge.x),
+                                Mathf.Clamp(local.z, -edge.y, edge.y));
+            piece.transform.localPosition = new Vector3(point.x, 0.113f + placed * 0.001f, point.y);
+            Paint(piece, olive ? new Color32(51, 56, 32, 255) : new Color32(197, 42, 24, 255));
+            piece.gameObject.SetActive(true);
+            return true;
         }
 
         // 추가: 토핑을 붙인 한 판을 그대로 운반하고, 오븐과 자르기 작업대에서도 유지한다.
@@ -387,7 +517,11 @@ namespace RainbowBridge
             sauceBrush.gameObject.SetActive(true);
         }
 
-        public void ReleaseSurface() => surfaceMap?.Release();
+        public void ReleaseSurface()
+        {
+            surfaceMap?.Release();
+            cakeView.Release();
+        }
 
         public void Brush(Vector2 from, Vector2 to, float radius, bool held)
         {
@@ -444,36 +578,6 @@ namespace RainbowBridge
                     new Vector3(0.144f, 0.009f, 0.063f), melt);
             }
             Paint(ovenLamp, progress <= 0.9f ? Color.yellow : progress < 1.1f ? Color.green : Color.red);
-        }
-
-        private Vector2 TargetPosition(int index)
-        {
-            Vector3 point = pointer.parent.InverseTransformPoint(targets[index].transform.position);
-            return new Vector2(point.x, point.z);
-        }
-
-        public float MovePointer(Vector2 point, int index)
-        {
-            pointer.localPosition = new Vector3(point.x, 0.145f, point.y);
-            return Vector2.Distance(point, TargetPosition(index));
-        }
-
-        public void PaintTarget(int index)
-        {
-            Color32 color;
-            if (targets == rainbowDots)
-            {
-                int band = index * 3 / targets.Length;
-                color = band == 0 ? new Color32(246, 77, 110, 255) :
-                        band == 1 ? new Color32(255, 219, 116, 255) : new Color32(85, 172, 83, 255);
-            }
-            else
-            {
-                color = index % 2 == 0 ? new Color32(51, 56, 32, 255) : new Color32(197, 42, 24, 255);
-            }
-            Paint(targets[index], color);
-            if (index + 1 < targets.Length) Paint(targets[index + 1], Color.magenta);
-            else pointer.gameObject.SetActive(false);
         }
 
         private void Paint(Renderer surface, Color color)

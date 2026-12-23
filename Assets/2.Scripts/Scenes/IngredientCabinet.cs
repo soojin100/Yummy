@@ -335,6 +335,23 @@ namespace RainbowBridge
             item.model.localScale = Vector3.one;
         }
 
+        // 추가: 출발 때 이미 차감한 한 판에서 현재 반죽 몫만 계량한다.
+        public void MeasureDough(RiceCakeTable.Row recipe, int index)
+        {
+            var table = TableManager.Instance.GetTable<RiceIngredientTable>();
+            remaining.Clear();
+            foreach (var entry in recipe.GramsPerTray)
+            {
+                int grams = recipe.GramsForDough(entry.Key, index);
+                if (grams == 0) continue;
+                var item = System.Array.Find(ingredients, candidate => candidate.id == entry.Key);
+                item.label = $"{table.GetData(item.id).Name} {grams:N0}g";
+                remaining.Add(item);
+            }
+            total = mixCount = remaining.Count;
+            mixed = 0;
+        }
+
         public void ArrangeAtBasin()
         {
             for (int i = 0; i < remaining.Count; i++)
