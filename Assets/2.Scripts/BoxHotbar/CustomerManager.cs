@@ -25,13 +25,12 @@ namespace Oisiku.Boxes
         {
             if(day.Phase!=DayPhase.Open || day.Visits>=dailyLimit || Time.time<next ||
                 Count>=desk.maxGuests) return;
+            if(!ShopTraffic.Entry(desk.entrance,out var entry)) return;
             next=Time.time+Mathf.Max(1,desk.interval/desk.pricing.Traffic(desk.shelfRoot,day));
-            if(!NavMesh.SamplePosition(desk.entrance.position,out var entry,.7f,NavMesh.AllAreas)) return;
-            var model=Instantiate(desk.customerModel,entry.position,Quaternion.identity);
+            var model=Instantiate(desk.customerModel,entry,Quaternion.identity);
             var agent=model.GetComponent<NavMeshAgent>();
             if(!agent) agent=model.gameObject.AddComponent<NavMeshAgent>();
-            agent.radius=.29f;agent.height=1.7f;agent.speed=desk.speed;
-            agent.avoidancePriority=Random.Range(25,75);
+            ShopTraffic.Configure(agent);agent.speed=desk.speed;
             agent.stoppingDistance=.13f;agent.angularSpeed=540;agent.enabled=true;
             var guest=model.GetComponent<CustomerController>();
             if(!guest) guest=model.gameObject.AddComponent<CustomerController>();

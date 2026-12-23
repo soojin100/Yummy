@@ -35,13 +35,23 @@ namespace Oisiku.Boxes
             var package=Object.FindObjectOfType<FurnitureParcel>();
             Require(package && package.kind==4 && d.Balance==46200,"배송 및 차감");
             layout.Receive(player,package);
-            Require(layout.Carrying,"수령");
-            layout.TestCancel();
-            Require(package.gameObject.activeSelf && !layout.Carrying,"취소 복구");
+            Require(package.Opened && !layout.Carrying,"상자 개봉");
             layout.Receive(player,package);
-            layout.TestInstall(new Vector3(2.09f,0,-2.44f));
+            Require(layout.Carrying && layout.Placing,"수령");
+            layout.TestCancel();
+            Require(layout.Carrying && !layout.Placing && !package.gameObject.activeSelf,"취소 후 손에 유지");
+            layout.TestReturn();
+            Require(package.gameObject.activeSelf && !layout.Carrying,"반납 복구");
+            layout.Receive(player,package);
+            Require(layout.TestBlocked(new Vector3(2.09f,0,-4.65f)),"의자 뒤 벽 접근 경고");
+            layout.TestInstall(new Vector3(2.09f,0,-3.08f));
             var table=Object.FindObjectOfType<DiningTable>();
-            Require(table && table.transform.position==new Vector3(2,0,-2.5f) && d.Balance==46200,"격자 및 재차감 방지");
+            Require(table && table.GetComponent<FurnitureCells>().area.center==new Vector3(2.25f,0,-3) && d.Balance==46200,"격자 및 재차감 방지");
+            layout.Lift(player,table.transform);
+            layout.TestCancel();
+            Require(layout.Carrying && !layout.Placing && !table.gameObject.activeSelf,"설치된 식탁 손에 유지");
+            layout.TestReturn();
+            Require(table.gameObject.activeSelf,"원위치");
             Require(staff.Hire() && staff.Assign(0,StaffRole.Cashier),"계산 배정");
             var slot=d.shelfRoot.GetComponentInChildren<DisplaySlot>();
             var box=new GameObject("검사용 상품").AddComponent<CarryBox>();
@@ -53,7 +63,19 @@ namespace Oisiku.Boxes
             d.pricing.baseChance=1;
             d.Use(player);
             float until=Time.time+45;
-            while(d.Sales==0 && Time.time<until) yield return null;
+            bool entered=false,walked=false;
+            while(d.Sales==0 && Time.time<until)
+            {
+                var worker=Object.FindObjectOfType<StoreWorker>();
+                if(worker)
+                {
+                    float distance=Vector3.Distance(worker.transform.position,d.entrance.position);
+                    if(distance<1) entered=true;
+                    if(entered && distance>2 && distance<7) walked=true;
+                }
+                yield return null;
+            }
+            Require(entered && walked,"입구 출근과 계산대 이동");
             Require(d.Sales==1 && d.Revenue==660 && slot.Reserved==0,"직원 자동 포장 및 결제");
             layout.Expand();
             Require(layout.Level==1 && d.day.Investment==12800,"영업 중 확장");

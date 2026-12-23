@@ -22,9 +22,102 @@ namespace Oisiku.Boxes
         bool picked;
         string message="";
         float Depth=>10+Level*4;
-        float Unit=>Mathf.Min(36,446/Depth);
-        float X=>258-6*Unit;
-        float Y=>28;
+        bool aiming,dirtyPreview;
+        public bool Placing=>carrier && aiming;
+        float nextPreview;
+        bool routesOK;
+        string routeHint;
+        GameObject zones;
+        readonly List<GameObject> pads=new List<GameObject>();
+        readonly List<(Vector3 pos,string title)> alerts=new List<(Vector3 pos,string title)>();
+        int used;
+        float Unit=>Mathf.Max(.1f,gridSize);
+        Vector3 Footprint=>FurnitureCells.RoundedSize(Size,Unit);
+        Vector3 Offset=>Rotation*Vector3.forward*(kind==4?.49f:0);
+        Vector3 RootAt(Vector3 aim)=>FurnitureCells.Align(aim,Size,Rotation,Unit)+Offset;
+        Bounds Reservation
+        {
+            get
+            {
+                var s=Rotation*Footprint;
+                return new Bounds(Center,new Vector3(Mathf.Abs(s.x)-.005f,1,Mathf.Abs(s.z)-.005f));
+            }
+        }
+        static void Paint(GameObject o,Color color)
+        {
+            var block=new MaterialPropertyBlock();
+            block.SetColor("_Color",color);block.SetColor("_BaseColor",color);
+            o.GetComponent<Renderer>().SetPropertyBlock(block);
+        }
+        void Pad(Vector3 at,Color color,bool warning)
+        {
+            if(used==pads.Count) pads.Add(DiningTable.Part(zones.transform,Vector3.zero,Vector3.one,desk.GetComponent<SupplyPhone>().carton));
+            var pad=pads[used++];
+            pad.SetActive(true);
+            pad.transform.position=new Vector3(at.x,warning?.115f:.08f,at.z);
+            pad.transform.localScale=new Vector3(.61f,.025f,.61f);
+            Paint(pad,color);
+        }
+        IEnumerable<(Vector3 pos,string title)> Proposed()
+        {
+            var forward=Rotation*Vector3.forward;
+            if(kind==4)
+            {
+                yield return (target-forward*1.12f,"손님 좌석");
+                yield return (target+forward*1.12f,"직원 서빙");
+            }
+            else if(kind==3) yield return (target+forward*1.05f,"직원 수령");
+            else yield return (target-forward*1.1f,"손님·직원 진열대");
+        }
+        void Inspect(Vector3 offset)
+        {
+            var start=desk.entrance.position;
+            if(!NavMesh.SamplePosition(start+offset,out var entry,.34f,NavMesh.AllAreas))
+            {
+                alerts.Add((start,"출입구"));Pad(start,Color.red,true);
+            }
+            foreach(var point in Proposed())
+            {
+                bool free=Route(start+offset,point.pos+offset);
+                if(!free) alerts.Add(point);
+                Pad(point.pos,!free?Color.red:point.title.StartsWith("직원")?new Color(1,.59f,.04f):Color.cyan,!free);
+            }
+            foreach(var point in Existing())
+            {
+                if(!Route(start,point.pos) || Route(start+offset,point.pos+offset)) continue;
+                alerts.Add(point);Pad(point.pos,Color.red,true);
+            }
+        }
+        void RefreshRoutes()
+        {
+            alerts.Clear();used=0;
+            var size=kind==4?new Vector3(1.15f,.8f,.86f):Size;
+            bool built=desk.navigation.Preview(target+Vector3.up*(size.y*.5f),size,Rotation,Inspect);
+            for(int i=used;i<pads.Count;i++) pads[i].SetActive(false);
+            routesOK=built && alerts.Count==0;
+            routeHint=!built?"보행 영역을 생성하지 못했습니다":alerts.Count==0?"설치 가능":
+                alerts[0].title+" 접근 불가 · 빨간 구역을 비우세요";
+            dirtyPreview=false;
+            nextPreview=Time.unscaledTime+.14f;
+        }
+        void TogglePlacement()
+        {
+            aiming=!aiming;
+            picked=false;dirtyPreview=true;nextPreview=0;
+            grid.SetActive(aiming);preview.SetActive(false);marker.SetActive(false);zones.SetActive(false);
+        }
+        void DrawAlerts()
+        {
+            if(!aiming || !picked || dirtyPreview) return;
+            foreach(var alert in alerts)
+            {
+                var p=carrier.view.WorldToScreenPoint(alert.pos+Vector3.up*.55f);
+                if(p.z<=0) continue;
+                var old=GUI.color;GUI.color=new Color(1,.52f,.45f);
+                GUI.Box(new Rect(Mathf.Clamp(p.x-92,0,Screen.width-184),Mathf.Clamp(Screen.height-p.y,44,Screen.height-155),184,29),"× "+alert.title);
+                GUI.color=old;
+            }
+        }
         bool CanEdit=>(desk.day.Phase==DayPhase.Preparation || desk.day.Phase==DayPhase.Open) && !desk.navigation.useExistingNavMesh;
         public void RotatePreview(){if(kind>=0) heading=(heading+1)%4;}
         void Start()
@@ -46,7 +139,7 @@ namespace Oisiku.Boxes
         static bool Route(Vector3 start,Vector3 end)
         {
             if(!NavMesh.SamplePosition(start,out var a,.6f,NavMesh.AllAreas) ||
-               !NavMesh.SamplePosition(end,out var b,.6f,NavMesh.AllAreas)) return false;
+               !NavMesh.SamplePosition(end,out var b,.34f,NavMesh.AllAreas)) return false;
             var path=new NavMeshPath();
             return NavMesh.CalculatePath(a.position,b.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
         }
@@ -65,6 +158,7 @@ namespace Oisiku.Boxes
         }
         IEnumerable<(Vector3 pos,string title)> Existing()
         {
+            yield return (desk.entrance.position,"입구");
             yield return (desk.exit.position,"출구");
             var staff=desk.GetComponent<ShopStaff>();
             Vector3 register;
@@ -96,10 +190,13 @@ namespace Oisiku.Boxes
         bool Valid(BoxInput player)
         {
             if(!picked || kind<0) return false;
-            Vector3 size=Size;
+            Vector3 size=Footprint;
+            var area=Reservation;
+            foreach(var cells in FindObjectsOfType<FurnitureCells>())
+                if(cells.transform!=moving && cells.gameObject.scene==gameObject.scene && area.Intersects(cells.area)) return false;
             Vector3 center=Center;
             float w=(heading%2==0?size.x:size.z)/2, h=(heading%2==0?size.z:size.x)/2;
-            if(Mathf.Abs(center.x)+w>5.87f || center.z+h>4.87f || center.z-h<5-Depth+.13f) return false;
+            if(Mathf.Abs(center.x)+w>6.001f || center.z+h>5.001f || center.z-h<5-Depth-.001f) return false;
             if((player.transform.position-center).sqrMagnitude<1.3f) return false;
             foreach(var a in FindObjectsOfType<NavMeshAgent>())
                 if(a.gameObject.scene==gameObject.scene && (a.transform.position-center).sqrMagnitude<2.4f) return false;
@@ -114,7 +211,7 @@ namespace Oisiku.Boxes
             if(Mathf.Abs(center.x-delivery.x)<w+.46f && Mathf.Abs(center.z-delivery.z)<h+.4f) return false;
             var register=desk.GetComponent<ShopStaff>().RegisterPoint;
             if(Mathf.Abs(center.x-register.x)<w+.32f && Mathf.Abs(center.z-register.z)<h+.32f) return false;
-            foreach(var c in Physics.OverlapBox(center+Vector3.up*(size.y/2+.03f),size/2,Rotation,Physics.AllLayers,QueryTriggerInteraction.Ignore))
+            foreach(var c in Physics.OverlapBox(center+Vector3.up*(size.y/2+.03f),size/2-Vector3.one*.004f,Rotation,Physics.AllLayers,QueryTriggerInteraction.Ignore))
                 if(!moving || !c.transform.IsChildOf(moving)) return false;
             return true;
         }
@@ -162,6 +259,9 @@ namespace Oisiku.Boxes
                 else t.SetPositionAndRotation(pos,rot);
                 Physics.SyncTransforms();return;
             }
+            var cells=t.GetComponent<FurnitureCells>();
+            if(!cells) cells=t.gameObject.AddComponent<FurnitureCells>();
+            cells.area=Reservation;
             if(fresh)
             {
                 unpacking=false;
@@ -207,11 +307,6 @@ namespace Oisiku.Boxes
         }
         [Min(1)] public int diningPrice=3800;
         [Min(.1f)] public float gridSize=.5f;
-        public static Vector3 Snap(Vector3 point,float unit)
-        {
-            unit=Mathf.Max(.1f,unit);
-            return new Vector3(Mathf.Round(point.x/unit)*unit,0,Mathf.Round(point.z/unit)*unit);
-        }
         struct Delivery { public int type; public float due; }
         readonly System.Collections.Generic.Queue<Delivery> shipments=new System.Collections.Generic.Queue<Delivery>();
         FurnitureParcel dock;
@@ -235,6 +330,7 @@ namespace Oisiku.Boxes
         {
             if(!box || box!=dock || !box.gameObject.activeInHierarchy || !CanEdit || Carrying) return "지금은 설치할 수 없습니다";
             if(player.GetComponent<FiveBoxInventory>().Held) return "빈 슬롯을 먼저 선택하세요";
+            if(!box.Opened){box.Open();return "상자 개봉 완료 · 다시 좌클릭해서 가구 꺼내기";}
             unpacking=true;
             box.gameObject.SetActive(false);
             BeginCarry(player,box.kind,null);
@@ -247,7 +343,7 @@ namespace Oisiku.Boxes
         int Cost(int i)=>i==4?diningPrice:prices[i];
         public void DrawFurniture(BoxInput player)
         {
-            GUI.Label(new Rect(24,20,725,40),"재료 입고 구역으로 배송됩니다. 빈손으로 가구 상자를 좌클릭하세요.");
+            GUI.Label(new Rect(24,20,725,40),"재료 입고 구역으로 배송됩니다. 좌클릭으로 개봉 후 다시 클릭해 꺼내세요.");
             for(int i=0;i<names.Length;i++)
             {
                 int y=70+i*65;
@@ -306,6 +402,8 @@ namespace Oisiku.Boxes
         {
             Cancel();kind=type;carrier=player;moving=original;
             player.blocked=true;ShowGrid();
+            zones=new GameObject("손님 및 직원 접근 영역");
+            aiming=true;dirtyPreview=true;nextPreview=0;
             var m=desk.GetComponent<SupplyPhone>().carton;
             parcel=new GameObject(names[type]);
             var hand=parcel.transform;
@@ -324,7 +422,11 @@ namespace Oisiku.Boxes
                 DiningTable.Part(hand,Vector3.zero,new Vector3(Size.x,.82f,Size.z),m);
                 DiningTable.Part(hand,Vector3.up*.45f,new Vector3(Size.x+.05f,.08f,Size.z+.05f),m);
             }
-            preview=DiningTable.Part(null,Vector3.zero,new Vector3(Size.x,.035f,Size.z),m);
+            preview=DiningTable.Part(null,Vector3.zero,new Vector3(Footprint.x,.035f,Footprint.z),m);
+            for(int i=1;i<Mathf.RoundToInt(Footprint.x/Unit);i++)
+                DiningTable.Part(preview.transform,new Vector3(i*Unit/Footprint.x-.5f,.58f,0),new Vector3(.009f,.1f,1),null);
+            for(int i=1;i<Mathf.RoundToInt(Footprint.z/Unit);i++)
+                DiningTable.Part(preview.transform,new Vector3(0,.58f,i*Unit/Footprint.z-.5f),new Vector3(1,.1f,.009f),null);
             marker=DiningTable.Part(null,Vector3.zero,new Vector3(.17f,.105f,.17f),m);
             if(moving)
             {
@@ -340,7 +442,9 @@ namespace Oisiku.Boxes
             if(moving) moving.gameObject.SetActive(true);
             if(unpacking && dock) dock.gameObject.SetActive(true);
             unpacking=false;
-            if(grid) Destroy(grid);
+            pads.Clear();alerts.Clear();aiming=false;
+            if(zones) Destroy(zones);
+            if(grid){grid.SetActive(false);Destroy(grid);}
             if(parcel) Destroy(parcel);if(preview) Destroy(preview);if(marker) Destroy(marker);
             if(carrier)
             {
@@ -359,33 +463,40 @@ namespace Oisiku.Boxes
 #if ENABLE_INPUT_SYSTEM
             var k=Keyboard.current;var m=Mouse.current;
             if(k==null || m==null) return;
+            bool restore=k.gKey.wasPressedThisFrame;
             bool cancel=m.rightButton.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame;
             bool rotate=k.rKey.wasPressedThisFrame,place=m.leftButton.wasPressedThisFrame;
 #else
+            bool restore=Input.GetKeyDown(KeyCode.G);
             bool cancel=Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape);
             bool rotate=Input.GetKeyDown(KeyCode.R),place=Input.GetMouseButtonDown(0);
 #endif
-            if(cancel){EndCarry();return;}
+            if(restore){EndCarry();return;}
+            if(cancel){if(aiming) TogglePlacement();return;}
+            if(!aiming){if(place) TogglePlacement();return;}
             if(rotate) RotatePreview();
             var eye=carrier.view.transform;
             var ray=new Ray(eye.position,eye.forward);
+            bool pickedLast=picked;
             picked=new Plane(Vector3.up,0).Raycast(ray,out float range) && range<5.5f;
             if(picked)
             {
-                var snapped=Snap(ray.GetPoint(range),gridSize);
-                if(target!=snapped || rotate) message="";
+                var snapped=RootAt(ray.GetPoint(range));
+                if(!pickedLast || target!=snapped || rotate){message="";dirtyPreview=true;}
                 target=snapped;
                 if(Physics.Raycast(ray,out var hit,range-.04f,Physics.AllLayers,QueryTriggerInteraction.Ignore)) picked=false;
             }
-            preview.SetActive(picked);marker.SetActive(picked);
+            preview.SetActive(picked);marker.SetActive(picked);zones.SetActive(picked);
             if(!picked) return;
             preview.transform.SetPositionAndRotation(Center+Vector3.up*.025f,Rotation);
             marker.transform.position=target+Rotation*Vector3.forward*(kind==3?.57f:-.56f)+Vector3.up*.085f;
-            bool ok=Valid(carrier);
-            var block=new MaterialPropertyBlock();
-            block.SetColor("_Color",ok?Color.green:Color.red);block.SetColor("_BaseColor",ok?Color.green:Color.red);
-            preview.GetComponent<Renderer>().SetPropertyBlock(block);
-            if(!ok) message="가구 또는 사람과 겹치거나 설치 구역 밖입니다";
+            bool fits=Valid(carrier);
+            if((dirtyPreview && (Time.unscaledTime>=nextPreview || place)) || Time.unscaledTime>=nextPreview+.65f)
+                RefreshRoutes();
+            zones.SetActive(!dirtyPreview);
+            bool ok=fits && !dirtyPreview && routesOK;
+            Paint(preview,dirtyPreview?Color.yellow:ok?Color.green:Color.red);
+            message=dirtyPreview?"동선 확인 중":!routesOK?routeHint:!fits?"다른 가구, 사람 또는 입고 구역과 겹칩니다":routeHint;
             if(place && ok)
             {
                 if(moving) moving.gameObject.SetActive(true);
@@ -395,20 +506,31 @@ namespace Oisiku.Boxes
             }
         }
 #if UNITY_EDITOR
+        internal bool TestBlocked(Vector3 at)
+        {
+            target=RootAt(at);picked=true;RefreshRoutes();
+            return !routesOK && alerts.Count>0;
+        }
         internal void TestInstall(Vector3 at)
         {
-            target=Snap(at,gridSize);picked=true;
+            target=RootAt(at);picked=true;
+            RefreshRoutes();
+            if(!routesOK) throw new System.Exception(routeHint);
             Install(carrier);
             if(carrier) throw new System.Exception(message);
         }
-        internal void TestCancel()=>EndCarry();
+        internal void TestCancel()=>TogglePlacement();
+        internal void TestReturn()=>EndCarry();
 #endif
         void OnGUI()
         {
             if(!carrier) return;
             var old=GUI.skin.font;if(desk.font) GUI.skin.font=desk.font;
-            GUI.Box(new Rect(Screen.width/2-285,Screen.height-110,570,72),
-                names[kind]+"    좌클릭 설치   R 회전   우클릭 취소\n"+(picked?message:"가까운 빈 바닥을 바라보세요"));
+            DrawAlerts();
+            GUI.Box(new Rect(Screen.width/2-335,Screen.height-146,670,88),
+                names[kind]+"  "+Mathf.RoundToInt(Footprint.x/Unit)+" × "+Mathf.RoundToInt(Footprint.z/Unit)+"칸    "+
+                (aiming?"좌클릭 설치   R 회전   우클릭 취소   G 반납\n하늘색 손님·공용   주황 직원   빨강 접근 불가\n"+
+                (picked?message:"가까운 빈 바닥을 바라보세요"):"손에 든 상태   좌클릭 배치 재개   G 원위치로 반납"));
             GUI.Label(new Rect(Screen.width/2-6,Screen.height/2-12,20,24),"+");
             GUI.skin.font=old;
         }

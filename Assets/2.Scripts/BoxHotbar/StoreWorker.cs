@@ -38,7 +38,28 @@ namespace Oisiku.Boxes
             var tray=GetComponent<CheckoutTray>();if(tray) tray.Clear();
             stand=null;shelf=null;step=Step.Search;
         }
+        public void ChangeRole(StaffRole role)
+        {
+            Recall();
+            if(agent && agent.isOnNavMesh){agent.ResetPath();agent.isStopped=true;}
+            job=role;next=0;Status="업무 변경";
+        }
         void OnDisable()=>Recall();
+        // 출입구를 막거나 다른 직원과 같은 곳에서 대기하지 않는다.
+        void WaitAwayFromDoor()
+        {
+            if(agent.pathPending || (agent.hasPath && !agent.isStopped && agent.remainingDistance>.24f)) return;
+            if((transform.position-Desk.entrance.position).sqrMagnitude>2.56f &&
+               (transform.position-staff.RegisterPoint).sqrMagnitude>1.2f &&
+               ShopTraffic.Free(transform.position,agent)) return;
+            for(int i=0;i<10;i++)
+            {
+                int n=(i+agent.avoidancePriority)%10;
+                var goal=new Vector3(-4.5f+n,0,-3.8f);
+                if(!NavMesh.SamplePosition(goal,out var sample,.45f,NavMesh.AllAreas) || !ShopTraffic.Free(sample.position,agent)) continue;
+                if(Go(sample.position,Step.Search)) return;
+            }
+        }
         bool Go(Vector3 position,Step state)
         {
             if(!NavMesh.SamplePosition(position,out var hit,.72f,NavMesh.AllAreas)) return false;
@@ -90,7 +111,7 @@ namespace Oisiku.Boxes
             if(delta.sqrMagnitude>.45f*.45f)
             {
                 Status="계산대로 이동";
-                if(!agent.pathPending && !Go(point,Step.Register)) Status="계산대 통로 확인";
+                if(!agent.pathPending && (step!=Step.Register || !agent.hasPath || agent.pathStatus!=NavMeshPathStatus.PathComplete || (agent.destination-point).sqrMagnitude>.09f) && !Go(point,Step.Register)) Status="계산대 통로 확인";
                 return;
             }
             agent.isStopped=true;
@@ -106,7 +127,8 @@ namespace Oisiku.Boxes
         {
             if(!staff || !agent || !agent.isOnNavMesh || Time.time<next) return;
             if(job==StaffRole.Cashier){WorkRegister();return;}
-            if(step==Step.Search){FindJob();return;}
+            if(job==StaffRole.Rest){Status="휴식";next=Time.time+.5f;WaitAwayFromDoor();return;}
+            if(step==Step.Search){FindJob();if(step==Step.Search) WaitAwayFromDoor();return;}
             if(agent.pathPending || agent.remainingDistance>.32f)
             {
                 if(Time.time>deadline) Recall();

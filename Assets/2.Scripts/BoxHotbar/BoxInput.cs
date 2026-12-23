@@ -188,7 +188,7 @@ namespace Oisiku.Boxes
                 out var hit,distance,targetMask,QueryTriggerInteraction.Ignore)) return;
             var c=hit.collider;
             shipment=c.GetComponentInParent<FurnitureParcel>();
-            if(shipment){Prompt=bag.Held?"빈 슬롯을 선택하세요":"좌클릭  "+shipment.label+" 들기";return;}
+            if(shipment){Prompt=bag.Held?"빈 슬롯을 선택하세요":"좌클릭  "+shipment.label+(shipment.Opened?" 가구 꺼내기":" 배송 상자 열기");return;}
             table=c.GetComponentInParent<DiningTable>();
             if(table){Prompt=table.Hint;return;}
             piece=c.GetComponentInParent<CheckoutPiece>();

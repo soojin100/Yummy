@@ -51,7 +51,7 @@ namespace Oisiku.Boxes
             if(index<0 || index>=team.Count || (int)role<0 || (int)role>3) return false;
             var w=team[index];
             if(role==StaffRole.Cashier && team.Exists(x=>x!=w && x.role==role)) return false;
-            if(w.role!=role) Stop(w);
+            if(w.role!=role && w.actor) w.actor.ChangeRole(role);
             w.role=role;return true;
         }
         void Stop(Worker w)
@@ -67,18 +67,9 @@ namespace Oisiku.Boxes
             for(int i=0;i<team.Count;i++)
             {
                 var w=team[i];
-                if(!working || w.startDay>desk.day.Day || w.role==StaffRole.Rest || (w.role==StaffRole.Cashier && team.FindIndex(x=>x.role==StaffRole.Cashier && x.startDay<=desk.day.Day)!=i)){Stop(w);continue;}
+                if(!working || w.startDay>desk.day.Day || (w.role==StaffRole.Rest && !w.actor) || (w.role==StaffRole.Cashier && team.FindIndex(x=>x.role==StaffRole.Cashier && x.startDay<=desk.day.Day)!=i)){Stop(w);continue;}
                 if(w.actor || !desk.customerModel || !desk.entrance) continue;
-                Vector3 spawn;
-                if(w.role==StaffRole.Cashier)
-                {
-                    if(!TryRegister(out spawn)){notice="계산대 맞은편 공간 확인";continue;}
-                }
-                else
-                {
-                    if(!NavMesh.SamplePosition(desk.entrance.position,out var p,.7f,NavMesh.AllAreas)) continue;
-                    spawn=p.position;
-                }
+                if(!ShopTraffic.Entry(desk.entrance,out var spawn)) continue;
                 var obj=Instantiate(desk.customerModel.gameObject,spawn,Quaternion.identity);
                 obj.name="직원 "+(i+1);
                 var customer=obj.GetComponent<CustomerController>();if(customer) customer.enabled=false;
@@ -87,7 +78,7 @@ namespace Oisiku.Boxes
                 foreach(var r in obj.GetComponentsInChildren<Renderer>(true)) r.SetPropertyBlock(block);
                 var agent=obj.GetComponent<NavMeshAgent>();
                 if(!agent) agent=obj.AddComponent<NavMeshAgent>();
-                agent.enabled=true;agent.speed=2.5f;agent.radius=.26f;agent.height=1.7f;agent.stoppingDistance=.17f;
+                agent.enabled=true;agent.speed=2.5f;ShopTraffic.Configure(agent);agent.stoppingDistance=.17f;
                 w.actor=obj.AddComponent<StoreWorker>();
                 w.actor.Init(this,agent,w.role,()=>w.work++);
                 obj.SetActive(true);
