@@ -7,7 +7,7 @@ using TMPro;
 namespace RainbowBridge
 {
     // 가로형 타이틀 메뉴의 "동작"을 담당한다. 정적 UI(버튼/타이틀)는 에디터 빌더
-    // (Tools/소담 떡집/Build Title Screen)가 씬에 구성한다. 이 컨트롤러는 런타임에
+    // (Tools/Yummy/Build Title Screen)가 씬에 구성한다. 이 컨트롤러는 런타임에
     // 버튼을 찾아 onClick을 연결하고, 언어 전환/설정 패널을 처리한다.
     public sealed class TitleSceneController : MonoBehaviour
     {
@@ -33,7 +33,7 @@ namespace RainbowBridge
             var canvas = GameObject.Find("TitleUICanvas");
             if (canvas == null)
             {
-                Debug.LogWarning("[Title] TitleUICanvas가 없습니다. 메뉴 'Tools/소담 떡집/Build Title Screen'을 먼저 실행하세요.");
+                Debug.LogWarning("[Title] TitleUICanvas가 없습니다. 메뉴 'Tools/Yummy/Build Title Screen'을 먼저 실행하세요.");
                 return;
             }
             _root = canvas.transform;

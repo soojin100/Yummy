@@ -11974,7 +11974,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC18C\uB2F4 \uB5A1\uC9D1     0 \uB0E5   /   \uD310\uB9E4 0\uAC74"
+  m_text: "Yummy     0 \uB0E5   /   \uD310\uB9E4 0\uAC74"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 183c5bcb4dd94246a95b34f806ea338d, type: 2}

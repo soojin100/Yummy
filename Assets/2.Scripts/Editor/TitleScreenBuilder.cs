@@ -126,10 +126,21 @@ namespace RainbowBridge.EditorTools
                 children[i].anchoredPosition = new Vector2(x, y);
             }
 
+            // 씬에 구워진 '소담 떡집' 워딩을 Yummy로 교체(런타임은 RiceShop.cs가 덮어씀).
+            int renamed = 0;
+            foreach (var tmp in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (tmp.text != null && tmp.text.Contains("소담 떡집"))
+                {
+                    tmp.text = tmp.text.Replace("소담 떡집", "Yummy");
+                    renamed++;
+                }
+            }
+
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[Fix] 스테이션 라벨 {children.Count}개 재배치 완료 ({rows}행 x {cols}열).");
+            Debug.Log($"[Fix] 스테이션 라벨 {children.Count}개 재배치 ({rows}행 x {cols}열), '소담 떡집'→'Yummy' {renamed}건.");
         }
 
         static void MakeButton(Transform parent, string name, string label, TMP_FontAsset font, Color bg)
