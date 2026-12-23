@@ -5,6 +5,7 @@ namespace RainbowBridge
     {
         TitleScene,
         LoadingScene,
+        RiceShopScene,
         RestaurantScene,
         CookingScene,
         MergeScene,

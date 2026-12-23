@@ -20,7 +20,7 @@ namespace RainbowBridge
             {
                 startButton.onClick.RemoveAllListeners();
                 startButton.onClick.AddListener(() =>
-                    SceneCtrlManager.Instance.StartLoadScene(SceneName.RestaurantScene));
+                    SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
                 return;
             }
             if (canvas.transform.Find("BG") != null) return;
@@ -41,7 +41,7 @@ namespace RainbowBridge
             UIHelper.Spacer(center.transform, 40f);
 
             UIHelper.Button(center.transform, "게임 시작", () =>
-                SceneCtrlManager.Instance.StartLoadScene(SceneName.RestaurantScene),
+                SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene),
                 UIColor.Primary, UIColor.ButtonText, 22, 56f);
         }
     }
