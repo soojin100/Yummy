@@ -37,6 +37,10 @@ namespace RainbowBridge.EditorTools
             var canvas = UIKit.MakeCanvas("TitleUICanvas");
             var root = canvas.transform;
 
+            // 동작 담당 컨트롤러가 씬에 없으면 캔버스에 붙인다(버튼 바인딩의 핵심).
+            if (Object.FindFirstObjectByType<RainbowBridge.TitleSceneController>() == null)
+                canvas.gameObject.AddComponent<RainbowBridge.TitleSceneController>();
+
             // ── 배경: 크림 바탕 + 하단 딥 틴트(바닥 암시) ──
             var bg = UIKit.Img("Background", root, UIKit.Bg, rounded: false, raycast: false);
             UIKit.Stretch(bg);

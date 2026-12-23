@@ -84,10 +84,18 @@ namespace RainbowBridge.EditorTools
 
         public static void EnsureEventSystem()
         {
-            if (Object.FindFirstObjectByType<EventSystem>() != null) return;
-            // 프로젝트는 새 Input System을 사용 → InputSystemUIInputModule.
-            var go = new GameObject("EventSystem", typeof(EventSystem));
-            go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            var es = Object.FindFirstObjectByType<EventSystem>();
+            if (es == null)
+                es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+
+            // 구(舊) StandaloneInputModule은 새 Input System에서 동작 안 함 → 제거.
+            var legacy = es.GetComponent<StandaloneInputModule>();
+            if (legacy != null) Object.DestroyImmediate(legacy);
+
+            // 새 Input System UI 모듈 보장 + 기본 액션 할당(없으면 UI 클릭이 안 먹음).
+            var mod = es.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            if (mod == null) mod = es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            mod.AssignDefaultActions();
         }
 
         // ── 기본 요소 ───────────────────────────────────────────────────

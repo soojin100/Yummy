@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 namespace RainbowBridge
@@ -47,7 +48,7 @@ namespace RainbowBridge
             Bind("ExitButton", Quit);
 
             // 저장된 게임이 없으면 '이어하기'는 비활성(눌리지 않음) → 정직한 어포던스.
-            var cont = _root.Find("ContinueButton")?.GetComponent<Button>();
+            var cont = FindDeep(_root, "ContinueButton")?.GetComponent<Button>();
             if (cont != null) cont.interactable = PlayerPrefs.GetInt("has_save", 0) == 1;
 
             ApplyLanguage();
@@ -65,13 +66,40 @@ namespace RainbowBridge
             SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene);
         }
 
+        // 클릭을 EventTrigger(PointerClick)로 건다. Button.onClick과 중복 발화를 피하려고
+        // onClick은 비우고, 시각 상태(호버/누름/비활성)는 Button(Selectable)이 담당한다.
         void Bind(string name, Action action)
         {
-            var t = _root.Find(name);
-            var btn = t != null ? t.GetComponent<Button>() : null;
-            if (btn == null) return;
-            btn.onClick.RemoveAllListeners();
-            btn.onClick.AddListener(() => action());
+            var t = FindDeep(_root, name);
+            if (t == null) return;
+
+            var btn = t.GetComponent<Button>();
+            if (btn != null) btn.onClick.RemoveAllListeners();
+
+            var trig = t.GetComponent<EventTrigger>();
+            if (trig == null) trig = t.gameObject.AddComponent<EventTrigger>();
+            trig.triggers.Clear();
+
+            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            entry.callback.AddListener(_ =>
+            {
+                // 비활성 버튼은 무시(이어하기 등).
+                if (btn != null && !btn.interactable) return;
+                action();
+            });
+            trig.triggers.Add(entry);
+        }
+
+        // Transform.Find는 직계 자식만 찾는다. 버튼은 카드 안에 중첩되므로 재귀 탐색.
+        static Transform FindDeep(Transform parent, string name)
+        {
+            if (parent.name == name) return parent;
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var r = FindDeep(parent.GetChild(i), name);
+                if (r != null) return r;
+            }
+            return null;
         }
 
         void ToggleLanguage()
@@ -85,7 +113,7 @@ namespace RainbowBridge
         {
             foreach (var pair in Labels)
             {
-                var t = _root.Find(pair.Key);
+                var t = FindDeep(_root, pair.Key);
                 if (t == null) continue;
                 var tmp = t.GetComponentInChildren<TMP_Text>(true);
                 if (tmp != null) tmp.text = _lang == Lang.KO ? pair.Value.ko : pair.Value.en;
