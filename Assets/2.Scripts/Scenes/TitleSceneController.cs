@@ -1,48 +1,136 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace RainbowBridge
 {
+    // 가로형 타이틀 메뉴의 "동작"을 담당한다. 정적 UI(버튼/타이틀)는 에디터 빌더
+    // (Tools/소담 떡집/Build Title Screen)가 씬에 구성한다. 이 컨트롤러는 런타임에
+    // 버튼을 찾아 onClick을 연결하고, 언어 전환/설정 패널을 처리한다.
     public sealed class TitleSceneController : MonoBehaviour
     {
-        [SerializeField] Canvas _uiCanvas;
+        enum Lang { KO, EN }
 
-        void Start() => BuildUI();
-
-        void BuildUI()
+        static readonly Dictionary<string, (string ko, string en)> Labels = new()
         {
-            var canvas = _uiCanvas != null ? _uiCanvas : UIHelper.CreateCanvas("TitleCanvas").GetComponent<Canvas>();
-            UIHelper.EnsureEventSystem();
-            var guestButton = GameObject.Find("GuestButton")?.GetComponent<Button>();
-            var touchButton = GameObject.Find("FullScreenTouchButton")?.GetComponent<Button>();
-            var startButton = guestButton != null ? guestButton : touchButton;
-            if (startButton != null)
+            ["TitleText"] = ("소담 떡집", "Sodam Tteok"),
+            ["NewGameButton"] = ("새 게임", "New Game"),
+            ["ContinueButton"] = ("이어하기", "Continue"),
+            ["SettingsButton"] = ("설정", "Settings"),
+            ["LanguageButton"] = ("언어", "Language"),
+            ["ExitButton"] = ("나가기", "Exit"),
+        };
+
+        Lang _lang;
+        Transform _root;
+        GameObject _settings;
+        Text _volumeText;
+
+        void Start()
+        {
+            var canvas = GameObject.Find("TitleUICanvas");
+            if (canvas == null)
             {
-                startButton.onClick.RemoveAllListeners();
-                startButton.onClick.AddListener(() =>
-                    SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
+                Debug.LogWarning("[Title] TitleUICanvas가 없습니다. 메뉴 'Tools/소담 떡집/Build Title Screen'을 먼저 실행하세요.");
                 return;
             }
-            if (canvas.transform.Find("BG") != null) return;
+            _root = canvas.transform;
+            _lang = (Lang)PlayerPrefs.GetInt("title_lang", 0);
+            AudioListener.volume = PlayerPrefs.GetFloat("master_volume", 1f);
 
-            var bg = UIHelper.Panel(canvas.transform, "BG", UIColor.BG);
-            UIHelper.Stretch(bg.GetComponent<RectTransform>());
+            Bind("NewGameButton", () => SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
+            Bind("ContinueButton", () => SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene));
+            Bind("SettingsButton", ToggleSettings);
+            Bind("LanguageButton", ToggleLanguage);
+            Bind("ExitButton", Quit);
 
-            var center = UIHelper.VLayout(canvas.transform, "Center", 12f, new RectOffset(60, 60, 0, 0));
-            UIHelper.SetRect(center.GetComponent<RectTransform>(), 0f, 0.25f, 1f, 0.65f);
-            center.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+            ApplyLanguage();
+        }
 
-            UIHelper.Label(center.transform, "YUMMY", 48, UIColor.TextDark,
-                TextAnchor.MiddleCenter, 60f);
+        void Bind(string name, Action action)
+        {
+            var t = _root.Find(name);
+            var btn = t != null ? t.GetComponent<Button>() : null;
+            if (btn == null) return;
+            btn.onClick.RemoveAllListeners();
+            btn.onClick.AddListener(() => action());
+        }
 
-            UIHelper.Label(center.transform, "Rainbow Bridge Restaurant", 16, UIColor.TextSub,
-                TextAnchor.MiddleCenter, 28f);
+        void ToggleLanguage()
+        {
+            _lang = _lang == Lang.KO ? Lang.EN : Lang.KO;
+            PlayerPrefs.SetInt("title_lang", (int)_lang);
+            ApplyLanguage();
+        }
 
-            UIHelper.Spacer(center.transform, 40f);
+        void ApplyLanguage()
+        {
+            foreach (var pair in Labels)
+            {
+                var t = _root.Find(pair.Key);
+                if (t == null) continue;
+                var tmp = t.GetComponentInChildren<TMP_Text>(true);
+                if (tmp != null) tmp.text = _lang == Lang.KO ? pair.Value.ko : pair.Value.en;
+            }
+        }
 
-            UIHelper.Button(center.transform, "게임 시작", () =>
-                SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene),
-                UIColor.Primary, UIColor.ButtonText, 22, 56f);
+        void ToggleSettings()
+        {
+            if (_settings == null) _settings = BuildSettings();
+            _settings.SetActive(!_settings.activeSelf);
+        }
+
+        // 설정 패널은 플레이 시에만 필요하므로 런타임에 구성한다(영문 라벨: 런타임 폰트 안전).
+        GameObject BuildSettings()
+        {
+            var panel = UIHelper.Panel(_root, "SettingsPanel", new Color(0.14f, 0.11f, 0.09f, 0.94f));
+            Place(panel.GetComponent<RectTransform>(), Vector2.zero, new Vector2(520f, 320f));
+
+            Place(UIHelper.Label(panel.transform, "Settings", 30, UIColor.White, TextAnchor.MiddleCenter)
+                .GetComponent<RectTransform>(), new Vector2(0f, 118f), new Vector2(480f, 50f));
+
+            _volumeText = UIHelper.Label(panel.transform, VolumeLabel(), 22, UIColor.White, TextAnchor.MiddleCenter);
+            Place(_volumeText.GetComponent<RectTransform>(), new Vector2(0f, 34f), new Vector2(480f, 40f));
+
+            Place(UIHelper.Button(panel.transform, "−", () => ChangeVolume(-0.1f), UIColor.Card, UIColor.ButtonText, 30, 56f)
+                .GetComponent<RectTransform>(), new Vector2(-120f, -26f), new Vector2(90f, 56f));
+            Place(UIHelper.Button(panel.transform, "+", () => ChangeVolume(0.1f), UIColor.Card, UIColor.ButtonText, 30, 56f)
+                .GetComponent<RectTransform>(), new Vector2(120f, -26f), new Vector2(90f, 56f));
+
+            Place(UIHelper.Button(panel.transform, "Close", () => _settings.SetActive(false), UIColor.Primary, UIColor.ButtonText, 22, 52f)
+                .GetComponent<RectTransform>(), new Vector2(0f, -118f), new Vector2(200f, 52f));
+
+            return panel;
+        }
+
+        void ChangeVolume(float delta)
+        {
+            float v = Mathf.Clamp01(AudioListener.volume + delta);
+            AudioListener.volume = v;
+            PlayerPrefs.SetFloat("master_volume", v);
+            if (_volumeText != null) _volumeText.text = VolumeLabel();
+        }
+
+        string VolumeLabel() => $"Volume   {Mathf.RoundToInt(AudioListener.volume * 100f)}%";
+
+        static void Place(RectTransform rect, Vector2 anchoredPosition, Vector2 size)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = size;
+        }
+
+        void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
     }
 }

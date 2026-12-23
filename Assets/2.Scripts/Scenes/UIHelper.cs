@@ -38,7 +38,7 @@ namespace RainbowBridge
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = obj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(500f, 800f);
+            scaler.referenceResolution = new Vector2(1280f, 720f);
             scaler.matchWidthOrHeight = 0.5f;
             obj.AddComponent<GraphicRaycaster>();
             EnsureEventSystem();
