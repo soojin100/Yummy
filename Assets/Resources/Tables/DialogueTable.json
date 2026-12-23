@@ -1,0 +1,31 @@
+{
+  "Rows": [
+    {
+      "id": "intro_01",
+      "group": "intro",
+      "order": 1,
+      "speaker": "햄스터",
+      "line": "드디어 우리 떡집 문을 여는구나!",
+      "emotion": "happy",
+      "next": ""
+    },
+    {
+      "id": "intro_02",
+      "group": "intro",
+      "order": 2,
+      "speaker": "고양이",
+      "line": "첫 손님이 오기 전에\n재료부터 채워두자.",
+      "emotion": "normal",
+      "next": ""
+    },
+    {
+      "id": "intro_03",
+      "group": "intro",
+      "order": 3,
+      "speaker": "햄스터",
+      "line": "좋아, 백설기부터 쪄보자!",
+      "emotion": "excited",
+      "next": ""
+    }
+  ]
+}
