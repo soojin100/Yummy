@@ -91,10 +91,26 @@ namespace RainbowBridge.EditorTools
                 sales.text = "<size=56%>Yummy</size>   <b><size=150%>0</size></b><size=60%> 냥</size>    <size=72%><alpha=#BB>· 판매 0건</size>";
             }
 
+            // 설명 과다 정리(비파괴): 항상 떠 있는 하단 조작 치트시트("WASD …")를 숨긴다.
+            int hidden = 0;
+            var canvasRt = ui.GetType().GetField("canvas")?.GetValue(ui) as RectTransform;
+            if (canvasRt != null)
+            {
+                foreach (var t in canvasRt.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    if (t == null || string.IsNullOrEmpty(t.text)) continue;
+                    if (t.text.Contains("WASD"))
+                    {
+                        var panelGo = t.transform.parent != null ? t.transform.parent.gameObject : t.gameObject;
+                        if (panelGo.activeSelf) { panelGo.SetActive(false); hidden++; }
+                    }
+                }
+            }
+
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[Restyle] RiceShop HUD 리스타일 완료 — 패널 {panels}개, 텍스트 {texts}개 (삭제 없음).");
+            Debug.Log($"[Restyle] RiceShop HUD 리스타일 완료 — 패널 {panels}개, 텍스트 {texts}개, 조작 치트시트 숨김 {hidden}개 (삭제 없음).");
         }
 
         static void StyleText(TextMeshProUGUI t, Color color, bool strong)
