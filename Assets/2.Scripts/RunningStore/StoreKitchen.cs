@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using RainbowBridge;
+using System.Linq;
+using System.Collections.Generic;
+using Row = RainbowBridge.RiceIngredientTable.Row;
 using Recipe = RainbowBridge.RiceCakeTable.Row;
 using Step = RainbowBridge.SeolgiCooking.Step;
 
@@ -17,7 +20,7 @@ namespace Oisiku.Boxes
         public Transform[] stations;
         public GameObject carried;
         readonly RicePantry pantry = new();
-        readonly string[] stationNames = { "반죽대", "찜기", "절단대", "제분기", "딸기 손질대", "착즙기" };
+        readonly string[] stationNames = { "반죽대", "찜기", "절단대", "제분기", "딸기 손질대", "착즙기", "재료 서랍", "오븐" };
         Recipe[] menu;
         int selected;
         BoxInput input;
@@ -25,12 +28,14 @@ namespace Oisiku.Boxes
         SupplyPhone supplies;
         bool viewing;
         public Recipe Current => menu[selected];
-        public bool Busy => cooking.IsCooking || viewing;
+        public bool Busy => cooking.IsCooking || cooking.Cabinet.IsPicking || viewing;
+        internal bool Started => cooking.HasBatch || cooking.HasIngredients;
+        internal Row[] Ingredients { get; private set; }
+        internal Material Carton => supplies.carton;
+        readonly List<IngredientContainer> containers = new();
+        readonly Dictionary<int,GameObject> models = new();
         internal RicePantry Pantry => pantry;
         internal static string Product(Recipe recipe) => "rice:" + recipe.ID;
-        internal static string Kit(Recipe recipe) => "kit:" + recipe.ID;
-        internal static int Cost(Recipe recipe) => (int)decimal.Ceiling(recipe.TrayCost);
-
         void Start()
         {
             input = GetComponent<BoxInput>();
@@ -44,28 +49,100 @@ namespace Oisiku.Boxes
             }
             counter.kitchen = this;
             supplies.kitchen = this;
+            counter.pricing.cooking = cooking;
             pantryPanel.Initialize(TableManager.Instance.GetTable<RiceIngredientTable>());
             pantryPanel.gameObject.SetActive(false);
             foreach (var recipe in menu)
                 counter.pricing.RegisterRecipe(Product(recipe), recipe);
+            cooking.ConnectPantry(pantry);
+            Ingredients = TableManager.Instance.GetTable<RiceIngredientTable>().Ingredients.OrderBy(row => row.ID).ToArray();
+            foreach (var row in Ingredients)
+            {
+                var model = Resources.Load<GameObject>(row.PrefabPath);
+                if (!model || row.PackGrams <= 0 || row.Storage < 0 || row.Storage > 2 ||
+                    (row.Storage != 0 && row.SpoilSeconds <= 0))
+                    throw new System.InvalidOperationException("재료 설정 확인 " + row.Name);
+                models.Add(row.ID,model);
+            }
+            pantry.Consumed += Consume;
+            foreach (var shelf in FindObjectsByType<IngredientContainer>(FindObjectsSortMode.None))
+            {
+                shelf.Bind(this);
+                containers.Add(shelf);
+            }
+            foreach (var display in counter.shelfRoot.GetComponentsInChildren<DisplaySlot>())
+                AttachShelf(display);
             foreach (var box in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
-                if (box.kind == BoxKind.Ingredient && FindKit(box) is Recipe recipe)
-                    box.ingredientCost = Cost(recipe);
+                if (box.kind == BoxKind.Ingredient && box.itemId.StartsWith("raw:"))
+                    Fill(box,Ingredients.First(row => box.itemId == "raw:"+row.ID));
         }
 
-        Recipe FindKit(CarryBox box) => System.Array.Find(menu, r => Kit(r) == box.itemId);
+        internal IngredientContainer AttachShelf(DisplaySlot display)
+        {
+            if (display.ingredients) return display.ingredients;
+            var shelf = display.GetComponent<IngredientContainer>();
+            if (!shelf) shelf = display.gameObject.AddComponent<IngredientContainer>();
+            shelf.Bind(this);
+            containers.Add(shelf);
+            return display.ingredients = shelf;
+        }
+
+        internal IngredientContainer Fill(CarryBox box, Row row)
+        {
+            var container = box.gameObject.AddComponent<IngredientContainer>();
+            container.Bind(this,box,row);
+            containers.Add(container);
+            return container;
+        }
+
+        internal Transform Model(Row row, Transform parent)
+        {
+            var instance = Instantiate(models[row.ID],parent,false);
+            foreach (var collider in instance.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            return instance.transform;
+        }
+
+        void Consume(int id, int grams)
+        {
+            foreach (var shelf in containers)
+            {
+                if (!shelf || !shelf.IsShelf || shelf.Item?.ID != id) continue;
+                grams = shelf.Consume(grams);
+                if (grams == 0) return;
+            }
+            Debug.LogError($"재고 불일치 {id} · {grams}g");
+        }
+
+        internal void Spoiled(Row row, int grams)
+        {
+            int loss = Mathf.RoundToInt(row.PricePerKg * grams / 1000f);
+            counter.waste.Spoil(loss);
+            input.Say(row.Name+" 변질 · 자동 폐기 · 보관 온도를 확인하세요");
+        }
+
+        void AgeStock()
+        {
+            if (counter.day.Phase == DayPhase.Report) return;
+            for (int i = containers.Count - 1; i >= 0; --i)
+            {
+                if (!containers[i]) containers.RemoveAt(i);
+                else containers[i].Age(Time.deltaTime);
+            }
+        }
+
         internal void Cycle()
         {
-            if (!cooking.HasBatch) selected = (selected + 1) % menu.Length;
+            if (!Started) selected = (selected + 1) % menu.Length;
         }
 
-        internal int Required => cooking.NextStep(Current) switch
+        internal int Required => !Started ? 6 : cooking.NextStep(Current) switch
         {
             Step.GrindMugwort => 3,
             Step.RemoveStems => 4,
             Step.BlendStrawberries => 5,
             Step.MixFlour => 0,
             Step.Slice => 2,
+            Step.Bake => 7,
             _ => 1
         };
 
@@ -100,11 +177,11 @@ namespace Oisiku.Boxes
                 if (cooking.IsSteaming) return $"{Current.Name}  찌는 중 {cooking.SecondsLeft}초";
                 string next = $"{Current.Name}  →  {stationNames[Required]}";
                 if (bag.Held && bag.Held.kind == BoxKind.Ingredient)
-                    return bag.Held.itemName + "   ·   주방 작업대를 보고 E  재료 넣기   ·   I  재고";
+                    return bag.Held.ingredients && bag.Held.ingredients.Opened ? "벽면 재료칸 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   I 재고";
                 int station = Focus();
                 string action = station < 0 ? "주방은 시작 위치 뒤편" :
                     stationNames[station] + (station == Required ? "  E 작업" : "");
-                return next + "   ·   " + action + (cooking.HasBatch ? "" : "   Q 메뉴") + "   I 재고";
+                return next + "   ·   " + action + (Started ? "" : "   Q 메뉴") + "   I 재고";
             }
         }
 
@@ -116,6 +193,23 @@ namespace Oisiku.Boxes
 
         void Update()
         {
+            AgeStock();
+            if (cooking.Cabinet.IsPicking)
+            {
+                var keyboard = Keyboard.current;
+                var mouse = Mouse.current;
+                if (keyboard == null || mouse == null) return;
+                cooking.Cabinet.TickPicking(Time.deltaTime,mouse.position.ReadValue(),
+                    mouse.leftButton.wasPressedThisFrame,keyboard.escapeKey.wasPressedThisFrame,
+                    keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
+                if (!cooking.Cabinet.IsPicking)
+                {
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                    Lock(false);
+                }
+                return;
+            }
             if (cooking.IsCooking)
             {
                 cooking.Tick(Time.deltaTime, Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
@@ -126,7 +220,7 @@ namespace Oisiku.Boxes
             if (viewing)
             {
                 if (keys != null && keys.qKey.wasPressedThisFrame) Cycle();
-                pantryPanel.Refresh(pantry, Current, cooking.HasBatch, false);
+                pantryPanel.Refresh(pantry, Current, Started, false);
                 if (keys != null && (keys.iKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
                 {
                     viewing = false;
@@ -143,10 +237,10 @@ namespace Oisiku.Boxes
                 viewing = true;
                 Lock(true);
                 pantryPanel.gameObject.SetActive(true);
-                pantryPanel.Refresh(pantry, Current, cooking.HasBatch, false);
+                pantryPanel.Refresh(pantry, Current, Started, false);
                 return;
             }
-            if (keys.eKey.wasPressedThisFrame)
+            if (keys.eKey.wasPressedThisFrame && !bag.Held && !input.TargetsCrate())
             {
                 int station = Focus();
                 if (station >= 0) Work(station);
@@ -156,31 +250,21 @@ namespace Oisiku.Boxes
         internal bool Work(int station)
         {
             if (Busy || input.blocked || bag.SelectedFurniture != null) return false;
-            if (bag.Held)
+            if (bag.Held) return false;
+            if (station == 6 && !Started)
             {
-                var box = bag.Held;
-                if (box.kind != BoxKind.Ingredient || FindKit(box) is not Recipe recipe || box.Quantity != 1)
+                if (!cooking.Cabinet.TryOpen(Current,out string error))
                 {
-                    input.Say("빈 슬롯을 선택하세요");
+                    input.Say(error);
                     return false;
                 }
-                foreach (var item in recipe.GramsPerTray)
-                    if (item.Value > int.MaxValue - pantry.GetGrams(item.Key)) return false;
-                if (!bag.RemoveHeld(box)) return false;
-                foreach (var item in recipe.GramsPerTray) pantry.AddGrams(item.Key, item.Value);
-                box.DisposeBox();
-                if (!cooking.HasBatch) selected = System.Array.IndexOf(menu, recipe);
-                input.Say(recipe.Name + " 재료 입고 완료");
+                Lock(true);
+                cooking.EnableIngredientCursor();
                 return true;
             }
-            if (cooking.IsSteaming || station != Required)
+            if (!Started || cooking.IsSteaming || station != Required)
             {
                 input.Say(Guide);
-                return false;
-            }
-            if (!cooking.HasBatch && !pantry.TryConsumeTray(Current, out string shortage))
-            {
-                input.Say(shortage + "  ·  거치대 재료 상자를 가져오세요");
                 return false;
             }
             Lock(true);
@@ -191,6 +275,8 @@ namespace Oisiku.Boxes
         internal void FinishStep()
         {
             Lock(false);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
             if (cooking.HasBatch) return;
             cooking.ClearHands();
             var recipe = Current;
@@ -204,8 +290,20 @@ namespace Oisiku.Boxes
                 storage == BoxStorage.Refrigerated ? "  냉장 진열" : "  상온 진열"));
         }
 
+        bool trayHidden;
+
         void LateUpdate()
         {
+            if (!Busy && cooking.HasIngredients)
+            {
+                bool hide = bag.Occupied || input.atCounter || input.CarryingMeal;
+                if (hide != trayHidden)
+                {
+                    if (hide) cooking.Cabinet.HideTray();
+                    else cooking.Cabinet.ShowTray();
+                    trayHidden = hide;
+                }
+            }
             carried.SetActive(!bag.Occupied && !input.CarryingMeal && !input.atCounter);
         }
     }

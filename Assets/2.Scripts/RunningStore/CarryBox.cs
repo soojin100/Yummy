@@ -21,6 +21,7 @@ namespace Oisiku.Boxes
         public int Quantity => quantity;
         public bool CanDisplay => kind==BoxKind.Food && grade!=BoxGrade.F && quantity>0;
         public bool single;
+        internal IngredientContainer ingredients;
         internal void MoveBasket(Transform parent,Vector3 offset,bool pickup)
         {
             Owner=null;
@@ -29,7 +30,7 @@ namespace Oisiku.Boxes
             transform.localRotation=Quaternion.identity;
             GetComponent<BoxCollider>().enabled=pickup;
         }
-        public string Label => kind==BoxKind.Basket?"장바구니":single?itemName+" 1개": quantity==0 ? "빈 상자" :
+        public string Label => ingredients?ingredients.Label:kind==BoxKind.Basket?"장바구니":single?itemName+" 1개": quantity==0 ? "빈 상자" :
             itemName + (kind==BoxKind.Food ? " "+grade+"급" : "") + " × "+quantity;
         public FiveBoxInventory Owner {get; private set;}
         public BoxStand Stand {get; private set;}

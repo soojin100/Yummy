@@ -36,6 +36,8 @@ namespace Oisiku.Boxes
             for(int i=0;i<pieces.Length;i++)
             {
                 var o=Block(transform,handOffset+Grid(i),new Vector3(.17f,.095f,.16f),mat,color);
+                if(s.pricing && s.pricing.cooking && s.pricing.Recipe(s.ItemId)?.IsLayered==true)
+                    s.pricing.cooking.ApplyLayers(o.GetComponent<Renderer>(),s.pricing.Recipe(s.ItemId));
                 var piece=o.AddComponent<CheckoutPiece>();piece.tray=this;piece.index=i;pieces[i]=piece;
             }
         }

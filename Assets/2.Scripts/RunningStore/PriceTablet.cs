@@ -36,7 +36,7 @@ namespace Oisiku.Boxes
             if(counter.day.Phase==DayPhase.Report || counter.day.Phase==DayPhase.Closing){Close();return;}
 #if ENABLE_INPUT_SYSTEM
             var k=Keyboard.current;
-            if(shown && tab==1 && k!=null && k.qKey.wasPressedThisFrame && counter.kitchen) counter.kitchen.Cycle();
+
             if(shown && tab==2 && k!=null && k.rKey.wasPressedThisFrame) layout.RotatePreview();
             if(k==null || !(k.tKey.wasPressedThisFrame || (shown && k.escapeKey.wasPressedThisFrame))) return;
 #else

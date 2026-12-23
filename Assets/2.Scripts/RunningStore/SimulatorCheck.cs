@@ -48,39 +48,84 @@ namespace Oisiku.Boxes
             for (int i = 0; i < kitchen.stations.Length; ++i)
             {
                 var station = kitchen.stations[i];
-                eye.position = station.position + Vector3.up * .55f - station.forward * 1.2f;
+                eye.position = station.position + Vector3.up * .55f - station.forward * (i == 6 ? -1.2f : 1.2f);
                 eye.LookAt(station);
                 Require(kitchen.Focus() == i, "station focus " + i);
             }
             eye.SetPositionAndRotation(position, rotation);
             var finish = typeof(SeolgiCooking).GetMethod("FinishStep", BindingFlags.Instance | BindingFlags.NonPublic);
-            var kits = Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None)
-                .Where(b => b.kind == BoxKind.Ingredient).OrderBy(b => b.itemId).ToArray();
-            Require(kits.Length == 6 && Camera.allCamerasCount == 1, "kits and camera");
-            Require(!kitchen.Work(kitchen.Required), "reject shortage");
-            foreach (var box in kits)
+            var phone = counter.GetComponent<SupplyPhone>();
+            var racks = Object.FindObjectsByType<IngredientContainer>(FindObjectsSortMode.None)
+                .Where(r=>r.IsShelf && !r.GetComponent<DisplaySlot>()).ToList();
+            Require(racks.Count == 16 && Camera.allCamerasCount == 1, "shelves and camera");
+            var crates = Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None)
+                .Where(b => b.ingredients).OrderBy(b => b.ingredients.Item.ID).ToArray();
+            Require(crates.Length == 6 && kitchen.Ingredients.Length == 12, "starter crates");
+            var firstStand=crates[0].Stand;
+            Require(bag.TryPickUp(crates[0]) && input.Interact() && crates[0].ingredients.Opened, "open held");
+            Require(bag.TryPlace(firstStand), "replace test box");
+            var cabinet = cooking.Cabinet;
+            const BindingFlags privateMember = BindingFlags.NonPublic | BindingFlags.Instance;
+            var models = (System.Array)typeof(IngredientCabinet).GetField("ingredients",privateMember).GetValue(cabinet);
+            var transfer = typeof(IngredientCabinet).GetMethod("BeginTransfer",privateMember);
+            for (int index = 0; index < 6; index++)
             {
-                Require(bag.TryPickUp(box), "pickup " + box.itemId);
-                Require(kitchen.Work(0), "unpack " + box.itemId + " blocked=" + input.blocked);
                 var recipe = kitchen.Current;
-                Require(StoreKitchen.Kit(recipe) == box.itemId, "menu ID");
-                foreach (var item in recipe.GramsPerTray)
-                    Require(kitchen.Pantry.GetGrams(item.Key) == item.Value, "BOM");
-                Require(!kitchen.Work((kitchen.Required + 1) % 6), "wrong station");
+                foreach(var item in recipe.GramsPerTray)
+                {
+                    var row = kitchen.Ingredients.First(r=>r.ID==item.Key);
+                    if(kitchen.Pantry.GetGrams(row.ID)>=item.Value) continue;
+                    var bin = racks.FirstOrDefault(r=>r.Item==row && r.Count<8) ??
+                        racks.First(r=>r.Count==0 && r.storage==IngredientContainer.Needs(row));
+                    var raw = crates.FirstOrDefault(b=>b.ingredients.Item.ID==row.ID && b.ingredients.Grams+kitchen.Pantry.GetGrams(row.ID)>=item.Value);
+                    if(!raw) raw=phone.CreateCrate("Check",Vector3.up*8,Color.white,false);
+                    var stock = raw.ingredients ? raw.ingredients : kitchen.Fill(raw,row);
+                    if(!stock.Opened) Require(!bin.Transfer(stock,false),"sealed");
+                    stock.Open();
+                    Require(stock.Count>0 && bin.Transfer(stock,false) && bin.Transfer(stock,true),"move and recover");
+                    while(stock.Count>0 && kitchen.Pantry.GetGrams(row.ID)<item.Value)
+                    {
+                        if(bin.Count==8) bin=racks.First(r=>r.Count==0 && r.storage==IngredientContainer.Needs(row));
+                        Require(bin.Transfer(stock,false),"stock ingredient");
+                    }
+                    int safe=bin.Grams;
+                    bin.Age(3600);
+                    Require(bin.Grams==safe,"safe storage");
+                }
+                Require(recipe.GramsPerTray.All(p=>kitchen.Pantry.GetGrams(p.Key)>=p.Value),"prepared stock "+recipe.ID);
+                var before = recipe.GramsPerTray.ToDictionary(pair=>pair.Key,pair=>kitchen.Pantry.GetGrams(pair.Key));
+                Require(!kitchen.Work(0) && kitchen.Work(6), "open cabinet");
+                cabinet.TickPicking(1,Vector2.zero,false,false,false);
+                foreach(var item in recipe.GramsPerTray)
+                {
+                    var model = models.Cast<object>().First(o=>(int)o.GetType().GetField("id").GetValue(o)==item.Key);
+                    transfer.Invoke(cabinet,new object[]{model,false});
+                    cabinet.TickPicking(1,Vector2.zero,false,false,false);
+                }
+                cabinet.TickPicking(1,Vector2.zero,false,false,true);
+                yield return new WaitForSeconds(.7f);
+                Require(!cabinet.IsPicking && cooking.HasIngredients, "tray confirmed");
                 foreach (var step in recipe.Steps)
                 {
                     cooking.WaitForSteam(recipe.SteamTime + 1);
                     Require(cooking.NextStep(recipe) == step && kitchen.Work(kitchen.Required), "begin " + step);
                     cooking.Tick(2, false);
                     // Exercise real stage setup, camera, completion and steam. Substitute only the minigame score.
-                    finish.Invoke(cooking, new object[] { 2 });
-                    cooking.Tick(2, false);
+                    int rounds=recipe.IsLayered && (step==SeolgiCooking.Step.MixFlour ||
+                        step==SeolgiCooking.Step.FillSteamer) ? 3 : 1;
+                    for(int layer=0; layer<rounds; ++layer)
+                    {
+                        if(cooking.SelectingIngredient)
+                            typeof(SeolgiCooking).GetMethod("EndSelection",privateMember).Invoke(cooking,null);
+                        finish.Invoke(cooking, new object[] { 2 });
+                        cooking.Tick(2, false);
+                    }
                     cooking.Tick(2, false);
                     Require(!cooking.IsCooking, "camera exit");
                     kitchen.FinishStep();
                 }
                 foreach (var item in recipe.GramsPerTray)
-                    Require(kitchen.Pantry.GetGrams(item.Key) == 0, "single deduction");
+                    Require(kitchen.Pantry.GetGrams(item.Key) == before[item.Key]-item.Value, "single deduction");
                 var product = bag.Held;
                 Require(product && product.Quantity == recipe.ProductionCount && product.grade == BoxGrade.A &&
                     product.itemId == StoreKitchen.Product(recipe), "production " + recipe.ID);
@@ -91,18 +136,34 @@ namespace Oisiku.Boxes
                     for (int i = 0; i < 4; ++i) Require(shelf.MoveOne(product, true), "recover");
                 Require(bag.RemoveHeld(product), "clear product");
                 product.DisposeBox();
+                kitchen.Cycle();
                 Debug.Log("SIM menu OK " + recipe.ID);
                 yield return null;
             }
-            var phone = counter.GetComponent<SupplyPhone>();
-            phone.delay = 0;
-            var ordered = kitchen.Current;
-            phone.SendMessage("Order");
-            kitchen.Cycle();
+            phone.delay=0;
+            var ordered=kitchen.Ingredients[4];
+            var tablet=counter.GetComponent<PriceTablet>();
+            typeof(PriceTablet).GetField("tab",privateMember).SetValue(tablet,1);
+            typeof(PriceTablet).GetField("shown",privateMember).SetValue(tablet,true);
             yield return null;
+            var orderButtons=kitchen.GetComponent<BoxBarUI>().canvas.GetComponentsInChildren<UnityEngine.UI.Button>()
+                .Where(b=>b.name.StartsWith("Ingredient")).ToArray();
+            Require(orderButtons.Length==12,"12 order buttons");
+            orderButtons.Single(b=>b.name=="Ingredient4 Button").onClick.Invoke();
             yield return null;
-            Require(counter.day.Purchases == StoreKitchen.Cost(ordered) &&
-                Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None).Any(b => b.itemId == StoreKitchen.Kit(ordered)), "order snapshot");
+            orderButtons.Single(b=>b.name=="Ingredient10 Button").onClick.Invoke();
+            yield return null;
+            tablet.HideForPlacement();
+            yield return null;
+            var delivered = Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None)
+                .First(b=>b.ingredients && b.ingredients.Item==ordered && !b.ingredients.Opened);
+            Require(phone.Queued==1 && delivered.Quantity==8 && counter.day.Purchases==25000,"order snapshot");
+            eye.position=delivered.transform.position+new Vector3(0,.9f,-.9f);
+            eye.LookAt(delivered.transform);
+            Physics.SyncTransforms();
+            Require(input.Interact() && delivered.ingredients.Opened && delivered.Quantity==8 && !delivered.Owner,
+                "open on floor without consuming box");
+            eye.SetPositionAndRotation(position,rotation);
             counter.customers.diningChance = 0;
             counter.customers.dailyLimit = 1;
             counter.pricing.baseChance = 1;
@@ -152,6 +213,14 @@ namespace Oisiku.Boxes
                 .First(b => b.name == "NextDay Button").onClick.Invoke();
             yield return null;
             Require(counter.day.Day == 2 && counter.day.SoldCost == 0, "next day");
+            delivered.ingredients.Open();
+            var room = racks.First(r=>r.Count==0 && r.storage==BoxStorage.Normal);
+            int fresh = kitchen.Pantry.GetGrams(ordered.ID);
+            Require(room.Transfer(delivered.ingredients,false),"room temperature");
+            room.Age(ordered.SpoilSeconds*.6f);
+            Require(room.Transfer(delivered.ingredients,true) && room.Transfer(delivered.ingredients,false),"recover exposed pack");
+            room.Age(ordered.SpoilSeconds*.45f);
+            Require(room.Count==0 && kitchen.Pantry.GetGrams(ordered.ID)==fresh && counter.waste.Loss>0,"spoilage");
             Debug.Log("SIM PASS");
         }
     }

@@ -36,6 +36,7 @@ namespace Oisiku.Boxes
 
         TakeoutCounter shop;
         bool rack;
+        IngredientContainer rawShelf;
         void Awake()
         {
             bag=GetComponent<FiveBoxInventory>();
@@ -119,6 +120,14 @@ namespace Oisiku.Boxes
                 }
                 if(shipment && leftDown){Say(shipment.shop.Receive(this,shipment));return;}
                 if(piece && leftDown) {piece.Pack(); Scan();}
+                else if(rawShelf)
+                {
+                    recover=rightDown;
+                    var crate=bag.Held?bag.Held.ingredients:null;
+                    var error=rawShelf.Error(crate,recover);
+                    if(error!=null) Say(error);
+                    else {active=rawShelf;source=bag.Held;}
+                }
                 else if(slot)
                 {
                     if(!bag.Occupied && rightDown){TakeOne(slot,null);return;}
@@ -143,7 +152,7 @@ namespace Oisiku.Boxes
                     Say(bag.TryPlace(stand)?"거치대에 놓았습니다":"거치대를 확인하세요");
             }
             if(readE && eDown) Interact();
-            if(active is DisplaySlot) Advance(recover?right:left);
+            if(active is DisplaySlot || active is IngredientContainer) Advance(recover?right:left);
             else if(readE) TickHold(eHeld);
         }
 
@@ -176,6 +185,8 @@ namespace Oisiku.Boxes
                 if(shop.GetComponent<SupplyPhone>().carton)
                     obj.GetComponent<Renderer>().sharedMaterial=shop.GetComponent<SupplyPhone>().carton;
                 obj.GetComponent<Renderer>().SetPropertyBlock(tint);
+                if(recipe.IsLayered && shop.pricing.cooking)
+                    shop.pricing.cooking.ApplyLayers(obj.GetComponent<Renderer>(),recipe);
             }
             one.single=true;
             obj.name=one.Label;
@@ -192,11 +203,24 @@ namespace Oisiku.Boxes
                 if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
             return null;
         }
+        internal bool TargetsCrate()
+        {
+            Scan();
+            return box && box.ingredients;
+        }
         public bool Interact()
         {
             if(blocked || atCounter) return false;
             Scan();
             if(carriedMeal) return true;
+            var openBox=bag.Held && bag.Held.ingredients?bag.Held:box;
+            if(!bin && openBox && openBox.ingredients)
+            {
+                StopHold();
+                openBox.ingredients.Open();
+                Say(openBox.Label);
+                return true;
+            }
             if(table && table.Dirty && table.Assign(this)){table.Finish(this);Say("식탁 정리 완료");return true;}
             if(slot && !bag.Held)
             {
@@ -224,7 +248,7 @@ namespace Oisiku.Boxes
         void Advance(bool down)
         {
             if(!down || blocked || !active || !source || source!=bag.Held ||
-                (active!=slot && active!=bin)){StopHold();return;}
+                (active!=slot && active!=bin && active!=rawShelf)){StopHold();return;}
             elapsed+=Time.deltaTime;
             if(bin)
             {
@@ -238,12 +262,12 @@ namespace Oisiku.Boxes
             while(elapsed>=step)
             {
                 elapsed-=step;
-                if(!slot.MoveOne(source,recover)){StopHold();break;}
+                if(active is IngredientContainer rackSlot ? !rackSlot.Transfer(source.ingredients,recover) : !slot.MoveOne(source,recover)){StopHold();break;}
             }
         }
         void Scan()
         {
-            rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
+            rawShelf=null;rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
             if(!view || !Physics.Raycast(view.transform.position,view.transform.forward,
                 out var hit,distance,targetMask,QueryTriggerInteraction.Ignore)) return;
             var c=hit.collider;
@@ -266,8 +290,20 @@ namespace Oisiku.Boxes
                 Prompt=bag.Occupied?"빈 슬롯을 먼저 선택하세요":"좌클릭  장바구니 회수 · 입구 거치대에 반납";
                 return;
             }
+            if(box && box.ingredients){Prompt=box.Label+"  ·  E 열기 / 좌클릭 집기";return;}
             if(box){Prompt=bag.Held?"빈 슬롯을 먼저 선택하세요":"좌클릭   "+box.Label+"  가져오기"+(!box.single && box.CanDisplay?"   우클릭  한 개":"");return;}
             slot=c.GetComponentInParent<DisplaySlot>();
+            rawShelf=c.GetComponentInParent<IngredientContainer>();
+            if(slot && shop && shop.kitchen)
+            {
+                if(bag.Held && bag.Held.ingredients) rawShelf=shop.kitchen.AttachShelf(slot);
+                else if(!rawShelf || rawShelf.Count==0) rawShelf=null;
+            }
+            if(rawShelf)
+            {
+                Prompt=rawShelf.Label+"   좌클릭 꾹 적재 / 우클릭 꾹 회수";
+                return;
+            }
             bin=c.GetComponentInParent<WasteBin>();
             counter=c.GetComponentInParent<TakeoutCounter>();
             stand=c.GetComponentInParent<BoxStand>();

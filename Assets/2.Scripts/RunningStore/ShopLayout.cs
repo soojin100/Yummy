@@ -375,7 +375,7 @@ namespace Oisiku.Boxes
             var s=t.GetComponent<DisplaySlot>();
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
+            if((s && (s.Reserved>0 || (s.ingredients && s.ingredients.Count>0))) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
             foreach(var a in FindObjectsOfType<CustomerController>()) if(a.Uses(t)) return true;
             foreach(var a in FindObjectsOfType<StoreWorker>()) if(a.Uses(t)) return true;
             return false;

@@ -9,6 +9,11 @@ namespace Oisiku.Boxes
         public int Discarded {get;private set;}
         public int BoxesDiscarded {get;private set;}
         public long Loss {get;private set;}
+        internal void Spoil(int loss)
+        {
+            Ingredients++;
+            Loss+=loss;
+        }
         public bool Accepts(CarryBox b)=>b && b.kind!=BoxKind.Basket && !b.Disposed;
         public bool Discard(CarryBox b)
         {
@@ -19,7 +24,7 @@ namespace Oisiku.Boxes
             if(!b.single) BoxesDiscarded++;
             var prices=FindFirstObjectByType<StorePricing>();
             var recipe=prices?prices.Recipe(b.itemId):null;
-            Loss+=b.kind==BoxKind.Ingredient?(long)b.Quantity*b.ingredientCost:
+            Loss+=b.ingredients?b.ingredients.Value:b.kind==BoxKind.Ingredient?(long)b.Quantity*b.ingredientCost:
                 (long)decimal.Round(b.Quantity*(recipe?.PieceCost??unitCost),0,System.MidpointRounding.AwayFromZero);
             b.DisposeBox();
             return true;

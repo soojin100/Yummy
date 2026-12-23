@@ -15,6 +15,10 @@ namespace RainbowBridge
             public string PrefabName;
             public string PrefabPath => $"Ingredients/{PrefabName}";
             public int PricePerKg;
+            // 0 ambient, 1 refrigerated, 2 frozen. Exposure is cumulative across moves.
+            public int Storage;
+            public int PackGrams = 100;
+            public float SpoilSeconds;
         }
 
         protected override string RelativePath => "RiceIngredientTable";

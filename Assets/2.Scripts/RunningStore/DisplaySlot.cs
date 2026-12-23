@@ -7,6 +7,7 @@ namespace Oisiku.Boxes
     public sealed class DisplaySlot : MonoBehaviour
     {
         public BoxStorage storage;
+        internal IngredientContainer ingredients;
         [Min(1)] public int capacity=24;
         public Renderer[] pieces;
         public Transform visitPoint;
@@ -29,6 +30,7 @@ namespace Oisiku.Boxes
         public string Error(CarryBox box,bool recover)
         {
             if(!box) return "상자를 선택하세요";
+            if(ingredients && ingredients.Count>0) return "재료가 있는 진열대입니다";
             if(box.kind==BoxKind.Basket || (recover && box.single)) return "빈 슬롯을 선택하세요";
             if(recover)
             {
@@ -130,7 +132,10 @@ namespace Oisiku.Boxes
                 var p=pieces[i];
                 if(!p) continue;
                 p.enabled=i<count;
-                if(p.enabled) p.SetPropertyBlock(block);
+                if(!p.enabled) continue;
+                if(pricing && pricing.cooking && pricing.Recipe(itemId)?.IsLayered==true)
+                    pricing.cooking.ApplyLayers(p,pricing.Recipe(itemId));
+                else p.SetPropertyBlock(block);
             }
         }
     }

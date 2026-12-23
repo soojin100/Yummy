@@ -23,6 +23,16 @@ namespace RainbowBridge
             return true;
         }
 
+        public event System.Action<int, int> Consumed;
+
+        public bool RemoveGrams(int id, int grams)
+        {
+            if (grams <= 0 || GetGrams(id) < grams) return false;
+            stock[id] -= grams;
+            Revision++;
+            return true;
+        }
+
         public bool TryConsumeTray(RiceCakeTable.Row recipe, out string shortage)
         {
             foreach (var item in recipe.GramsPerTray)
@@ -37,6 +47,8 @@ namespace RainbowBridge
 
             foreach (var item in recipe.GramsPerTray)
                 stock[item.Key] -= item.Value;
+            foreach (var item in recipe.GramsPerTray)
+                Consumed?.Invoke(item.Key, item.Value);
             shortage = null;
             Revision++;
             return true;

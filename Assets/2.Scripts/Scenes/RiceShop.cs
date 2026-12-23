@@ -12,7 +12,7 @@ namespace RainbowBridge
         // Inspector의 spots와 upgrades 배열은 아래 순서를 사용한다.
         private enum Station
         {
-            Steamer, Display, Checkout, Chiller, Freezer, Basin, Cutting, Mill, Blender, Prep
+            Steamer, Display, Checkout, Chiller, Freezer, Basin, Cutting, Mill, Blender, Prep, Cabinet, Oven
         }
 
         private enum Upgrade
@@ -56,7 +56,7 @@ namespace RainbowBridge
         private static readonly string[] fixtures =
         {
             "찜기", "일반 진열대", "계산대", "냉장 진열대", "냉동 진열대",
-            "다라이", "자르기 작업대", "분쇄기", "과즙기", "딸기 손질대"
+            "다라이", "자르기 작업대", "분쇄기", "과즙기", "딸기 손질대", "재료 서랍장", "오븐"
         };
 
         private readonly string[] goods =
@@ -112,6 +112,7 @@ namespace RainbowBridge
             SeolgiCooking.Step.RemoveStems => Station.Prep,
             SeolgiCooking.Step.BlendStrawberries => Station.Blender,
             SeolgiCooking.Step.MixFlour => Station.Basin,
+            SeolgiCooking.Step.Bake => Station.Oven,
             SeolgiCooking.Step.Slice => Station.Cutting,
             _ => Station.Steamer
         };
@@ -121,21 +122,25 @@ namespace RainbowBridge
             SeolgiCooking.Step.GrindMugwort => "쑥 갈기",
             SeolgiCooking.Step.RemoveStems => "꼭지 따기",
             SeolgiCooking.Step.BlendStrawberries => "딸기 갈기",
-            SeolgiCooking.Step.MixFlour => "가루 섞기",
-            SeolgiCooking.Step.FillSteamer => "나눠 담기",
+            SeolgiCooking.Step.MixFlour => selectedMenu.IsLayered ? "삼색 반죽 만들기" : "가루 섞기",
+            SeolgiCooking.Step.FillSteamer => selectedMenu.IsLayered ? "반죽 세 층 쌓기" : "나눠 담기",
             SeolgiCooking.Step.StackSugar => "각설탕 쌓기",
-            SeolgiCooking.Step.ShapeRainbow => "무지개 그리기",
             SeolgiCooking.Step.TopPizza => "피자 토핑",
+            SeolgiCooking.Step.Bake => "오븐에 굽기",
             _ => "자르기"
         };
 
-        private string NextWork => cooking.IsSteaming
-            ? $"찌는 중  {cooking.SecondsLeft}초   →   자르기 작업대"
+        // 추가: 서랍장에서 한 판분을 꺼낸 시점부터 메뉴와 배합을 고정한다.
+        private bool BatchStarted => cooking.HasBatch || cooking.HasIngredients;
+        private string NextWork => !BatchStarted
+            ? "뒤쪽 재료 서랍장   ·   E 꾹 눌러 재료 고르기"
+            : cooking.IsSteaming
+            ? $"찌는 중  {cooking.SecondsLeft}초   →   {fixtures[(int)RequiredStation]}"
             : $"{fixtures[(int)RequiredStation]}   ·   {WorkName}";
 
         private void Start()
         {
-            // This standalone branch has no global GameManager.
+            // Standalone store has no global GameManager.
             if (!RiceCakeTable.TryLoadMenu(out catalog))
             {
                 enabled = false;
@@ -143,6 +148,7 @@ namespace RainbowBridge
             }
 
             pantryPanel.Initialize(TableManager.Instance.GetTable<RiceIngredientTable>());
+            cooking.ConnectPantry(Pantry);
             ConfigureMachineLabel(Upgrade.Mill, RiceCakeTable.Machine.Mill);
             ConfigureMachineLabel(Upgrade.Juicer, RiceCakeTable.Machine.Juicer);
             RefreshAvailableMenus();
@@ -155,7 +161,11 @@ namespace RainbowBridge
             SetCursorLocked(true);
         }
 
-        private void OnDisable() => SetCursorLocked(false);
+        private void OnDisable()
+        {
+            if (cooking && cooking.Cabinet) cooking.Cabinet.InterruptPicking();
+            SetCursorLocked(false);
+        }
 
         private void SetCursorLocked(bool locked)
         {
@@ -176,6 +186,20 @@ namespace RainbowBridge
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keyboard == null || mouse == null || !eye) return;
+            // 추가: 서랍장이 닫힐 때까지 시점 이동, 메뉴 변경, 자동 생산 입력을 분리한다.
+            if (cooking.Cabinet.IsPicking)
+            {
+                cooking.Cabinet.TickPicking(Time.deltaTime, mouse.position.ReadValue(),
+                    mouse.leftButton.wasPressedThisFrame, keyboard.escapeKey.wasPressedThisFrame,
+                    keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
+                if (!cooking.Cabinet.IsPicking)
+                {
+                    SetCursorLocked(true);
+                    holdTime = -1f;
+                    if (cooking.HasIngredients) ShowNotice($"{selectedMenu.Name} 재료 준비 완료   →   {NextWork}");
+                }
+                return;
+            }
             if (HandleCursor(keyboard, mouse)) return;
 
             float deltaTime = Time.deltaTime;
@@ -192,7 +216,7 @@ namespace RainbowBridge
                 return;
             }
 
-            if (!cooking.HasBatch && heldTray == null && keyboard.qKey.wasPressedThisFrame)
+            if (!BatchStarted && heldTray == null && keyboard.qKey.wasPressedThisFrame)
                 selectedMenu = availableMenus[(availableMenus.IndexOf(selectedMenu) + 1) % availableMenus.Count];
 
             // 추가: 재료 창에서는 메뉴만 바꾸고 이동과 작업대 입력은 받지 않는다.
@@ -213,12 +237,21 @@ namespace RainbowBridge
             {
                 if (pantryOpen) pantryOpen = false;
                 else if (expansionOpen) expansionOpen = false;
-                else SetCursorLocked(cursorReleased);
+                else
+                {
+                    SetCursorLocked(cursorReleased);
+                    if (!cursorReleased && cooking.SelectingIngredient) cooking.EnableIngredientCursor();
+                }
                 return true;
             }
 
+            if (!cursorReleased && cooking.SelectingIngredient) return false;
             if (!cursorReleased && Cursor.lockState == CursorLockMode.Locked) return false;
-            if (mouse.leftButton.wasPressedThisFrame) SetCursorLocked(true);
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                SetCursorLocked(true);
+                if (cooking.SelectingIngredient) cooking.EnableIngredientCursor();
+            }
             return true;
         }
 
@@ -343,18 +376,30 @@ namespace RainbowBridge
                     ShowNotice("들고 있는 떡을 먼저 진열하세요");
                     return;
                 }
-                if (cooking.IsSteaming || focusedStation != (int)RequiredStation)
+                if (focusedStation == (int)Station.Cabinet)
+                {
+                    if (BatchStarted)
+                    {
+                        ShowNotice(NextWork);
+                        return;
+                    }
+
+                    if (!cooking.Cabinet.TryOpen(selectedMenu, out string error))
+                        ShowNotice(error);
+                    else
+                    {
+                        noticeTime = 0f;
+                        cooking.EnableIngredientCursor();
+                    }
+                    return;
+                }
+
+                if (!BatchStarted || cooking.IsSteaming || focusedStation != (int)RequiredStation)
                 {
                     ShowNotice(NextWork);
                     return;
                 }
 
-                // 추가: 작업대를 바꿀 때는 이미 시작한 한 판의 재료를 다시 빼지 않는다.
-                if (!cooking.HasBatch && !Pantry.TryConsumeTray(selectedMenu, out string shortage))
-                {
-                    ShowNotice(shortage);
-                    return;
-                }
                 cooking.BeginWork(selectedMenu);
                 return;
             }
@@ -570,7 +615,9 @@ namespace RainbowBridge
                     float x = -0.39f + (index % 4) * 0.26f;
                     float y = 0.13f + layer * 0.16f;
                     float z = -0.695f + (index / 4 + 0.5f) * spacing;
-                    pieces[shelf].Add(CreateModel(display, new Vector3(x, y, z), size, tray.Menu.Tint));
+                    var piece = CreateModel(display, new Vector3(x, y, z), size, tray.Menu.Tint);
+                    if (tray.Menu.IsLayered) cooking.ApplyLayers(piece.GetComponent<Renderer>(), tray.Menu);
+                    pieces[shelf].Add(piece);
                 }
             }
         }
@@ -578,7 +625,7 @@ namespace RainbowBridge
         private string NextActionHint()
         {
             if (heldTray != null) return $"{heldTray.Menu.Name} {grades[heldTray.Grade]}급 한 판   →   진열대에 놓기";
-            if (cooking.HasBatch) return $"{selectedMenu.Name}   →   {NextWork}";
+            if (BatchStarted) return $"{selectedMenu.Name}   →   {NextWork}";
             if (incident != Incident.None) return "계산대에서 잠깐 정리해 주세요";
 
             foreach (var shelf in stock)
@@ -609,13 +656,20 @@ namespace RainbowBridge
 
         private void LateUpdate()
         {
+            if (cooking.Cabinet.IsPicking)
+            {
+                Show(ui.explore, false);
+                Show(ui.toast, false);
+                Show(ui.resume, false);
+                return;
+            }
             UpdateStoreHud();
             Show(ui.explore, !pantryOpen && !expansionOpen && !cooking.IsCooking);
             Show(pantryPanel.gameObject, pantryOpen);
-            if (pantryOpen) pantryPanel.Refresh(Pantry, selectedMenu, cooking.HasBatch, heldTray != null);
+            if (pantryOpen) pantryPanel.Refresh(Pantry, selectedMenu, BatchStarted, heldTray != null);
             Show(ui.expansion, expansionOpen);
             Show(ui.toast, noticeTime > 0f);
-            Show(ui.resume, cursorReleased || Cursor.lockState != CursorLockMode.Locked);
+            Show(ui.resume, cursorReleased || (!cooking.SelectingIngredient && Cursor.lockState != CursorLockMode.Locked));
             if (noticeTime > 0f) ui.message.text = notice;
 
             if (expansionOpen) UpdateExpansionPanel();
@@ -671,7 +725,9 @@ namespace RainbowBridge
             if (IsWorkStation(focusedStation))
             {
                 if (heldTray != null) return "완성한 떡을 먼저 진열하세요";
-                if (cooking.IsSteaming || focusedStation != (int)RequiredStation) return NextWork;
+                if (focusedStation == (int)Station.Cabinet && !BatchStarted)
+                    return $"E 꾹   ·   {selectedMenu.Name} 재료 고르기";
+                if (!BatchStarted || cooking.IsSteaming || focusedStation != (int)RequiredStation) return NextWork;
                 return "E 꾹   ·   " + WorkName;
             }
             if (focusedStation != (int)Station.Checkout) return "E 꾹   ·   한 판 진열";

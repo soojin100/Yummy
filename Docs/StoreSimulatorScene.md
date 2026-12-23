@@ -4,9 +4,10 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 
 ## 첫 판을 만들어 팔기
 
-1. 시작 위치 앞쪽 거치대에서 백설기 재료 상자를 찾아 좌클릭한다. 시작 시 여섯 메뉴의 재료가 한 상자씩 있다. 상자 하나가 한 판 분량이다.
-2. 뒤로 돌아 주방으로 간다. 작업대를 가까이에서 보고 **E**를 눌러 상자를 풀면 재료가 g 단위로 저장된다. 시작 전에는 방금 넣은 메뉴가 자동 선택된다. **I**로 보유량과 부족량을 확인하고 다시 I로 닫는다.
-3. 빈 칸을 선택한 다음 반죽대를 보고 **E**를 누른다. 좌클릭을 유지하고 그릇 가장자리를 두 바퀴 돈다. 다음 작업대는 화면 하단에 표시된다.
+1. 시작 거치대에는 멥쌀가루, 설탕, 소금, 냉동 쑥, 딸기, 각설탕 상자가 하나씩 있다. 먼저 쑥은 파란 냉동칸, 딸기는 초록 냉장칸에 넣어 두면 준비 중 폐기를 피할 수 있다.
+2. 멥쌀가루, 설탕, 소금 상자를 각각 좌클릭해 들고 **E**로 뚜껑을 연다. 오른쪽 벽 실온칸을 보고 좌클릭을 유지해 한 칸에 한 종류씩 적재한다. 백설기 한 판에는 멥쌀가루 1,800g, 설탕 300g, 소금 90g이 필요하다. **I**로 재고를 확인한다.
+   빈손으로 주방 끝의 재료 서랍을 보고 **E**를 누른다. 필요한 재료나 이름표를 클릭해 쟁반에 모두 담은 다음 **Enter**로 확정한다. 쟁반의 재료를 클릭하면 되돌아가고, **Esc**를 누르면 소비 없이 취소된다.
+3. 빈 칸을 선택한 다음 반죽대를 보고 **E**를 누른다. 양옆 재료를 클릭해 그릇으로 옮긴 다음 좌클릭을 유지하고 가장자리를 두 바퀴 돈다. 다음 작업대는 화면 하단에 표시된다.
 4. 찜기를 보고 **E**를 눌러 세 칸에 반죽을 나눠 붓는다. 찌는 동안 다른 일을 할 수 있다. 5초 후 절단대에서 **E**를 누르고 안내에 따라 칼을 아래로 긋는다.
 5. 완성 상자가 선택한 칸에 들어온다. 백설기는 상온 진열대를 보고 좌클릭을 유지한다. 같은 칸에는 같은 품목과 등급만 섞을 수 있다. 손님 한 명이 네 조각을 구매하므로 최소 네 조각을 진열한다.
 6. 계산대에서 **E**로 영업을 시작한다. 포장 손님이 입구에서 장바구니를 가져가 진열된 떡을 선택하고 계산대에 반납한다. 떡을 하나씩 좌클릭해 봉투에 모두 담아야 계산할 수 있다.
@@ -22,14 +23,26 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 | 1~5 | 상자, 가구, 낱개 떡, 장바구니가 들어 있는 칸 선택 |
 | Q | 다음 메뉴 선택. 진행 중인 판의 메뉴는 고정 |
 | I | 주방 재고 열기와 닫기. 재고 화면에서도 Q로 메뉴 비교 |
-| T → 재료 발주 | Q로 메뉴 변경 후 수량 선택과 결제. 주문 시점의 메뉴가 배송됨 |
+| T → 재료 발주 | − / +로 1~10상자를 지정한 뒤 원하는 재료 버튼을 클릭하면 즉시 결제. 다른 재료도 이어서 주문 가능 |
 | T → 가격 설정 | 메뉴와 등급별 판매가 조정. 손님이 집은 상품은 당시 가격 유지 |
 | 좌클릭 유지 / 우클릭 유지 | 상자에서 진열 / 진열대에서 상자로 회수 |
 | 빈손 우클릭 | 상자나 진열대에서 한 조각 집기 |
 | F, R, G | 가구 들기, 회전, 원위치. 상자를 들었을 때 R은 던지기, G는 내려놓기 |
 | 폐기함에서 E 유지 | 선택한 상자 또는 비운 가구 폐기 |
 
-발주한 상자는 매장 왼쪽 입고 구역인 `DeliveryPoint`에 도착한다. 가구 배송과 공간을 공유하므로 상자가 남아 있으면 먼저 치운다. 입고 후 주방 작업대에서 E를 눌러야 재고에 들어간다. 재료는 메뉴별로 따로 봉인되지 않고 같은 ID끼리 합산된다.
+### 상자와 보관 온도
+
+태블릿은 요리 선택과 무관하게 12종을 모두 표시한다. 주문 순서대로 매장 왼쪽 입고 구역인 `DeliveryPoint`에 도착하며 가구나 앞선 상자가 위에 있으면 다음 배송은 대기한다. 땅에 놓인 상자를 보거나 손에 든 채 E를 누르면 뚜껑이 열린다. 뚜껑을 열어도 상자와 내용물은 남는다. 빈 상자는 같은 재료를 회수할 때 다시 쓸 수 있다.
+
+한 상자는 8팩이며 멥쌀가루와 찹쌀가루는 팩당 250g, 나머지는 팩당 125g이다. 열린 상자로 재료칸을 보고 좌클릭을 유지하면 프리팹이 하나씩 날아간다. 우클릭을 유지하면 같은 상자에 회수한다. 상자에 남은 양은 조리 재고에서 제외한다. 빈 판매 진열대에도 재료를 보관할 수 있다. 재료가 남은 진열대는 판매용 떡을 섞거나 가구로 들어 옮길 수 없다.
+
+| 권장 온도 | 재료 | 실온에서 변질되기까지 걸리는 게임 시간 |
+|---|---|---|
+| 실온 | 멥쌀가루, 설탕, 소금, 각설탕, 토마토소스, 올리브, 팥, 찹쌀가루 | 제한 없음 |
+| 냉장 | 딸기, 치즈, 페페로니 | 180초 |
+| 냉동 | 쑥 | 90초. 냉장에서는 180초 |
+
+위 시간은 게임 밸런스 설정이다. 거치대, 바닥, 손, 비선택 인벤토리 칸의 상자는 모두 실온으로 취급한다. 재료가 각 팩의 권장 온도 이하에 있으면 변질 진행이 멈춘다. 상자로 회수하거나 다시 적재해도 누적 노출량은 남는다. 변질된 팩은 자동으로 폐기되고 재고 및 당일 폐기 비용에 반영된다. 정산 화면에서는 변질 시간이 멈춘다.
 
 ## 여섯 메뉴와 배합 원가
 
@@ -41,28 +54,28 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 | 1002 | 쑥설기 | 2,800 | 24,000 | 상온 | 쑥 분쇄 → 반죽 → 찜기 → 절단 |
 | 1003 | 딸기설기 | 3,600 | 31,200 | 냉장 | 꼭지 제거 → 착즙 → 반죽 → 찜기 → 절단 |
 | 1004 | 설탕설기 | 4,500 | 38,480 | 상온 | 반죽 → 찜기 → 설탕 쌓기 → 절단 |
-| 1005 | 무지개설기 | 4,200 | 29,850 | 냉장 | 쑥 분쇄 → 꼭지 제거 → 착즙 → 반죽 → 찜기 → 무지개 그리기 → 절단 |
-| 1006 | 피자설기 | 4,000 | 32,880 | 상온 | 반죽 → 찜기 → 토핑 → 절단 |
+| 1005 | 무지개설기 | 4,200 | 29,850 | 냉장 | 쑥 분쇄 → 꼭지 제거 → 착즙 → 반죽 → 찜기 → 절단 |
+| 1006 | 피자설기 | 4,000 | 32,880 | 상온 | 반죽 → 찜기 → 찌기 → 소스·토핑·치즈 → 오븐 → 절단 |
 
-설탕 쌓기, 무지개 그리기, 피자 토핑은 찜기에서 한다. 장식 공정이 있으면 장식을 마친 후 찌는 시간이 시작된다. 설탕설기는 포장 전용이다. 여섯 메뉴를 바로 시험할 수 있도록 제분기와 착즙기를 설치한 상태로 시작한다.
+무지개설기는 흰색·쑥·딸기 반죽을 각각 섞고 순서대로 찜기에 쌓는다. 설탕설기는 설탕을 쌓은 뒤 찐다. 피자설기는 먼저 찌고 토핑과 오븐 공정을 진행한다. 설탕설기는 포장 전용이다. 여섯 메뉴를 바로 시험할 수 있도록 제분기와 착즙기를 설치한 상태로 시작한다.
 
 ## 씬 구성과 코드 경계
 
-기준은 Eunji의 `RunningStore.unity`와 main의 `RiceShopScene.unity`다. 두 씬을 동시에 로드하지 않고 작업대, 카메라 앵커, 조리 중 손에 드는 모델과 UI를 새 씬에 직렬화했다. 원본 씬 수정 사항이 새 씬에 자동 복사되지는 않는다.
+기준은 origin/main의 60fdf17과 Eunji의 `RunningStore.unity`와 main의 `RiceShopScene.unity`다. 두 씬을 동시에 로드하지 않고 작업대, 카메라 앵커, 조리 중 손에 드는 모델과 UI를 새 씬에 직렬화했다. 원본 씬 수정 사항이 새 씬에 자동 복사되지는 않는다.
 
 | Hierarchy | 역할 |
 |---|---|
 | Player → StoreKitchen | 메뉴, 재고, 작업대 판별, 입력 전환, 완성물 전달 |
 | Player → Main Camera → Carried Work | 동료의 작업 중 모델과 기존 1인칭 카메라 공유 |
-| Kitchen → Stations / Upgrades | 반죽대, 찜기, 절단대, 제분기, 딸기 손질대, 착즙기 |
-| RiceShopCanvas | 조리 안내, 실시간 판정, 재고 화면 |
+| Kitchen → Stations / Upgrades | 반죽대, 찜기, 절단대, 제분기, 딸기 손질대, 착즙기, 재료 서랍, 피자 오븐 |
+| RiceShopCanvas | 조리 안내, 실시간 판정, 재고와 재료 선택 화면 |
 | Shop Canvas | 인벤토리, 태블릿, 결제, 정산. BoxBarUI가 이름으로 연결하므로 기존 이름 유지 |
 | Basket Rack / Basket Returns | 입구 비치 위치와 계산대 반납 위치 |
 
-기존 `RiceShop`의 독립 상점 루프, 디버그 재료 지급, `DemoRestock`은 통합 씬에서 실행하지 않는다. 원본 조리 씬의 별도 실행을 위해 Eunji에 없는 전역 GameManager를 끄는 한 줄만 RiceShop에서 제외했다. 조리 팀의 SeolgiCooking과 SeolgiStage는 main 버전을 그대로 사용한다.
+기존 `RiceShop`의 독립 상점 루프, 디버그 재료 지급, `DemoRestock`은 통합 씬에서 실행하지 않는다. 원본 조리 씬의 별도 실행을 위해 Eunji에 없는 전역 GameManager를 끄는 한 줄만 RiceShop에서 제외했다. 조리 팀의 SeolgiCooking, SeolgiStage, IngredientCabinet, LayeredCakeView, PizzaSurface를 사용한다. 태블릿의 구매 버튼 12개는 Shop Canvas → Tablet → Supply 아래에 있다.
 
-1. [StoreKitchen](../Assets/2.Scripts/RunningStore/StoreKitchen.cs)이 `RiceCakeTable.TryLoadMenu`로 공정과 배합이 결합된 메뉴를 읽고 StorePricing에 등록한다. `kit:1001`은 재료 상자이며 `rice:1001`은 완성 상자다.
-2. [SupplyPhone](../Assets/2.Scripts/RunningStore/SupplyPhone.cs)이 주문 당시 레시피와 한 판 원가를 보관한다. StoreKitchen은 상자를 열 때 배합을 RicePantry에 더하고 첫 공정에서만 `TryConsumeTray`를 호출한다. 부족하면 전체 차감을 취소한다.
+1. [StoreKitchen](../Assets/2.Scripts/RunningStore/StoreKitchen.cs)이 `RiceCakeTable.TryLoadMenu`로 공정과 배합이 결합된 메뉴를 읽고 StorePricing에 등록한다. `raw:1`은 멥쌀가루 상자이며 `rice:1001`은 완성 상자다.
+2. [SupplyPhone](../Assets/2.Scripts/RunningStore/SupplyPhone.cs)이 재료 ID와 주문 시각에 따라 배송을 예약한다. [IngredientContainer](../Assets/2.Scripts/RunningStore/IngredientContainer.cs)가 각 팩의 g 수량, 이동, 온도 노출을 관리한다. 진열 시 RicePantry.AddGrams, 회수와 변질 시 RemoveGrams를 호출한다. IngredientCabinet.ConfirmTray만 TryConsumeTray를 호출하며 Consumed 이벤트가 진열된 팩의 양을 맞춘다. StoreKitchen.Work에서는 추가 차감하지 않는다.
 3. [SeolgiCooking](../Assets/2.Scripts/Scenes/SeolgiCooking.cs)의 BeginWork, Tick, WaitForSteam이 조리와 카메라를 담당한다. 조리 중에는 매장 입력을 잠그고 단계가 끝나면 해제한다. 마지막 단계 후에만 수량과 등급을 CarryBox에 기록한다.
 4. 등급은 동료의 판정값을 사용한다. 1~4는 C/B/A/S, 0은 매장에서 판매할 수 없는 F다. 현재 판정식은 최저 단계 점수에 1을 더하므로 일반 플레이에서 0이 나오지 않는다. 기획서의 가중치 방식은 별도로 구현하지 않았다.
 5. [StorePricing](../Assets/2.Scripts/RunningStore/StorePricing.cs)은 GradeBonus가 0이면 BasePrice에 C/B/A/S 순서로 1.0/1.1/1.3/1.5배를 적용하고 10원 단위로 반올림한다. 양수이면 동료의 PriceForGrade를 사용한다. 숫자 단위는 매장 UI의 원을 유지한다.
@@ -74,20 +87,20 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 
 | 파일 | 수정 지점 |
 |---|---|
-| RiceIngredientTable.json | 재료 ID, kg당 가격, 프리팹 이름. 현재 12종 |
+| RiceIngredientTable.json | ID, PricePerKg, PrefabName, Storage(실온 0, 냉장 1, 냉동 2), PackGrams, SpoilSeconds. 현재 12종 |
 | RiceCakeTable.json | 메뉴 ID, 이름, 순서, 가격, 한 판 수량, 절단 단위, 찌는 시간, 색, 설비, 매장 식사 여부 |
 | RiceCakeBomTable.json | 메뉴와 동일한 ID, BaseID, 추가 재료와 g 수량. 같은 재료는 합산 |
 | RiceCakeStepTable.json | RiceCakeID, 중복 없는 StepOrder, SeolgiCooking.Step과 철자가 같은 StepType |
 
-BalanceTable, RecipeTable, SpeciesTable은 다른 시스템용 형식도 포함하므로 그대로 둔다. 설기 원가와 공정은 위 네 테이블을 기준으로 한다. 새 공정에는 Step 열거형, 미니게임, Stage 참조와 StoreKitchen.Required의 작업대 매핑이 필요하다. 마지막 공정은 Slice여야 하며 절단 모델 개수도 확인한다. 새 메뉴의 기본 보관 구분은 Juicer 사용 시 냉장, 그 외 상온이다. 새 시작 상자를 배치하려면 CarryBox의 kind를 Ingredient, itemId를 kit:메뉴ID, quantity를 1로 설정한다.
+BalanceTable, RecipeTable, SpeciesTable은 다른 시스템용 형식도 포함하므로 그대로 둔다. 설기 원가와 공정은 위 네 테이블을 기준으로 한다. 새 공정에는 Step 열거형, 미니게임, Stage 참조와 StoreKitchen.Required의 작업대 매핑이 필요하다. 마지막 공정은 Slice여야 하며 절단 모델 개수도 확인한다. 새 메뉴의 기본 보관 구분은 Juicer 사용 시 냉장, 그 외 상온이다. 새 시작 상자는 CarryBox의 kind를 Ingredient, itemId를 raw:재료ID, quantity를 8로 설정한다. 신규 재료에는 Resources/Ingredients 프리팹과 조리 서랍의 모델 및 이름표 연결도 필요하다.
 
 ## 검증과 재현
 
 새 씬을 연 직후 Play에서 **Tools → Oisiku → Check Store Simulator (Play Mode)**를 실행한다. 재고와 시간, 고객 수를 바꾸는 검사이므로 끝나면 Play를 종료한다. [SimulatorCheck](../Assets/2.Scripts/RunningStore/SimulatorCheck.cs)는 에디터 전용이며 현재 여섯 메뉴와 가격을 전제로 한다.
 
-- 카메라 한 대, 작업대 여섯 곳의 시선 판정, 재료 부족과 잘못된 작업대 거절을 검사한다.
-- 여섯 메뉴 각각의 배합 입고, 한 번만 차감, 공정 진입, 카메라 복귀, 찌기, 완성 수량과 등급, 진열을 확인한다.
-- 주문 후 메뉴를 바꿔도 주문한 재료가 배송되는지 검사한다.
+- 카메라 한 대, 작업대와 서랍 여덟 곳의 시선 판정, 재료 부족과 잘못된 작업대 거절을 검사한다.
+- 여섯 메뉴 각각의 재료 적재와 쟁반 확정, 한 번만 차감, 공정 진입, 카메라 복귀, 찌기, 완성 수량과 등급, 진열을 확인한다.
+- 구매 버튼 12개, 연속 주문, 배송, 손과 바닥에서 상자 열기, 밀봉 상태 적재 거절, 양방향 이동, 적정 온도 보존과 실온 누적 변질을 검사한다.
 - 포장 손님의 이동과 장바구니 회수, 네 조각 개별 포장, 잘못된 거스름돈 거절, 결제 버튼과 다음 날 버튼을 검사한다.
 - 백설기 A급 4조각의 매출 10,400원, 판매 원가 2,880원, 순익 7,520원을 확인한 후 Console에 `SIM PASS`를 출력한다.
 

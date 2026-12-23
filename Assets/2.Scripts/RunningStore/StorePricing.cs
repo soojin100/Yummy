@@ -6,6 +6,7 @@ namespace Oisiku.Boxes
     [DisallowMultipleComponent]
     public sealed class StorePricing : MonoBehaviour
     {
+        internal RainbowBridge.SeolgiCooking cooking;
         public const int MinPrice=30, MaxPrice=450;
         [Range(0f,1f)] public float baseChance=.8f;
         [Min(0)] public float premiumPenalty=1.05f;

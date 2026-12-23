@@ -62,6 +62,11 @@
             "PiecesPerBox": 6,
             "SteamTime": 5.0,
             "ColorHex": "#FFF1CD",
+            "Doughs": [
+                {"Name": "흰 반죽", "FlavorID": 0, "ColorHex": "#FFF4D3"},
+                {"Name": "쑥 반죽", "FlavorID": 4, "ColorHex": "#9FBE6C"},
+                {"Name": "딸기 반죽", "FlavorID": 5, "ColorHex": "#FB9CA3"}
+            ],
             "RequiredMachine": "Juicer",
             "CountsForDining": true
         },
@@ -74,6 +79,7 @@
             "ProductionCount": 24,
             "PiecesPerBox": 6,
             "SteamTime": 5.0,
+            "BakeTime": 5.0,
             "ColorHex": "#FFBD59",
             "RequiredMachine": "None",
             "CountsForDining": true
