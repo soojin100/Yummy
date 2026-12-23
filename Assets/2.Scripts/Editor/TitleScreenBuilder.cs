@@ -19,9 +19,7 @@ namespace RainbowBridge.EditorTools
         static readonly Color CreamDark = new Color32(228, 206, 176, 255);
         static readonly Color Brown = new Color32(74, 55, 40, 255);
         static readonly Color Gold = new Color32(245, 197, 67, 255);
-        static readonly Color Card = new Color32(255, 248, 235, 255);
-        static readonly Color Band = new Color(0.30f, 0.21f, 0.14f, 0.16f);
-
+        static readonly Color Card = new Color32(255, 251, 244, 255);
         [MenuItem("Tools/Yummy/Build Title Screen")]
         public static void Build()
         {
@@ -67,17 +65,24 @@ namespace RainbowBridge.EditorTools
             frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 0);
             frt.anchoredPosition = Vector2.zero; frt.sizeDelta = new Vector2(0, 150);
 
-            // 좌측 메뉴 대비용 밴드.
-            var band = NewImage("MenuBand", canvasGo.transform, Band);
-            var brt = band.rectTransform;
-            brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(0, 1); brt.pivot = new Vector2(0, 0.5f);
-            brt.anchoredPosition = Vector2.zero; brt.sizeDelta = new Vector2(480, 0);
+            // 좌측 메뉴 카드(둥근 패널 + 그림자).
+            var card = NewImage("MenuCard", canvasGo.transform, new Color(1f, 0.985f, 0.95f, 0.92f));
+            card.sprite = Rounded(); card.type = Image.Type.Sliced;
+            var brt = card.rectTransform;
+            brt.anchorMin = new Vector2(0, 0.5f); brt.anchorMax = new Vector2(0, 0.5f); brt.pivot = new Vector2(0, 0.5f);
+            brt.anchoredPosition = new Vector2(70, -22); brt.sizeDelta = new Vector2(390, 476);
+            var cardShadow = card.gameObject.AddComponent<Shadow>();
+            cardShadow.effectColor = new Color(0.3f, 0.2f, 0.12f, 0.22f);
+            cardShadow.effectDistance = new Vector2(0, -6);
 
             // 타이틀(좌상단).
             var title = NewText("TitleText", canvasGo.transform, font, "Yummy", 110, Brown, TextAlignmentOptions.TopLeft);
             var trt = title.rectTransform;
             trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(0, 1); trt.pivot = new Vector2(0, 1);
             trt.anchoredPosition = new Vector2(96, -72); trt.sizeDelta = new Vector2(780, 160);
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0.3f, 0.2f, 0.12f, 0.25f);
+            titleShadow.effectDistance = new Vector2(2, -3);
 
             // 세로 메뉴.
             string[,] items =
@@ -103,9 +108,14 @@ namespace RainbowBridge.EditorTools
         static void MakeButton(Transform parent, string name, string label, TMP_FontAsset font, Color bg, Vector2 pos)
         {
             var img = NewImage(name, parent, bg);
+            img.sprite = Rounded(); img.type = Image.Type.Sliced;
             var rt = img.rectTransform;
             rt.anchorMin = new Vector2(0, 0.5f); rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0, 0.5f);
             rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(330, 66);
+
+            var shadow = img.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.3f, 0.2f, 0.12f, 0.2f);
+            shadow.effectDistance = new Vector2(0, -3);
 
             var btn = img.gameObject.AddComponent<Button>();
             var colors = btn.colors;
@@ -143,6 +153,8 @@ namespace RainbowBridge.EditorTools
             tmp.raycastTarget = false;
             return tmp;
         }
+
+        static Sprite Rounded() => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
         static void Stretch(RectTransform rt)
         {
