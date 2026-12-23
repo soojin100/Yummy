@@ -1,0 +1,278 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+namespace Oisiku.Boxes
+{
+    [RequireComponent(typeof(FiveBoxInventory))]
+    public sealed class BoxInput : MonoBehaviour
+    {
+        public Camera view;
+        public LayerMask targetMask=~0;
+        [Min(.1f)] public float distance=3;
+        [Min(.03f)] public float pieceSeconds=.12f;
+        [Min(.2f)] public float discardSeconds=.8f;
+        public bool readE=true;
+        public bool blocked,atCounter;
+        [System.NonSerialized] public int skipClickFrame=-1;
+        public string Prompt {get;private set;}
+        public string Message=>Time.unscaledTime<until?message:"";
+        string message;
+        float until,elapsed;
+        FiveBoxInventory bag;
+        CarryBox box,source;
+        CheckoutPiece piece;
+        public bool CarryingMeal=>carriedMeal;
+        DiningTable table,delivery;
+        CheckoutTray carriedMeal;
+        ShopLayout layout;
+        FurnitureParcel shipment;
+        BoxStand stand;
+        DisplaySlot slot;
+        WasteBin bin;
+        TakeoutCounter counter;
+        Component active;
+        bool recover;
+
+        TakeoutCounter shop;
+        bool rack;
+        void Awake()
+        {
+            bag=GetComponent<FiveBoxInventory>();
+            shop=FindObjectOfType<TakeoutCounter>();
+            if(!view) view=GetComponentInChildren<Camera>();
+            if(!view) view=Camera.main;
+        }
+        void StopHold(){active=null;source=null;elapsed=0;}
+        void OnDisable(){StopHold();EndDelivery();}
+        void OnApplicationFocus(bool focus){if(!focus) StopHold();}
+        void Say(string text){message=text;until=Time.unscaledTime+1.1f;}
+
+        void Update()
+        {
+            if(blocked || atCounter || Time.timeScale==0){StopHold();Prompt="";return;}
+            int key=-1;
+            bool lift,left,right,leftDown,rightDown,eDown,eHeld,drop,launch;
+#if ENABLE_INPUT_SYSTEM
+            var k=Keyboard.current;
+            var m=Mouse.current;
+            if(k==null || m==null){StopHold();return;}
+            if(k.digit1Key.wasPressedThisFrame) key=0;
+            if(k.digit2Key.wasPressedThisFrame) key=1;
+            if(k.digit3Key.wasPressedThisFrame) key=2;
+            if(k.digit4Key.wasPressedThisFrame) key=3;
+            if(k.digit5Key.wasPressedThisFrame) key=4;
+            left=m.leftButton.isPressed;right=m.rightButton.isPressed;
+            leftDown=m.leftButton.wasPressedThisFrame;rightDown=m.rightButton.wasPressedThisFrame;
+            eDown=k.eKey.wasPressedThisFrame;eHeld=k.eKey.isPressed;
+            lift=k.fKey.wasPressedThisFrame;drop=k.gKey.wasPressedThisFrame;launch=k.rKey.wasPressedThisFrame;
+#else
+            for(int i=0;i<5;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) key=i;
+            left=Input.GetMouseButton(0);right=Input.GetMouseButton(1);
+            leftDown=Input.GetMouseButtonDown(0);rightDown=Input.GetMouseButtonDown(1);
+            eDown=Input.GetKeyDown(KeyCode.E);eHeld=Input.GetKey(KeyCode.E);
+            lift=Input.GetKeyDown(KeyCode.F);drop=Input.GetKeyDown(KeyCode.G);launch=Input.GetKeyDown(KeyCode.R);
+#endif
+            if(carriedMeal)
+            {
+                Scan();
+                if(!delivery || delivery.Runner!=this || rightDown) EndDelivery();
+                else if(eDown && table==delivery){delivery.Finish(this);EndDelivery();}
+                else Prompt="주문 식탁에 E로 전달   /   우클릭 취소";
+                return;
+            }
+            if(key>=0){StopHold();bag.Select(key);until=0;}
+            if(bag.SelectedFurniture!=null)
+            {
+                bag.SelectedFurniture.layout.Resume(this);
+                return;
+            }
+            if(lift)
+            {
+                Scan();StopHold();
+                if(!layout) layout=FindObjectOfType<ShopLayout>();
+                if(layout && (slot || stand || table))
+                    Say(layout.Lift(this,slot?slot.transform:stand?stand.transform:table.transform));
+                return;
+            }
+
+            Scan();
+            if(drop || launch)
+            {
+                StopHold();
+                if(!bag.Held) Say("들고 있는 상자가 없습니다");
+                else if(bag.Held.kind==BoxKind.Basket) Say("입구의 장바구니 거치대에 반납하세요");
+                else if(!bag.TryRelease(view,launch)) Say("앞쪽 공간을 확보하세요");
+                else Say(launch?"상자를 던졌습니다":"상자를 내려놓았습니다");
+                return;
+            }
+            if(left && right){StopHold();return;}
+            if((leftDown || rightDown) && Time.frameCount!=skipClickFrame)
+            {
+                StopHold();until=0;
+                if(rack && leftDown && bag.Held && bag.Held.kind==BoxKind.Basket)
+                {
+                    var basket=bag.Held;
+                    bag.RemoveHeld(basket);
+                    shop.ReturnBasket(basket,false);
+                    Say("장바구니 반납 완료");return;
+                }
+                if(shipment && leftDown){Say(shipment.shop.Receive(this,shipment));return;}
+                if(piece && leftDown) {piece.Pack(); Scan();}
+                else if(slot)
+                {
+                    if(!bag.Occupied && rightDown){TakeOne(slot,null);return;}
+                    if(bag.Held && bag.Held.single && leftDown)
+                    {
+                        var one=bag.Held;
+                        if(slot.MoveOne(one,false)){bag.RemoveHeld(one);one.DisposeBox();}
+                        else Say(slot.Error(one,false));
+                        return;
+                    }
+                    recover=rightDown;
+                    var error=slot.Error(bag.Held,recover);
+                    if(error!=null) Say(error);
+                    else {active=slot;source=bag.Held;}
+                }
+                else if(rightDown && box && !box.single && box.CanDisplay && !bag.Occupied)
+                    TakeOne(null,box);
+                else if(leftDown && box)
+                    Say(box.Stand && box.Stand.reservedBy?"직원이 수령 중입니다":!bag.handPoint?"Hand Point 연결 필요":bag.TryPickUp(box)?
+                        (bag.Selected+1)+"번 칸에 보관":"빈 슬롯을 먼저 선택하세요");
+                else if(leftDown && stand && bag.Held)
+                    Say(bag.TryPlace(stand)?"거치대에 놓았습니다":"거치대를 확인하세요");
+            }
+            if(readE && eDown) Interact();
+            if(active is DisplaySlot) Advance(recover?right:left);
+            else if(readE) TickHold(eHeld);
+        }
+
+        internal void TakeOne(DisplaySlot shelf,CarryBox carton)
+        {
+            if(bag.Occupied || (!shelf && (!carton || carton.single || !carton.CanDisplay))) return;
+            if(!bag.handPoint || (shelf && shelf.Available==0) ||
+                (carton && carton.Stand && carton.Stand.reservedBy)) return;
+            var obj=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.transform.localScale=new Vector3(.17f,.095f,.16f);
+            var one=obj.AddComponent<CarryBox>();
+            one.SetContents("","",BoxKind.Food,BoxStorage.Normal,BoxGrade.B,0);
+            if(!bag.TryPickUp(one)){Destroy(obj);return;}
+            if(shelf)
+            {
+                if(!shelf.MoveOne(one,true)){bag.RemoveHeld(one);one.DisposeBox();return;}
+                if(shelf.pieces!=null && shelf.pieces.Length>0 && shelf.pieces[0])
+                    obj.GetComponent<Renderer>().sharedMaterial=shelf.pieces[0].sharedMaterial;
+            }
+            else
+            {
+                carton.TryRemove(1);
+                one.SetContents(carton.itemId,carton.itemName,carton.kind,carton.storage,carton.grade,1);
+            }
+            one.single=true;
+            obj.name=one.Label;
+        }
+        void EndDelivery()
+        {
+            if(delivery) delivery.Release(this);
+            if(carriedMeal) carriedMeal.Clear();
+            carriedMeal=null;delivery=null;
+        }
+        DiningTable Pending()
+        {
+            foreach(var t in FindObjectsOfType<DiningTable>())
+                if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
+            return null;
+        }
+        public bool Interact()
+        {
+            if(blocked || atCounter) return false;
+            Scan();
+            if(carriedMeal) return true;
+            if(table && table.Dirty && table.Assign(this)){table.Finish(this);Say("식탁 정리 완료");return true;}
+            if(slot && !bag.Held)
+            {
+                var t=Pending();
+                if(t && t.Assign(this))
+                {
+                    StopHold();delivery=t;
+                    carriedMeal=view.GetComponent<CheckoutTray>();
+                    if(!carriedMeal) carriedMeal=view.gameObject.AddComponent<CheckoutTray>();
+                    carriedMeal.handOffset=new Vector3(0,-.29f,.76f);
+                    carriedMeal.Carry(t.Guest.Order);return true;
+                }
+            }
+            if(counter){StopHold();counter.Use(this);return true;}
+            if(!bin) return false;
+            StopHold();until=0;
+            if(bin.Accepts(bag.Held)){active=bin;source=bag.Held;}
+            return true;
+        }
+        public void TickHold(bool down)
+        {
+            if(!(active is WasteBin)) return;
+            Scan();Advance(down);
+        }
+        void Advance(bool down)
+        {
+            if(!down || blocked || !active || !source || source!=bag.Held ||
+                (active!=slot && active!=bin)){StopHold();return;}
+            elapsed+=Time.deltaTime;
+            if(bin)
+            {
+                float duration=Mathf.Max(.2f,discardSeconds);
+                Prompt="폐기   "+source.Label+"   "+Mathf.Min(100,(int)(100*elapsed/duration))+"%";
+                if(elapsed<duration) return;
+                Say(bin.Discard(source)?"상자를 폐기했습니다":"폐기할 수 없습니다");
+                StopHold();return;
+            }
+            float step=Mathf.Max(.03f,pieceSeconds);
+            while(elapsed>=step)
+            {
+                elapsed-=step;
+                if(!slot.MoveOne(source,recover)){StopHold();break;}
+            }
+        }
+        void Scan()
+        {
+            rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
+            if(!view || !Physics.Raycast(view.transform.position,view.transform.forward,
+                out var hit,distance,targetMask,QueryTriggerInteraction.Ignore)) return;
+            var c=hit.collider;
+            if(shop && c.transform==shop.basketRack)
+            {
+                rack=true;
+                Prompt="장바구니 "+shop.basketRack.GetComponentsInChildren<CarryBox>().Length+"개   좌클릭 반납";
+                return;
+            }
+            shipment=c.GetComponentInParent<FurnitureParcel>();
+            if(shipment){Prompt=bag.Held?"빈 슬롯을 선택하세요":"좌클릭  "+shipment.label+(shipment.Opened?" 가구 꺼내기":" 배송 상자 열기");return;}
+            table=c.GetComponentInParent<DiningTable>();
+            if(table){Prompt=table.Hint;return;}
+            piece=c.GetComponentInParent<CheckoutPiece>();
+            if(piece){Prompt="좌클릭  포장 봉투에 담기";return;}
+            box=c.GetComponentInParent<CarryBox>();
+            if(box && box.kind==BoxKind.Basket && shop && shop.returns && box.transform.parent==shop.returns)
+            {
+                box=shop.returns.GetChild(shop.returns.childCount-1).GetComponent<CarryBox>();
+                Prompt=bag.Occupied?"빈 슬롯을 먼저 선택하세요":"좌클릭  장바구니 회수 · 입구 거치대에 반납";
+                return;
+            }
+            if(box){Prompt=bag.Held?"빈 슬롯을 먼저 선택하세요":"좌클릭   "+box.Label+"  가져오기"+(!box.single && box.CanDisplay?"   우클릭  한 개":"");return;}
+            slot=c.GetComponentInParent<DisplaySlot>();
+            bin=c.GetComponentInParent<WasteBin>();
+            counter=c.GetComponentInParent<TakeoutCounter>();
+            stand=c.GetComponentInParent<BoxStand>();
+            if(slot && !bag.Occupied && !Pending()) Prompt=slot.Label+"   우클릭  떡 하나 집기";
+            else if(slot && bag.Held && bag.Held.single) Prompt=slot.Label+"   좌클릭  떡 한 개 진열";
+            else if(slot) Prompt=!bag.Held && Pending()?"E  매장 주문 수령   "+slot.Label:slot.Label+"   좌클릭 꾹  진열   우클릭 꾹  회수";
+            else if(bin) Prompt=bin.Accepts(bag.Held)?"E 꾹   "+bag.Held.Label+"  폐기":"버릴 상자를 선택하세요";
+            else if(counter) Prompt=counter.Hint;
+            else if(stand)
+            {
+                box=stand.Occupant;
+                if(box) Prompt=bag.Held?"빈 슬롯을 먼저 선택하세요":"좌클릭   "+box.Label+"  가져오기";
+                else if(bag.Held) Prompt="좌클릭   거치대에 놓기";
+            }
+        }
+    }
+}
