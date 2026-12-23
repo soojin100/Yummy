@@ -49,6 +49,10 @@ namespace Oisiku.Boxes
             if(basket) basket.MoveBasket(guest,new Vector3(0,.85f,.41f),false);
             return basket;
         }
+        internal StoreWorker basketRunner;
+        internal Vector3 BasketPickup => returns.position - returns.right*.65f;
+        internal Vector3 BasketDrop => basketRack.position + basketRack.forward*.83f - Vector3.up*.75f;
+        internal bool NeedsPacking => Ready && !line[0].DineIn && !line[0].Order.Complete;
         internal void ReturnBasket(CarryBox basket,bool atTill)
         {
             var parent=atTill?returns:basketRack;
@@ -140,7 +144,11 @@ namespace Oisiku.Boxes
         {
             if(cashier || !Ready) return false;
             var g=line[0];
-            if(!g.Order.Complete) return false;
+            if(!g.Order.Complete)
+            {
+                if(!g.DineIn) g.GetComponent<CheckoutTray>()?.PackNext();
+                return false;
+            }
             if(!day.Pay(g.Order,g.Order.Change)) return false;
             g.Leave(true);return true;
         }

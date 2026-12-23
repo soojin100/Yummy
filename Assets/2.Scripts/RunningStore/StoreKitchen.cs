@@ -135,7 +135,8 @@ namespace Oisiku.Boxes
             if (!Started) selected = (selected + 1) % menu.Length;
         }
 
-        internal int Required => !Started ? 6 : cooking.NextStep(Current) switch
+        internal int Required => !Started ? 6 : Station(cooking.NextStep(Current));
+        internal static int Station(Step step) => step switch
         {
             Step.GrindMugwort => 3,
             Step.RemoveStems => 4,
@@ -272,6 +273,19 @@ namespace Oisiku.Boxes
             return true;
         }
 
+        internal IEnumerable<IngredientContainer> Containers => containers;
+        internal string StationName(int index) => stationNames[index];
+
+        internal CarryBox MakeTray(Recipe recipe, BoxGrade grade, Vector3 position, CarryBox result = null)
+        {
+            if (!result) result = supplies.CreateCrate(recipe.Name, position, recipe.Tint, false);
+            var storage = recipe.MachineType == RiceCakeTable.Machine.Juicer ?
+                BoxStorage.Refrigerated : BoxStorage.Normal;
+            result.SetContents(Product(recipe), recipe.Name, BoxKind.Food, storage, grade, recipe.ProductionCount);
+            result.tray ??= new CakeTray(result, counter.pricing, supplies.carton);
+            return result;
+        }
+
         internal void FinishStep()
         {
             Lock(false);
@@ -279,15 +293,11 @@ namespace Oisiku.Boxes
             Cursor.visible = false;
             if (cooking.HasBatch) return;
             cooking.ClearHands();
-            var recipe = Current;
-            var result = supplies.CreateCrate(recipe.Name, input.view.transform.position, recipe.Tint);
             var grade = (BoxGrade)Mathf.Clamp(cooking.Grade, 0, 4);
-            var storage = recipe.MachineType == RiceCakeTable.Machine.Juicer ?
-                BoxStorage.Refrigerated : BoxStorage.Normal;
-            result.SetContents(Product(recipe), recipe.Name, BoxKind.Food, storage, grade, recipe.ProductionCount);
-            if (!bag.TryPickUp(result)) result.transform.position = supplies.Point + Vector3.up * .17f;
+            var result = MakeTray(Current, grade, input.view.transform.position);
+            if (!bag.TryPickUp(result)) result.transform.position = supplies.Point;
             input.Say(result.Label + (grade == BoxGrade.F ? "  폐기 필요" :
-                storage == BoxStorage.Refrigerated ? "  냉장 진열" : "  상온 진열"));
+                result.storage == BoxStorage.Refrigerated ? "  냉장 진열" : "  상온 진열"));
         }
 
         bool trayHidden;

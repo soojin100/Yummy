@@ -22,6 +22,7 @@ namespace Oisiku.Boxes
         public bool CanDisplay => kind==BoxKind.Food && grade!=BoxGrade.F && quantity>0;
         public bool single;
         internal IngredientContainer ingredients;
+        internal CakeTray tray;
         internal void MoveBasket(Transform parent,Vector3 offset,bool pickup)
         {
             Owner=null;
@@ -30,7 +31,8 @@ namespace Oisiku.Boxes
             transform.localRotation=Quaternion.identity;
             GetComponent<BoxCollider>().enabled=pickup;
         }
-        public string Label => ingredients?ingredients.Label:kind==BoxKind.Basket?"장바구니":single?itemName+" 1개": quantity==0 ? "빈 상자" :
+        public string Label => ingredients?ingredients.Label:kind==BoxKind.Basket?"장바구니":single?itemName+" 1개": quantity==0 ? (tray!=null?"빈 쟁반":"빈 상자") :
+            (tray!=null?"쟁반 · ":"") +
             itemName + (kind==BoxKind.Food ? " "+grade+"급" : "") + " × "+quantity;
         public FiveBoxInventory Owner {get; private set;}
         public BoxStand Stand {get; private set;}
@@ -86,12 +88,14 @@ namespace Oisiku.Boxes
         {
             itemId=id; itemName=title; kind=type; storage=keep; grade=quality;
             quantity=Mathf.Max(0,count);
+            tray?.Refresh(this);
         }
 
         public bool TryRemove(int amount)
         {
             if(amount<=0 || amount>quantity) return false;
             quantity-=amount;
+            tray?.Refresh(this);
             return true;
         }
 

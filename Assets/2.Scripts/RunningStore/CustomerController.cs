@@ -72,7 +72,7 @@ namespace Oisiku.Boxes
             if(table && Walk(table.Seat)){State=VisitState.ToSeat;DineIn=true;return;}
             Vacate();
             State=VisitState.ToRack;
-            if(!desk.basketRack || !Walk(desk.basketRack.position+desk.basketRack.forward*.83f-Vector3.up*.75f)) Leave();
+            if(!desk.basketRack || !Walk(desk.BasketDrop)) Leave();
         }
         bool Walk(Vector3 point)
         {

@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 namespace Oisiku.Boxes
 {
-    public enum StaffRole { Rest, Stock, Cashier,Server }
+    public enum StaffRole { Rest, Stock, Cashier,Server,Chef }
     public sealed class ShopStaff : MonoBehaviour
     {
         public TakeoutCounter desk;
@@ -19,7 +19,9 @@ namespace Oisiku.Boxes
         }
         readonly List<Worker> team=new List<Worker>();
         readonly string[] jobs={"휴식","진열","계산","서빙"};
+        readonly string[] kitchenJobs={"휴식","진열","계산","서빙","요리"};
         string notice="";
+        string[] Roles => desk.kitchen ? kitchenJobs : jobs;
         public int Count=>team.Count;
         public Vector3 RegisterPoint=>cashierPoint?cashierPoint.position:desk.transform.position+(desk.transform.position-desk.first.position);
         public bool TryRegister(out Vector3 position)
@@ -48,7 +50,7 @@ namespace Oisiku.Boxes
         }
         public bool Assign(int index,StaffRole role)
         {
-            if(index<0 || index>=team.Count || (int)role<0 || (int)role>3) return false;
+            if(index<0 || index>=team.Count || (int)role<0 || (int)role>=Roles.Length) return false;
             var w=team[index];
             if(role==StaffRole.Cashier && team.Exists(x=>x!=w && x.role==role)) return false;
             if(w.role!=role && w.actor) w.actor.ChangeRole(role);
@@ -93,11 +95,11 @@ namespace Oisiku.Boxes
             for(int i=0;i<team.Count;i++)
             {
                 var w=team[i];
-                ui.Label("Employee"+i,$"직원 {i+1}    처리 {w.work}회\n"+(w.startDay>desk.day.Day?"Day "+w.startDay+" 출근":w.actor?w.actor.Status:jobs[(int)w.role]));
-                int next=ui.Tabs("Job"+i,(int)w.role,jobs);
+                ui.Label("Employee"+i,$"직원 {i+1}    처리 {w.work}회\n"+(w.startDay>desk.day.Day?"Day "+w.startDay+" 출근":w.actor?w.actor.Status:Roles[(int)w.role]));
+                int next=ui.Tabs("Job"+i,(int)w.role,Roles);
                 if(next!=(int)w.role) notice=Assign(i,(StaffRole)next)?"배정 완료":"계산 담당은 한 명만 가능합니다";
             }
-            ui.Label("Rules","영업 중 채용 시 내일부터 근무 및 급여 적용 · 휴식도 급여 지급\n서빙 담당은 주문 전달과 식탁 정리를 맡습니다.");
+            ui.Label("Rules","영업 중 채용 시 내일부터 근무 및 급여 적용 · 휴식도 급여 지급\n진열 · 재료와 떡 적재, 바구니 반납    요리 · Q로 선택한 메뉴 반복 생산");
         }
     }
 }

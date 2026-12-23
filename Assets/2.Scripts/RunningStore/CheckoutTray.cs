@@ -9,7 +9,7 @@ namespace Oisiku.Boxes
         Transform desk;
         GameObject bag,board;
         CheckoutPiece[] pieces;
-        static GameObject Block(Transform parent,Vector3 pos,Vector3 size,Material mat,Color color)
+        internal static GameObject Block(Transform parent,Vector3 pos,Vector3 size,Material mat,Color color)
         {
             var o=GameObject.CreatePrimitive(PrimitiveType.Cube);
             o.transform.SetParent(parent,false);
@@ -63,6 +63,12 @@ namespace Oisiku.Boxes
                 p.transform.localPosition=till.productPoint+Grid(p.index);
                 p.GetComponent<Collider>().enabled=true;
             }
+        }
+        internal void PackNext()
+        {
+            if(!desk || !bag || pieces==null) return;
+            foreach(var piece in pieces)
+                if(piece && piece.transform.parent==desk){Pack(piece);return;}
         }
         internal void Pack(CheckoutPiece p)
         {

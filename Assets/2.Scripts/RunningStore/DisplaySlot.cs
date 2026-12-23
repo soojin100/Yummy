@@ -35,12 +35,12 @@ namespace Oisiku.Boxes
             if(recover)
             {
                 if(Available<1) return "회수 가능한 떡이 없습니다";
-                if(box.Quantity>=24) return "상자가 가득 찼습니다";
+                if(box.Quantity>=(box.tray?.Capacity ?? 24)) return "더 담을 공간이 없습니다";
                 if(box.Quantity==0) return null;
             }
             else
             {
-                if(box.Quantity<=0) return "빈 상자입니다";
+                if(box.Quantity<=0) return "담긴 떡이 없습니다";
                 if(count+Reserved>=capacity) return "진열대가 가득 찼습니다";
             }
             if(box.kind!=BoxKind.Food) return "완성품 전용입니다";
@@ -65,6 +65,13 @@ namespace Oisiku.Boxes
                 count++;
             }
             Refresh();
+            int index = recover ? count : count-1;
+            if(box.tray!=null && pieces!=null && index<pieces.Length && pieces[index])
+            {
+                var cake = box.tray[recover ? box.Quantity-1 : box.Quantity];
+                if(recover) CakeFlight.Launch(cake, pieces[index].transform);
+                else CakeFlight.Launch(pieces[index], cake.transform);
+            }
             return true;
         }
         public Ticket Reserve(int amount)
@@ -132,7 +139,7 @@ namespace Oisiku.Boxes
                 var p=pieces[i];
                 if(!p) continue;
                 p.enabled=i<count;
-                if(!p.enabled) continue;
+                if(!p.enabled){CakeFlight.Stop(p);continue;}
                 if(pricing && pricing.cooking && pricing.Recipe(itemId)?.IsLayered==true)
                     pricing.cooking.ApplyLayers(p,pricing.Recipe(itemId));
                 else p.SetPropertyBlock(block);

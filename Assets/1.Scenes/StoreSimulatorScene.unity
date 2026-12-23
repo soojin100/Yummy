@@ -22280,26 +22280,31 @@ RectTransform:
   - {fileID: 3000001541}
   - {fileID: 3000001561}
   - {fileID: 3000001581}
+  - {fileID: 3800000001}
   - {fileID: 3000001631}
   - {fileID: 3000001641}
   - {fileID: 3000001661}
   - {fileID: 3000001681}
   - {fileID: 3000001701}
+  - {fileID: 3800000021}
   - {fileID: 3000001751}
   - {fileID: 3000001761}
   - {fileID: 3000001781}
   - {fileID: 3000001801}
   - {fileID: 3000001821}
+  - {fileID: 3800000041}
   - {fileID: 3000001871}
   - {fileID: 3000001881}
   - {fileID: 3000001901}
   - {fileID: 3000001921}
   - {fileID: 3000001941}
+  - {fileID: 3800000061}
   - {fileID: 3000001991}
   - {fileID: 3000002001}
   - {fileID: 3000002021}
   - {fileID: 3000002041}
   - {fileID: 3000002061}
+  - {fileID: 3800000081}
   m_Father: {fileID: 3000000461}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -27299,8 +27304,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -84.0, y: 107.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: -94.0, y: 107.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001522
 CanvasRenderer:
@@ -27362,7 +27367,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001532
 CanvasRenderer:
@@ -27417,8 +27422,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 41.0, y: 107.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 5.0, y: 107.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001542
 CanvasRenderer:
@@ -27480,7 +27485,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001552
 CanvasRenderer:
@@ -27535,8 +27540,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 166.0, y: 107.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 104.0, y: 107.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001562
 CanvasRenderer:
@@ -27598,7 +27603,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001572
 CanvasRenderer:
@@ -27653,8 +27658,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 291.0, y: 107.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 203.0, y: 107.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001582
 CanvasRenderer:
@@ -27716,7 +27721,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001592
 CanvasRenderer:
@@ -27746,6 +27751,124 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\uc11c\ube59"
+--- !u!1 &3800000000
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000001}
+  - component: {fileID: 3800000002}
+  - component: {fileID: 3800000003}
+  - component: {fileID: 3800000004}
+  m_Layer: 5
+  m_Name: Job04 Button
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000001
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 3800000011}
+  m_Father: {fileID: 3000000631}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 302.0, y: 107.0}
+  m_SizeDelta: {x: 93, y: 42}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000002
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000000}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000000}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 0.12, g: 0.44, b: 0.39, a: 1}
+  m_RaycastTarget: 1
+  m_Maskable: 1
+--- !u!114 &3800000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000000}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 3800000003}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.8, g: 1, b: 0.8, a: 1}
+    m_PressedColor: {r: 0.6, g: 0.8, b: 0.7, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &3800000010
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000011}
+  - component: {fileID: 3800000012}
+  - component: {fileID: 3800000013}
+  m_Layer: 5
+  m_Name: Job04
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000011
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000010}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 3800000001}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 89, y: 40}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000012
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000010}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000010}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 1, g: 0.98, b: 0.9, a: 1}
+  m_RaycastTarget: 0
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 16
+    m_FontStyle: 0
+    m_BestFit: 1
+    m_MinSize: 9
+    m_MaxSize: 16
+    m_Alignment: 4
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: "\uc694\ub9ac"
 --- !u!1 &3000001600
 GameObject:
   m_ObjectHideFlags: 0
@@ -27997,8 +28120,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -84.0, y: 50.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: -94.0, y: 50.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001642
 CanvasRenderer:
@@ -28060,7 +28183,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001652
 CanvasRenderer:
@@ -28115,8 +28238,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 41.0, y: 50.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 5.0, y: 50.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001662
 CanvasRenderer:
@@ -28178,7 +28301,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001672
 CanvasRenderer:
@@ -28233,8 +28356,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 166.0, y: 50.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 104.0, y: 50.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001682
 CanvasRenderer:
@@ -28296,7 +28419,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001692
 CanvasRenderer:
@@ -28351,8 +28474,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 291.0, y: 50.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 203.0, y: 50.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001702
 CanvasRenderer:
@@ -28414,7 +28537,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001712
 CanvasRenderer:
@@ -28444,6 +28567,124 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\uc11c\ube59"
+--- !u!1 &3800000020
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000021}
+  - component: {fileID: 3800000022}
+  - component: {fileID: 3800000023}
+  - component: {fileID: 3800000024}
+  m_Layer: 5
+  m_Name: Job14 Button
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000021
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000020}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 3800000031}
+  m_Father: {fileID: 3000000631}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 302.0, y: 50.0}
+  m_SizeDelta: {x: 93, y: 42}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000022
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000020}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000020}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 0.12, g: 0.44, b: 0.39, a: 1}
+  m_RaycastTarget: 1
+  m_Maskable: 1
+--- !u!114 &3800000024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000020}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 3800000023}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.8, g: 1, b: 0.8, a: 1}
+    m_PressedColor: {r: 0.6, g: 0.8, b: 0.7, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &3800000030
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000031}
+  - component: {fileID: 3800000032}
+  - component: {fileID: 3800000033}
+  m_Layer: 5
+  m_Name: Job14
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000031
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000030}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 3800000021}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 89, y: 40}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000032
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000030}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000030}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 1, g: 0.98, b: 0.9, a: 1}
+  m_RaycastTarget: 0
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 16
+    m_FontStyle: 0
+    m_BestFit: 1
+    m_MinSize: 9
+    m_MaxSize: 16
+    m_Alignment: 4
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: "\uc694\ub9ac"
 --- !u!1 &3000001720
 GameObject:
   m_ObjectHideFlags: 0
@@ -28695,8 +28936,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -84.0, y: -7.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: -94.0, y: -7.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001762
 CanvasRenderer:
@@ -28758,7 +28999,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001772
 CanvasRenderer:
@@ -28813,8 +29054,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 41.0, y: -7.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 5.0, y: -7.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001782
 CanvasRenderer:
@@ -28876,7 +29117,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001792
 CanvasRenderer:
@@ -28931,8 +29172,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 166.0, y: -7.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 104.0, y: -7.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001802
 CanvasRenderer:
@@ -28994,7 +29235,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001812
 CanvasRenderer:
@@ -29049,8 +29290,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 291.0, y: -7.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 203.0, y: -7.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001822
 CanvasRenderer:
@@ -29112,7 +29353,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001832
 CanvasRenderer:
@@ -29142,6 +29383,124 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\uc11c\ube59"
+--- !u!1 &3800000040
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000041}
+  - component: {fileID: 3800000042}
+  - component: {fileID: 3800000043}
+  - component: {fileID: 3800000044}
+  m_Layer: 5
+  m_Name: Job24 Button
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000041
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000040}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 3800000051}
+  m_Father: {fileID: 3000000631}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 302.0, y: -7.0}
+  m_SizeDelta: {x: 93, y: 42}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000042
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000040}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 0.12, g: 0.44, b: 0.39, a: 1}
+  m_RaycastTarget: 1
+  m_Maskable: 1
+--- !u!114 &3800000044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 3800000043}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.8, g: 1, b: 0.8, a: 1}
+    m_PressedColor: {r: 0.6, g: 0.8, b: 0.7, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &3800000050
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000051}
+  - component: {fileID: 3800000052}
+  - component: {fileID: 3800000053}
+  m_Layer: 5
+  m_Name: Job24
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000051
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000050}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 3800000041}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 89, y: 40}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000052
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000050}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000050}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 1, g: 0.98, b: 0.9, a: 1}
+  m_RaycastTarget: 0
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 16
+    m_FontStyle: 0
+    m_BestFit: 1
+    m_MinSize: 9
+    m_MaxSize: 16
+    m_Alignment: 4
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: "\uc694\ub9ac"
 --- !u!1 &3000001840
 GameObject:
   m_ObjectHideFlags: 0
@@ -29393,8 +29752,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -84.0, y: -64.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: -94.0, y: -64.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001882
 CanvasRenderer:
@@ -29456,7 +29815,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001892
 CanvasRenderer:
@@ -29511,8 +29870,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 41.0, y: -64.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 5.0, y: -64.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001902
 CanvasRenderer:
@@ -29574,7 +29933,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001912
 CanvasRenderer:
@@ -29629,8 +29988,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 166.0, y: -64.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 104.0, y: -64.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001922
 CanvasRenderer:
@@ -29692,7 +30051,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001932
 CanvasRenderer:
@@ -29747,8 +30106,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 291.0, y: -64.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 203.0, y: -64.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001942
 CanvasRenderer:
@@ -29810,7 +30169,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000001952
 CanvasRenderer:
@@ -29840,6 +30199,124 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\uc11c\ube59"
+--- !u!1 &3800000060
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000061}
+  - component: {fileID: 3800000062}
+  - component: {fileID: 3800000063}
+  - component: {fileID: 3800000064}
+  m_Layer: 5
+  m_Name: Job34 Button
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000061
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000060}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 3800000071}
+  m_Father: {fileID: 3000000631}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 302.0, y: -64.0}
+  m_SizeDelta: {x: 93, y: 42}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000062
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000060}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000060}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 0.12, g: 0.44, b: 0.39, a: 1}
+  m_RaycastTarget: 1
+  m_Maskable: 1
+--- !u!114 &3800000064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000060}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 3800000063}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.8, g: 1, b: 0.8, a: 1}
+    m_PressedColor: {r: 0.6, g: 0.8, b: 0.7, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &3800000070
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000071}
+  - component: {fileID: 3800000072}
+  - component: {fileID: 3800000073}
+  m_Layer: 5
+  m_Name: Job34
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000071
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000070}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 3800000061}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 89, y: 40}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000072
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000070}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000073
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000070}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 1, g: 0.98, b: 0.9, a: 1}
+  m_RaycastTarget: 0
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 16
+    m_FontStyle: 0
+    m_BestFit: 1
+    m_MinSize: 9
+    m_MaxSize: 16
+    m_Alignment: 4
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: "\uc694\ub9ac"
 --- !u!1 &3000001960
 GameObject:
   m_ObjectHideFlags: 0
@@ -30091,8 +30568,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -84.0, y: -121.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: -94.0, y: -121.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002002
 CanvasRenderer:
@@ -30154,7 +30631,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002012
 CanvasRenderer:
@@ -30209,8 +30686,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 41.0, y: -121.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 5.0, y: -121.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002022
 CanvasRenderer:
@@ -30272,7 +30749,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002032
 CanvasRenderer:
@@ -30327,8 +30804,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 166.0, y: -121.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 104.0, y: -121.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002042
 CanvasRenderer:
@@ -30390,7 +30867,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002052
 CanvasRenderer:
@@ -30445,8 +30922,8 @@ RectTransform:
   m_Father: {fileID: 3000000631}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 291.0, y: -121.0}
-  m_SizeDelta: {x: 118, y: 42}
+  m_AnchoredPosition: {x: 203.0, y: -121.0}
+  m_SizeDelta: {x: 93, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002062
 CanvasRenderer:
@@ -30508,7 +30985,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 114, y: 40}
+  m_SizeDelta: {x: 89, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3000002072
 CanvasRenderer:
@@ -30538,6 +31015,124 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\uc11c\ube59"
+--- !u!1 &3800000080
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000081}
+  - component: {fileID: 3800000082}
+  - component: {fileID: 3800000083}
+  - component: {fileID: 3800000084}
+  m_Layer: 5
+  m_Name: Job44 Button
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000081
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000080}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 3800000091}
+  m_Father: {fileID: 3000000631}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 302.0, y: -121.0}
+  m_SizeDelta: {x: 93, y: 42}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000082
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000080}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000080}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 0.12, g: 0.44, b: 0.39, a: 1}
+  m_RaycastTarget: 1
+  m_Maskable: 1
+--- !u!114 &3800000084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000080}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 3800000083}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.8, g: 1, b: 0.8, a: 1}
+    m_PressedColor: {r: 0.6, g: 0.8, b: 0.7, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &3800000090
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3800000091}
+  - component: {fileID: 3800000092}
+  - component: {fileID: 3800000093}
+  m_Layer: 5
+  m_Name: Job44
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &3800000091
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000090}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 3800000081}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 89, y: 40}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3800000092
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000090}
+  m_CullTransparentMesh: 1
+--- !u!114 &3800000093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 3800000090}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Color: {r: 1, g: 0.98, b: 0.9, a: 1}
+  m_RaycastTarget: 0
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 16
+    m_FontStyle: 0
+    m_BestFit: 1
+    m_MinSize: 9
+    m_MaxSize: 16
+    m_Alignment: 4
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: "\uc694\ub9ac"
 --- !u!1 &3000002080
 GameObject:
   m_ObjectHideFlags: 0
@@ -30621,7 +31216,7 @@ Transform:
   m_ObjectHideFlags: 0
   m_GameObject: {fileID: 3000002100}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.8, y: 0.94, z: 2.1}
+  m_LocalPosition: {x: 3.8, y: 0.005, z: 3.45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}

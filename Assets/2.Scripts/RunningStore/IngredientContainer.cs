@@ -30,7 +30,11 @@ namespace Oisiku.Boxes
             get { int sum = 0; foreach (var p in packs) sum += p.grams; return sum; }
         }
         public int Value => Item == null ? 0 : Mathf.RoundToInt(Item.PricePerKg * Grams / 1000f);
+        internal StoreWorker worker;
+        internal CarryBox Crate => box;
         internal bool IsShelf => !box;
+        internal bool CanStock(Row row) => !box && storage == Needs(row) && Count < Capacity &&
+            (!display || (display.Count == 0 && display.Reserved == 0)) && (Item == null || Item.ID == row.ID);
         internal static string Temperature(BoxStorage type) =>
             type == BoxStorage.Frozen ? "냉동" : type == BoxStorage.Refrigerated ? "냉장" : "실온";
         internal static BoxStorage Needs(Row row) => (BoxStorage)row.Storage;

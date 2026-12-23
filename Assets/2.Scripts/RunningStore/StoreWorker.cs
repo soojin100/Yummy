@@ -3,7 +3,7 @@ using UnityEngine.AI;
 
 namespace Oisiku.Boxes
 {
-    public sealed class StoreWorker : MonoBehaviour
+    public sealed partial class StoreWorker : MonoBehaviour
     {
         public string Status {get;private set;}="출근 중";
         ShopStaff staff;
@@ -15,8 +15,8 @@ namespace Oisiku.Boxes
         System.Action credit;
         float next,deadline;
         DiningTable table;
-        public bool Uses(Transform t)=> (stand && stand.transform==t) || (shelf && shelf.transform==t) || (table && table.transform==t);
-        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve }
+        public bool Uses(Transform t)=> (destination && destination.transform==t) || (stand && stand.transform==t) || (shelf && shelf.transform==t) || (table && table.transform==t);
+        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve,GetBasket,ReturnBasket,GetRaw,StockRaw,Cook,FinishCook }
         Step step;
         TakeoutCounter Desk=>staff.desk;
         public void Init(ShopStaff owner,NavMeshAgent nav,StaffRole role,System.Action done)
@@ -28,6 +28,17 @@ namespace Oisiku.Boxes
         }
         public void Recall()
         {
+            ReleaseKitchenJob();
+            if(staff && Desk && Desk.basketRunner==this)
+            {
+                Desk.basketRunner=null;
+                if(bag && bag.Held && bag.Held.kind==BoxKind.Basket && Desk.returns)
+                {
+                    var basket=bag.Held;
+                    bag.RemoveHeld(basket);
+                    Desk.ReturnBasket(basket,true);
+                }
+            }
             if(stand && stand.reservedBy==bag)
             {
                 if(bag && bag.Held) bag.TryPlace(stand);
@@ -73,6 +84,7 @@ namespace Oisiku.Boxes
         void FindJob()
         {
             next=Time.time+1;
+            if(job==StaffRole.Chef){FindBatch();return;}
             if(job==StaffRole.Server)
             {
                 Status="서빙 대기";
@@ -91,6 +103,13 @@ namespace Oisiku.Boxes
                 return;
             }
             Status="진열 대기";
+            if(!Desk.basketRunner && Desk.returns && Desk.returns.childCount>0 && Desk.basketRack &&
+                Go(Desk.BasketPickup,Step.GetBasket))
+            {
+                Desk.basketRunner=this;
+                Status="장바구니 회수 중";
+                return;
+            }
             var slots=Desk.shelfRoot.GetComponentsInChildren<DisplaySlot>();
             foreach(var s in FindObjectsOfType<BoxStand>())
             {
@@ -98,9 +117,10 @@ namespace Oisiku.Boxes
                 foreach(var dest in slots)
                 {
                     if(!dest.visitPoint || dest.Error(s.Occupant,false)!=null || !Go(Pickup(s),Step.Pickup)) continue;
-                    shelf=dest;stand=s;s.reservedBy=bag;Status="상자 수령 중";return;
+                    shelf=dest;stand=s;s.reservedBy=bag;Status="상품 수령 중";return;
                 }
             }
+            if(Desk.kitchen) FindIngredients();
         }
         void WorkRegister()
         {
@@ -119,7 +139,7 @@ namespace Oisiku.Boxes
             var dir=Desk.first.position-transform.position;
             dir.y=0;
             if(dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
-            Status=Desk.Serving?"직접 결제 중":"계산대 근무";
+            Status=Desk.Serving?"직접 결제 중":Desk.NeedsPacking?"떡 포장 중":"계산대 근무";
             if(Desk.StaffStep()) credit();
             next=Time.time+.55f;
         }
@@ -135,6 +155,8 @@ namespace Oisiku.Boxes
                 return;
             }
             agent.isStopped=true;agent.updateRotation=false;
+            if(step==Step.GetRaw || step==Step.StockRaw){StockIngredients();return;}
+            if(step==Step.Cook || step==Step.FinishCook){Cook();return;}
             if(step==Step.Collect || step==Step.Serve)
             {
                 if(!table || table.Runner!=this){Recall();return;}
@@ -148,6 +170,26 @@ namespace Oisiku.Boxes
                 }
                 if(table.Finish(this)) credit();
                 Recall();return;
+            }
+            if(step==Step.GetBasket)
+            {
+                var pile=Desk.returns;
+                var basket=pile.childCount>0 ? pile.GetChild(pile.childCount-1).GetComponent<CarryBox>() : null;
+                if(!basket || basket.kind!=BoxKind.Basket || !bag.TryPickUp(basket) ||
+                    !Go(Desk.BasketDrop,Step.ReturnBasket)) Recall();
+                else Status="장바구니 반납 중";
+                return;
+            }
+            if(step==Step.ReturnBasket)
+            {
+                var basket=bag.Held;
+                if(basket && bag.RemoveHeld(basket))
+                {
+                    Desk.ReturnBasket(basket,false);
+                    credit();
+                }
+                Recall();
+                return;
             }
             if(!stand || !shelf){Recall();return;}
             if(step==Step.Pickup)
@@ -163,7 +205,7 @@ namespace Oisiku.Boxes
                 {
                     Status="상품 진열 중";credit();next=Time.time+.25f;return;
                 }
-                Status="상자 반납 중";
+                Status=bag.Held.tray!=null?"쟁반 반납 중":"상자 반납 중";
                 if(!Go(Pickup(stand),Step.Return)) Recall();
                 return;
             }

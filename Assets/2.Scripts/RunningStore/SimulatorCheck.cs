@@ -131,9 +131,21 @@ namespace Oisiku.Boxes
                     product.itemId == StoreKitchen.Product(recipe), "production " + recipe.ID);
                 var shelf = counter.shelfRoot.GetComponentsInChildren<DisplaySlot>().First(s => s.storage == product.storage && s.Count == 0);
                 shelf.pricing = counter.pricing;
-                for (int i = 0; i < 4; ++i) Require(shelf.MoveOne(product, false), "stock");
+                var tray = product.tray;
+                Require(tray != null && tray.Capacity == 24 && Enumerable.Range(0,24).All(i=>tray[i].enabled), "full tray");
+                var home = tray[23].transform.localPosition;
+                int pieceCount = recipe.ID == 1001 ? 8 : 4;
+                for (int i = 0; i < pieceCount; ++i) Require(shelf.MoveOne(product, false), "stock");
+                Require(!tray[23].enabled && shelf.pieces[0].GetComponent<CakeFlight>().enabled, "outbound");
+                yield return new WaitForSeconds(.35f);
+                Require(!shelf.pieces[0].GetComponent<CakeFlight>().enabled, "shelf landing");
                 if (recipe.ID != 1001)
-                    for (int i = 0; i < 4; ++i) Require(shelf.MoveOne(product, true), "recover");
+                {
+                    for (int i = 0; i < pieceCount; ++i) Require(shelf.MoveOne(product, true), "recover");
+                    Require(tray[23].enabled && tray[23].GetComponent<CakeFlight>().enabled, "inbound");
+                    yield return new WaitForSeconds(.35f);
+                    Require(tray[23].transform.localPosition == home && product.Quantity == 24, "tray landing");
+                }
                 Require(bag.RemoveHeld(product), "clear product");
                 product.DisposeBox();
                 kitchen.Cycle();
@@ -176,7 +188,8 @@ namespace Oisiku.Boxes
                     .FirstOrDefault(p => p.GetComponent<Collider>().enabled);
                 if (piece)
                 {
-                    Require(!counter.StaffStep(), "cannot pay before packing");
+                    counter.Use(input);
+                    Require(!counter.Serving, "cannot pay before packing");
                     piece.Pack();
                     packed++;
                 }
@@ -221,6 +234,66 @@ namespace Oisiku.Boxes
             Require(room.Transfer(delivered.ingredients,true) && room.Transfer(delivered.ingredients,false),"recover exposed pack");
             room.Age(ordered.SpoilSeconds*.45f);
             Require(room.Count==0 && kitchen.Pantry.GetGrams(ordered.ID)==fresh && counter.waste.Loss>0,"spoilage");
+            Require(counter.returns.position.y < .05f, "floor return");
+            foreach (var crate in Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
+                if (crate.ingredients && crate != delivered) crate.DisposeBox();
+            var stands = Object.FindObjectsByType<BoxStand>(FindObjectsSortMode.None);
+            var chosen = kitchen.Current;
+            int rackIndex = 0;
+            var expected = chosen.GramsPerTray.ToDictionary(p=>p.Key,p=>kitchen.Pantry.GetGrams(p.Key)-p.Value);
+            foreach (var pair in chosen.GramsPerTray)
+            {
+                var row = kitchen.Ingredients.Single(i=>i.ID==pair.Key);
+                var box = phone.CreateCrate(row.Name,Vector3.zero,Color.white,false);
+                kitchen.Fill(box,row);
+                expected[row.ID] += box.ingredients.Grams;
+                Require(stands[rackIndex++].TryPlace(box), "staff ingredient stand");
+            }
+            int refrigerated = racks.Where(r=>r.Item==ordered && r.storage==BoxStorage.Refrigerated).Sum(r=>r.Grams);
+            int shipment = delivered.ingredients.Grams;
+            var staff = counter.GetComponent<ShopStaff>();
+            Require(staff.Hire() && staff.Assign(0,StaffRole.Cashier) &&
+                    staff.Hire() && staff.Assign(1,StaffRole.Stock) &&
+                    staff.Hire(), "hire staff");
+            typeof(PriceTablet).GetField("tab",privateMember).SetValue(tablet,4);
+            typeof(PriceTablet).GetField("shown",privateMember).SetValue(tablet,true);
+            yield return null;
+            kitchen.GetComponent<BoxBarUI>().canvas.GetComponentsInChildren<UnityEngine.UI.Button>()
+                .Single(b=>b.name=="Job24 Button").onClick.Invoke();
+            yield return null;
+            yield return null;
+            tablet.HideForPlacement();
+            yield return null;
+            counter.Use(input);
+            until = Time.time + 90;
+            bool carrying = false, packing = false;
+            while (Time.time < until && (counter.Sales == 0 || counter.basketRack.GetComponentsInChildren<CarryBox>().Length < 3))
+            {
+                foreach (var worker in Object.FindObjectsByType<StoreWorker>(FindObjectsSortMode.None))
+                {
+                    var held = worker.GetComponent<FiveBoxInventory>().Held;
+                    carrying |= held && held.kind == BoxKind.Basket;
+                }
+                int remaining = Object.FindObjectsByType<CheckoutPiece>(FindObjectsSortMode.None)
+                    .Count(p=>p.GetComponent<Collider>().enabled);
+                packing |= remaining > 0 && remaining < 4;
+                yield return null;
+            }
+            Require(packing && counter.Sales == 1 && counter.Revenue == 10400, "staff pack and pay");
+            Require(carrying && counter.returns.childCount == 0 &&
+                counter.basketRack.GetComponentsInChildren<CarryBox>().Length == 3, "staff basket return");
+            until = Time.time + 180;
+            var sales = counter.shelfRoot.GetComponentsInChildren<DisplaySlot>();
+            while (Time.time < until && !sales.Any(s=>s.Count == 24))
+                yield return new WaitForSeconds(.2f);
+            foreach (var worker in Object.FindObjectsByType<StoreWorker>(FindObjectsSortMode.None))
+                Debug.Log("SIM worker "+worker.Status+" "+worker.transform.position);
+            Require(sales.Any(s=>s.Count==24 && s.ItemId==StoreKitchen.Product(chosen) && s.Grade==BoxGrade.A),
+                "staff cook and stock selected tray");
+            Require(expected.All(p=>kitchen.Pantry.GetGrams(p.Key)==p.Value), "staff single BOM");
+            Require(shipment == 7*ordered.PackGrams &&
+                racks.Where(r=>r.Item==ordered && r.storage==BoxStorage.Refrigerated).Sum(r=>r.Grams)
+                == refrigerated + shipment, "staff cold delivery");
             Debug.Log("SIM PASS");
         }
     }
