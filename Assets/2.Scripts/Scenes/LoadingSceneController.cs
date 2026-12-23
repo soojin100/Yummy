@@ -21,19 +21,36 @@ namespace RainbowBridge
             if (_uiCanvas == null && existingCanvas != null && GameObject.Find("LoadingBar") != null)
                 return;
             if (canvas.transform.Find("Root") != null) return;
-            var root = UIHelper.VLayout(canvas.transform, "Root", 16f, new RectOffset(50, 50, 0, 0));
+
+            // Full-screen background (reference resolution 1280x720).
+            var root = UIHelper.Panel(canvas.transform, "Root", UIColor.BG);
             UIHelper.Stretch(root.GetComponent<RectTransform>());
-            root.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-            root.AddComponent<Image>().color = UIColor.BG;
 
-            UIHelper.Spacer(root.transform, 320f);
+            // Centered content panel: dark translucent card anchored to screen center
+            // so it scales with the CanvasScaler and never lands off-screen.
+            var panel = UIHelper.Panel(root.transform, "LoadingPanel", new Color(0f, 0f, 0f, 0.55f));
+            CenterRect(panel.GetComponent<RectTransform>(), Vector2.zero, new Vector2(560f, 200f));
 
-            UIHelper.Label(root.transform, "로딩 중...", 28, UIColor.TextDark,
-                TextAnchor.MiddleCenter, 44f);
+            // Loading label, centered in the upper half of the panel.
+            var label = UIHelper.Label(panel.transform, "로딩 중...", 32, UIColor.White,
+                TextAnchor.MiddleCenter);
+            CenterRect(label.GetComponent<RectTransform>(), new Vector2(0f, 40f), new Vector2(480f, 50f));
 
-            UIHelper.Spacer(root.transform, 12f);
+            // Filled progress bar, centered below the label.
+            var bar = UIHelper.ProgressBar(panel.transform, UIColor.Primary, 24f);
+            bar.value = 0.35f;
+            CenterRect(bar.GetComponent<RectTransform>(), new Vector2(0f, -40f), new Vector2(480f, 24f));
+        }
 
-            UIHelper.ProgressBar(root.transform, UIColor.Primary, 16f);
+        // Anchors a RectTransform to its parent's center with the given offset and size,
+        // so layout is resolution-independent instead of using absolute screen coordinates.
+        static void CenterRect(RectTransform rect, Vector2 anchoredPosition, Vector2 size)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = size;
         }
     }
 }
