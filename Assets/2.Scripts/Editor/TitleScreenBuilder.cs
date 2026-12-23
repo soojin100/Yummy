@@ -12,6 +12,7 @@ namespace RainbowBridge.EditorTools
     public static class TitleScreenBuilder
     {
         const string ScenePath = "Assets/1.Scenes/TitleScene.unity";
+        const string LoadingScenePath = "Assets/1.Scenes/LoadingScene.unity";
         const string KoreanFontGuid = "183c5bcb4dd94246a95b34f806ea338d";
 
         static readonly Color Cream = new Color32(246, 236, 220, 255);
@@ -104,6 +105,60 @@ namespace RainbowBridge.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[TitleScreenBuilder] 타이틀 화면 재구성 완료 (UIKit 디자인 시스템).");
+        }
+
+        // 로딩 화면을 타이틀과 같은 디자인 언어로 재구축한다.
+        // 컨트롤러(LoadingSceneController)는 "Canvas"+"LoadingBar"가 있으면 이 정적 UI를 그대로 쓴다.
+        [MenuItem("Tools/Yummy/Build Loading Screen")]
+        public static void BuildLoading()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (scene.path != LoadingScenePath)
+                scene = EditorSceneManager.OpenScene(LoadingScenePath, OpenSceneMode.Single);
+
+            foreach (var n in new[] { "Canvas", "LoadingUICanvas" })
+            {
+                var old = GameObject.Find(n);
+                if (old != null) Object.DestroyImmediate(old);
+            }
+
+            var canvas = UIKit.MakeCanvas("Canvas"); // 이름 유지 → 컨트롤러가 정적 UI 사용
+            var root = canvas.transform;
+
+            var bg = UIKit.Img("Background", root, UIKit.Bg, rounded: false, raycast: false);
+            UIKit.Stretch(bg);
+            var band = UIKit.Img("BottomBand", root, UIKit.BgDeep, rounded: false, raycast: false);
+            var brt = UIKit.Rect(band);
+            brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 0); brt.pivot = new Vector2(0.5f, 0);
+            brt.anchoredPosition = Vector2.zero; brt.sizeDelta = new Vector2(0, 120);
+
+            // 브랜드 워드마크 + 액센트(타이틀과 통일)
+            var title = UIKit.Txt("TitleText", root, "Yummy", UIKit.Role.H1, UIKit.Text, TextAlignmentOptions.Center, bold: true);
+            UIKit.Anchor(title.gameObject, new Vector2(0.5f, 0.5f), new Vector2(800, 90), new Vector2(0, 120));
+            UIKit.AddShadow(title.gameObject, new Vector2(2, -4));
+            var accent = UIKit.Img("Accent", root, UIKit.Primary, rounded: true, raycast: false);
+            UIKit.Anchor(accent, new Vector2(0.5f, 0.5f), new Vector2(150, 7), new Vector2(0, 74));
+
+            // 상태 라벨
+            var label = UIKit.Txt("StatusText", root, "로딩 중...", UIKit.Role.Title, UIKit.Text, TextAlignmentOptions.Center);
+            UIKit.Anchor(label.gameObject, new Vector2(0.5f, 0.5f), new Vector2(600, 42), new Vector2(0, 2));
+
+            // 진행 바: track 이름 'LoadingBar'(컨트롤러 조기 return) + Primary fill
+            var track = UIKit.Img("LoadingBar", root, UIKit.SurfaceAlt, rounded: true, raycast: false);
+            UIKit.Anchor(track, new Vector2(0.5f, 0.5f), new Vector2(560, 22), new Vector2(0, -54));
+            UIKit.AddShadow(track, new Vector2(0, -2));
+            var fill = UIKit.Img("Fill", track.transform, UIKit.Primary, rounded: true, raycast: false);
+            var fr = UIKit.Rect(fill);
+            fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0, 1); fr.pivot = new Vector2(0, 0.5f);
+            fr.anchoredPosition = new Vector2(3, 0); fr.sizeDelta = new Vector2(560 * 0.68f - 6, -6);
+
+            // 안내 캡션
+            var cap = UIKit.Txt("Caption", root, "잠시만 기다려 주세요", UIKit.Role.Caption, UIKit.TextMuted, TextAlignmentOptions.Center);
+            UIKit.Anchor(cap.gameObject, new Vector2(0.5f, 0.5f), new Vector2(600, 30), new Vector2(0, -94));
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[Loading] 로딩 화면 재구성 완료 (UIKit 디자인 시스템).");
         }
 
         // RiceShop HUD: 겹쳐 쌓인 스테이션 라벨을 균등한 그리드로 재배치한다.
