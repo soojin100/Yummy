@@ -8,6 +8,7 @@ namespace Oisiku.Boxes
         public Transform entrance, exit, first, shelfRoot, customerModel;
         public WasteBin waste;
         public Vector3 productPoint=new Vector3(0,.975f,-.52f);
+        internal StoreKitchen kitchen;
         public Transform basketRack,returns;
         public Vector3 basketPoint=new Vector3(0,.94f,.52f);
         string Packing=>Ready && line[0].DineIn?$"매장 식사   {line[0].Order.total}원   E 계산":Ready?$"포장 {line[0].Order.Packed}/{line[0].Order.amount}    합계 {line[0].Order.Subtotal:N0}원    "+
@@ -48,6 +49,10 @@ namespace Oisiku.Boxes
             if(basket) basket.MoveBasket(guest,new Vector3(0,.85f,.41f),false);
             return basket;
         }
+        internal StoreWorker basketRunner;
+        internal Vector3 BasketPickup => returns.position - returns.right*.65f;
+        internal Vector3 BasketDrop => basketRack.position + basketRack.forward*.83f - Vector3.up*.75f;
+        internal bool NeedsPacking => Ready && !line[0].DineIn && !line[0].Order.Complete;
         internal void ReturnBasket(CarryBox basket,bool atTill)
         {
             var parent=atTill?returns:basketRack;
@@ -126,7 +131,8 @@ namespace Oisiku.Boxes
         void Update()
         {
             if(problem!=null) return;
-            day.Tick(Time.deltaTime,customers.Count,waste?waste.Loss:0,waste?waste.Discarded:0,waste?waste.Ingredients:0);
+            if(!kitchen || !kitchen.Busy || day.Phase!=DayPhase.Closing)
+                day.Tick(Time.deltaTime,customers.Count,waste?waste.Loss:0,waste?waste.Discarded:0,waste?waste.Ingredients:0);
             if(day.Phase==DayPhase.Report)
             {
                 if(!cashier) Focus(operatorPlayer);
@@ -138,7 +144,11 @@ namespace Oisiku.Boxes
         {
             if(cashier || !Ready) return false;
             var g=line[0];
-            if(!g.Order.Complete) return false;
+            if(!g.Order.Complete)
+            {
+                if(!g.DineIn) g.GetComponent<CheckoutTray>()?.PackNext();
+                return false;
+            }
             if(!day.Pay(g.Order,g.Order.Change)) return false;
             g.Leave(true);return true;
         }

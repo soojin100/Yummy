@@ -7,6 +7,7 @@ namespace Oisiku.Boxes
     public sealed class DisplaySlot : MonoBehaviour
     {
         public BoxStorage storage;
+        internal IngredientContainer ingredients;
         [Min(1)] public int capacity=24;
         public Renderer[] pieces;
         public Transform visitPoint;
@@ -29,16 +30,17 @@ namespace Oisiku.Boxes
         public string Error(CarryBox box,bool recover)
         {
             if(!box) return "상자를 선택하세요";
+            if(ingredients && ingredients.Count>0) return "재료가 있는 진열대입니다";
             if(box.kind==BoxKind.Basket || (recover && box.single)) return "빈 슬롯을 선택하세요";
             if(recover)
             {
                 if(Available<1) return "회수 가능한 떡이 없습니다";
-                if(box.Quantity>=24) return "상자가 가득 찼습니다";
+                if(box.Quantity>=(box.tray?.Capacity ?? 24)) return "더 담을 공간이 없습니다";
                 if(box.Quantity==0) return null;
             }
             else
             {
-                if(box.Quantity<=0) return "빈 상자입니다";
+                if(box.Quantity<=0) return "담긴 떡이 없습니다";
                 if(count+Reserved>=capacity) return "진열대가 가득 찼습니다";
             }
             if(box.kind!=BoxKind.Food) return "완성품 전용입니다";
@@ -63,6 +65,13 @@ namespace Oisiku.Boxes
                 count++;
             }
             Refresh();
+            int index = recover ? count : count-1;
+            if(box.tray!=null && pieces!=null && index<pieces.Length && pieces[index])
+            {
+                var cake = box.tray[recover ? box.Quantity-1 : box.Quantity];
+                if(recover) CakeFlight.Launch(cake, pieces[index].transform);
+                else CakeFlight.Launch(pieces[index], cake.transform);
+            }
             return true;
         }
         public Ticket Reserve(int amount)
@@ -78,6 +87,7 @@ namespace Oisiku.Boxes
             public readonly string label;
             public readonly BoxGrade grade;
             public readonly int unit;
+            public readonly decimal? pieceCost;
             public int Packed {get;private set;}
             public int Subtotal=>Packed*unit;
             public int Tender=>Mathf.Max(1000,((total+999)/1000)*1000);
@@ -95,6 +105,7 @@ namespace Oisiku.Boxes
             public bool Open {get;private set;}
             internal Ticket(DisplaySlot slot,int n)
             {
+                pieceCost=slot.pricing?slot.pricing.Recipe(slot.ItemId)?.PieceCost:null;
                 grade=slot.Grade;unit=slot.Price;shelf=slot;amount=n;total=n*slot.Price;
                 label=slot.ProductName+" "+slot.Grade+"급 × "+n;
                 Open=true;
@@ -121,13 +132,17 @@ namespace Oisiku.Boxes
             var block=new MaterialPropertyBlock();
             Color color=itemId=="mugwort"?new Color(.44f,.7f,.32f):itemId=="berry"?new Color(1,.55f,.65f):
                 itemId=="ice"?new Color(.55f,.85f,1):new Color(1,.95f,.8f);
+            if(pricing && pricing.Recipe(itemId) is { } recipe) color=recipe.Tint;
             block.SetColor("_Color",color);block.SetColor("_BaseColor",color);
             for(int i=0;i<pieces.Length;i++)
             {
                 var p=pieces[i];
                 if(!p) continue;
                 p.enabled=i<count;
-                if(p.enabled) p.SetPropertyBlock(block);
+                if(!p.enabled){CakeFlight.Stop(p);continue;}
+                if(pricing && pricing.cooking && pricing.Recipe(itemId)?.IsLayered==true)
+                    pricing.cooking.ApplyLayers(p,pricing.Recipe(itemId));
+                else p.SetPropertyBlock(block);
             }
         }
     }

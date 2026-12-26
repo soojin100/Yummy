@@ -9,7 +9,7 @@ namespace Oisiku.Boxes
         Transform desk;
         GameObject bag,board;
         CheckoutPiece[] pieces;
-        static GameObject Block(Transform parent,Vector3 pos,Vector3 size,Material mat,Color color)
+        internal static GameObject Block(Transform parent,Vector3 pos,Vector3 size,Material mat,Color color)
         {
             var o=GameObject.CreatePrimitive(PrimitiveType.Cube);
             o.transform.SetParent(parent,false);
@@ -30,11 +30,14 @@ namespace Oisiku.Boxes
             var s=t.shelf;
             var color=s.ItemId=="mugwort"?new Color(.44f,.7f,.32f):s.ItemId=="berry"?
                 new Color(1,.55f,.65f):s.ItemId=="ice"?new Color(.55f,.85f,1):new Color(1,.95f,.8f);
+            if(s.pricing && s.pricing.Recipe(s.ItemId) is { } recipe) color=recipe.Tint;
             Material mat=s.pieces!=null && s.pieces.Length>0 && s.pieces[0]?s.pieces[0].sharedMaterial:null;
             board=Block(transform,handOffset-Vector3.up*.064f,new Vector3(.44f,.03f,.405f),mat,new Color(.58f,.34f,.16f));
             for(int i=0;i<pieces.Length;i++)
             {
                 var o=Block(transform,handOffset+Grid(i),new Vector3(.17f,.095f,.16f),mat,color);
+                if(s.pricing && s.pricing.cooking && s.pricing.Recipe(s.ItemId)?.IsLayered==true)
+                    s.pricing.cooking.ApplyLayers(o.GetComponent<Renderer>(),s.pricing.Recipe(s.ItemId));
                 var piece=o.AddComponent<CheckoutPiece>();piece.tray=this;piece.index=i;pieces[i]=piece;
             }
         }
@@ -60,6 +63,12 @@ namespace Oisiku.Boxes
                 p.transform.localPosition=till.productPoint+Grid(p.index);
                 p.GetComponent<Collider>().enabled=true;
             }
+        }
+        internal void PackNext()
+        {
+            if(!desk || !bag || pieces==null) return;
+            foreach(var piece in pieces)
+                if(piece && piece.transform.parent==desk){Pack(piece);return;}
         }
         internal void Pack(CheckoutPiece p)
         {

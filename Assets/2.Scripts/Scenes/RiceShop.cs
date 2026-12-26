@@ -140,7 +140,7 @@ namespace RainbowBridge
 
         private void Start()
         {
-            if (GameManager.Instance) GameManager.Instance.gameObject.SetActive(false);
+            // Standalone store has no global GameManager.
             if (!RiceCakeTable.TryLoadMenu(out catalog))
             {
                 enabled = false;

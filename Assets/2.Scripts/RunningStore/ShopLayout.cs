@@ -156,7 +156,12 @@ namespace Oisiku.Boxes
         {
             yield return (desk.entrance.position,"입구");
             yield return (desk.exit.position,"출구");
-            if(desk.basketRack) yield return (desk.basketRack.position+desk.basketRack.forward*.83f-Vector3.up*.75f,"장바구니 거치대");
+            if(desk.basketRack) yield return (desk.BasketDrop,"장바구니 거치대");
+            if(desk.returns)
+            {
+                yield return (desk.returns.position,"장바구니 반납 위치");
+                yield return (desk.BasketPickup,"장바구니 회수 통로");
+            }
             var staff=desk.GetComponent<ShopStaff>();
             Vector3 register;
             if(staff.TryRegister(out register)) yield return (register,"계산 직원 자리");
@@ -375,7 +380,7 @@ namespace Oisiku.Boxes
             var s=t.GetComponent<DisplaySlot>();
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
+            if((s && (s.Reserved>0 || (s.ingredients && s.ingredients.Count>0))) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
             foreach(var a in FindObjectsByType<CustomerController>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             foreach(var a in FindObjectsByType<StoreWorker>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             return false;
