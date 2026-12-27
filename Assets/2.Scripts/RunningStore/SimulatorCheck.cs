@@ -17,7 +17,7 @@ namespace Oisiku.Boxes
             var kitchen = Object.FindFirstObjectByType<StoreKitchen>();
             if (!Application.isPlaying || !kitchen || kitchen.counter.day.Phase != DayPhase.Preparation)
             {
-                Debug.LogWarning("새 StoreSimulatorScene에서 플레이 직후 실행하세요.");
+                Debug.LogWarning("RiceShopScene에서 플레이 직후 실행하세요.");
                 return;
             }
             kitchen.StartCoroutine(Check(kitchen));

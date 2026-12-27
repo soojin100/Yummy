@@ -15,13 +15,13 @@ namespace RainbowBridge.EditorTools
     /// </summary>
     public static class RiceShopHudRestyler
     {
-        // HUD 전용 토큰(3D 위에 얹히므로 어두운 반투명 + 크림 텍스트 + 앰버 액센트).
-        static readonly Color Panel  = new Color(0.12f, 0.16f, 0.14f, 0.86f);
-        static readonly Color PanelSoft = new Color(0.14f, 0.19f, 0.16f, 0.78f);
-        static readonly Color Cream  = new Color(0.96f, 0.93f, 0.86f, 1f);
-        static readonly Color Muted  = new Color(0.80f, 0.76f, 0.66f, 1f);
-        static readonly Color Amber  = new Color(0.906f, 0.604f, 0.169f, 1f);
-        static readonly Color ShadowCol = new Color(0f, 0f, 0f, 0.35f);
+        // DESIGN 토큰(한국 전통×코지) — 3D 위에 얹히므로 한지 반투명 패널 + 먹 남청 텍스트 + 단청 주홍 액센트.
+        static readonly Color Panel  = new Color(0.984f, 0.957f, 0.890f, 0.82f); // 한지 #FBF4E3 반투명
+        static readonly Color PanelSoft = new Color(0.984f, 0.957f, 0.890f, 0.72f);
+        static readonly Color Ink    = new Color(0.180f, 0.275f, 0.329f, 1f);    // 먹 남청 #2E4654
+        static readonly Color Ink2   = new Color(0.294f, 0.369f, 0.408f, 1f);    // 보조 텍스트 #4B5E68
+        static readonly Color Accent = new Color(0.776f, 0.357f, 0.235f, 1f);    // 단청 주홍 #C65B3C
+        static readonly Color ShadowCol = new Color(0f, 0f, 0f, 0.26f);
 
         static Sprite Rounded() => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
@@ -51,8 +51,8 @@ namespace RainbowBridge.EditorTools
             // 주요 텍스트 + 그 부모 패널.
             string[] primary = { "sales", "orderInfo", "balance" };
             string[] secondary = { "selection", "production", "guide", "action", "message" };
-            foreach (var f in primary)   { var t = T(f); if (t) { StyleText(t, Cream, true);  StyleParentPanel(t, Panel, ref panels); texts++; } }
-            foreach (var f in secondary) { var t = T(f); if (t) { StyleText(t, Muted, false); StyleParentPanel(t, Panel, ref panels); texts++; } }
+            foreach (var f in primary)   { var t = T(f); if (t) { StyleText(t, Ink, true);   StyleParentPanel(t, Panel, ref panels); texts++; } }
+            foreach (var f in secondary) { var t = T(f); if (t) { StyleText(t, Ink2, false); StyleParentPanel(t, Panel, ref panels); texts++; } }
 
             // 토글 패널(안내/확장/토스트/재개).
             foreach (var f in new[] { "explore", "expansion", "toast", "resume" })
@@ -67,20 +67,20 @@ namespace RainbowBridge.EditorTools
             var rows = Imgs("rows");
             if (rows != null) foreach (var r in rows) if (r) { StylePanel(r, PanelSoft); panels++; }
             var rowTexts = Ts("rowTexts");
-            if (rowTexts != null) foreach (var t in rowTexts) if (t) { StyleText(t, Cream, false); texts++; }
+            if (rowTexts != null) foreach (var t in rowTexts) if (t) { StyleText(t, Ink, false); texts++; }
 
             // 떠다니는 스테이션 라벨: 둥근 어두운 반투명 + 크림 텍스트.
             var labels = Imgs("labels");
             if (labels != null) foreach (var l in labels) if (l) { StylePanel(l, Panel, shadow: false); panels++; }
             var labelTexts = Ts("labelTexts");
-            if (labelTexts != null) foreach (var t in labelTexts) if (t) { StyleText(t, Cream, false); texts++; }
+            if (labelTexts != null) foreach (var t in labelTexts) if (t) { StyleText(t, Ink, false); texts++; }
 
             // 진행 바(채움) 앰버.
             var progress = ui.GetType().GetField("progress")?.GetValue(ui) as RectTransform;
             if (progress != null)
             {
                 var pimg = progress.GetComponent<Image>();
-                if (pimg != null) { pimg.sprite = Rounded(); pimg.type = Image.Type.Sliced; pimg.color = Amber; }
+                if (pimg != null) { pimg.sprite = Rounded(); pimg.type = Image.Type.Sliced; pimg.color = Accent; }
             }
 
             // 에디터 뷰에서도 위계가 보이도록 sales 샘플 텍스트를 리치텍스트로 굽는다(런타임이 같은 식으로 덮어씀).

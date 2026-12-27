@@ -54,7 +54,7 @@ namespace Oisiku.Boxes
                     warning = $" · 변질 {Mathf.CeilToInt((1 - worst) * UnsafeSeconds)}초";
                 }
                 return (box ? (Opened ? "열림 " : "닫힘 ") : Temperature(storage) + " ") +
-                    $"{Item.Name} {Grams}g · {Temperature(Needs(Item))} 보관" + warning;
+                    $"{Item.Name} · {Temperature(Needs(Item))} 보관" + warning;
             }
         }
 

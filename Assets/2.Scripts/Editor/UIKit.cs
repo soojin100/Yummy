@@ -137,7 +137,7 @@ namespace RainbowBridge.EditorTools
             t.color = color;
             t.alignment = align;
             t.raycastTarget = false;
-            t.enableWordWrapping = false;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Overflow;
             if (bold) t.fontStyle = FontStyles.Bold;
             return t;

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YUMMY UI 시안 — 1인칭 떡집 (한국 전통 × 코지)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --hanji:#EFE5CE; --hanji2:#E6D9BC;
+  --ink:#2E4654;        /* 먹 남청 */
+  --ink2:#4B5E68; --sub:#857B68; --faint:#B4A88f;
+  --juhong:#C65B3C; --juhongHi:#D7714E; --juhongLo:#A5472C;   /* 주홍 */
+  --cheongrok:#3E7A6E;  /* 청록 */
+  --gold:#C79A3C; --goldHi:#E0BE6A;                            /* 치자 금화 */
+  --ok:#5E8C6E; --alert:#B23A2E;
+  --paper:#FBF4E3;      /* 밝은 한지 패널 */
+  --glass:rgba(251,244,227,.52); --glassHi:rgba(255,255,255,.6); --glassLine:rgba(46,70,84,.22);
+  --glassSolid:rgba(251,244,227,.86);
+  --dancheong:linear-gradient(90deg,#C65B3C 0 25%,#C79A3C 25% 50%,#3E7A6E 50% 75%,#2E4654 75% 100%);
+  --r-sm:13px; --r:18px; --r-lg:24px;
+  --sh-sm:0 4px 14px rgba(46,42,30,.14);
+  --sh-md:0 16px 40px rgba(46,42,30,.22);
+  --sh-lg:0 30px 66px rgba(40,34,20,.34);
+  --d:"Jua",sans-serif; --serif:"Gowun Batang",serif; --b:"Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--b);color:var(--ink);
+  background:
+    radial-gradient(rgba(140,110,70,.055) 1px,transparent 1.6px) 0 0/7px 7px,
+    radial-gradient(1100px 600px at 8% -10%,#F6EDD7,transparent 60%),
+    radial-gradient(900px 520px at 100% 0%,#F1E6CD,transparent 55%),
+    var(--hanji);
+  padding:40px 24px 90px;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+.wrap{max-width:1040px;margin:0 auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(150deg,#F6EAD2,#E7CF9F 55%,#D9B978);
+  box-shadow:var(--sh-sm),inset 0 1px 0 rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;position:relative}
+.logo:after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:3px;border-radius:2px;background:var(--dancheong);opacity:.9}
+.logo svg{width:38px;height:38px}
+.brand h1{font-family:var(--d);font-weight:400;font-size:34px;margin:0;letter-spacing:.02em}
+.brand .sub{margin:4px 0 0;color:var(--sub);font-size:12.5px;font-family:var(--serif)}
+.head .spacer{flex:1}
+.head .hint{font-size:12px;color:var(--sub);max-width:300px;text-align:right;line-height:1.6}
+
+.sw{position:absolute;opacity:0;pointer-events:none}
+.toolbar{display:flex;gap:8px;margin:16px 0 14px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:7px;font-family:var(--d);font-size:13.5px;color:var(--ink2);
+  background:var(--paper);border-radius:13px;padding:9px 16px;cursor:pointer;box-shadow:var(--sh-sm);
+  border:1.5px solid var(--glassLine);transition:.25s;user-select:none}
+.tab svg{width:16px;height:16px}
+.tab:hover{color:var(--ink);transform:translateY(-1px)}
+#v-ops:checked~.shell .t-ops,#v-cook:checked~.shell .t-cook,#v-pay:checked~.shell .t-pay,#v-tab:checked~.shell .t-tab{
+  color:#fff;background:linear-gradient(var(--juhongHi),var(--juhong));box-shadow:var(--sh-md);border-color:transparent}
+
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:24px;overflow:hidden;
+  box-shadow:var(--sh-lg),inset 0 0 0 1px rgba(255,255,255,.14)}
+/* 기준 해상도(1280×720) 내부 좌표계 — 스테이지 폭에 맞춰 균일 축소(Unity CanvasScaler 방식) */
+.field{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:top left}
+
+/* ── 살아있는 떡집 배경: 얕은 심도 + 창문광 ── */
+.bg{position:absolute;inset:0;background:linear-gradient(160deg,#D3BF9B,#B99A73 55%,#9C7F59)}
+.bg .win{position:absolute;inset:0;background:radial-gradient(55% 70% at 18% 10%,rgba(255,251,240,.82),transparent 55%);animation:winbreathe 9s ease-in-out infinite}
+.bg .blob{position:absolute;border-radius:50%;filter:blur(32px);opacity:.5;mix-blend-mode:screen}
+.bg .b1{width:46%;height:60%;left:6%;top:10%;background:#F3E4C2;animation:drift1 16s ease-in-out infinite}
+.bg .b2{width:40%;height:55%;right:4%;top:24%;background:#D8B98a;animation:drift2 20s ease-in-out infinite}
+.bg .b3{width:34%;height:46%;left:40%;bottom:-6%;background:#C79A6a;animation:drift3 24s ease-in-out infinite}
+.bg .shelf{position:absolute;left:-5%;right:-5%;top:28%;height:11%;background:linear-gradient(#8d6f4b,#6f5438);filter:blur(5px);opacity:.9}
+.bg .counter{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(#90714c,#6e5236);filter:blur(3px)}
+.bg .counter:before{content:"";position:absolute;inset:0 0 auto;height:12%;background:rgba(255,248,235,.4)}
+.bg .case{position:absolute;left:8%;right:8%;bottom:11%;height:19%;border-radius:7px;background:linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);filter:blur(1.5px)}
+@keyframes winbreathe{0%,100%{opacity:.85}50%{opacity:1}}
+@keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(5%,4%)}}
+@keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-6%,3%)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(4%,-5%)}}
+
+.reticle{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);
+  background:rgba(255,255,255,.6);box-shadow:0 0 0 2px rgba(46,70,84,.25);animation:ret 3s ease-in-out infinite;z-index:2}
+@keyframes ret{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6}50%{transform:translate(-50%,-50%) scale(1.25);opacity:.95}}
+
+.scene{position:absolute;inset:0;opacity:0;transform:scale(1.015);pointer-events:none;
+  transition:opacity .55s ease,transform .55s ease;z-index:3}
+#v-ops:checked~.shell .s-ops,#v-cook:checked~.shell .s-cook,#v-pay:checked~.shell .s-pay,#v-tab:checked~.shell .s-tab{
+  opacity:1;transform:none;pointer-events:auto}
+
+/* 반투명 한지 글래스 */
+.glass{position:relative;background:var(--glass);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+  border:1.5px solid var(--glassLine);box-shadow:var(--sh-md),inset 0 1px 0 var(--glassHi);overflow:hidden}
+.glass:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(140,110,70,.06) 1px,transparent 1.4px);background-size:6px 6px;opacity:.5;pointer-events:none}
+.glass:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-18deg);
+  animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{0%,62%{left:-60%}80%,100%{left:120%}}
+
+.appear{animation:appear .6s cubic-bezier(.2,.8,.25,1) both}
+@keyframes appear{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}
+
+/* 좌상단 요리+재료 */
+.dishbar{position:absolute;top:4.5%;left:2.6%;display:flex;gap:9px;z-index:4}
+.dishgrp{display:flex;align-items:center;gap:8px;border-radius:18px;padding:8px 11px 8px 8px}
+.dish{display:flex;flex-direction:column;align-items:center;gap:3px;width:44px}
+.dish .t{width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.72);
+  box-shadow:inset 0 0 0 1px rgba(46,70,84,.14);display:flex;align-items:center;justify-content:center}
+.dish .t svg{width:32px;height:32px}
+.dish .nm{font-size:9.5px;color:var(--ink);font-weight:800}
+.ings{display:flex;flex-direction:column;gap:4px}
+.ing{display:flex;align-items:center;gap:5px}
+.ing .ic{width:21px;height:21px;border-radius:7px;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(46,70,84,.1)}
+.ing .ic svg{width:16px;height:16px}
+.ing .nm{font-size:9px;color:var(--ink);font-weight:600;opacity:.8}
+
+/* 우상단 재화 */
+.money{position:absolute;top:4.5%;right:2.6%;display:flex;align-items:center;gap:9px;border-radius:18px;padding:8px 16px 8px 9px;z-index:4}
+.money .ic{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.money .ic svg{width:29px;height:29px;animation:spincoin 7s ease-in-out infinite}
+@keyframes spincoin{0%,70%{transform:rotateY(0)}85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.money .col{display:flex;flex-direction:column;line-height:1.1}
+.money .t{font-size:8.5px;color:var(--ink);opacity:.6;font-weight:600;letter-spacing:.04em}
+.money .v{font-family:var(--d);font-size:18px}
+
+/* 주문 토스트 */
+.order{position:absolute;top:4.5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+  border-radius:18px;padding:9px 15px 9px 10px;z-index:5;animation:orderPop 9s ease-in-out infinite;border-color:rgba(178,58,46,.45)}
+.order .av{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(46,70,84,.12)}
+.order .av svg{width:26px;height:26px}
+.order .tx{font-size:10px;color:var(--ink);opacity:.72;font-weight:600}
+.order .tx b{font-family:var(--d);font-size:13px;display:block;opacity:1;color:var(--juhongLo)}
+.order .bell{color:var(--alert);width:16px;height:16px;animation:ring 9s ease-in-out infinite}
+@keyframes orderPop{0%,8%{opacity:0;transform:translate(-50%,-26px) scale(.9)}14%,74%{opacity:1;transform:translate(-50%,0) scale(1)}82%,100%{opacity:0;transform:translate(-50%,-26px) scale(.9)}}
+@keyframes ring{0%,12%,20%,100%{transform:rotate(0)}14%{transform:rotate(16deg)}16%{transform:rotate(-14deg)}18%{transform:rotate(10deg)}}
+
+/* 월드 키 */
+.worldkey{position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;z-index:4;left:34%;top:60%}
+.worldkey .k{width:30px;height:30px;border-radius:10px;background:rgba(251,244,227,.9);backdrop-filter:blur(6px);
+  box-shadow:var(--sh-sm),inset 0 0 0 1.5px var(--glassLine);display:flex;align-items:center;justify-content:center;
+  font-family:var(--d);font-size:14px;color:var(--ink);animation:keypulse 1.8s ease-in-out infinite}
+.worldkey .lab{font-size:10px;color:#fff;font-weight:600;background:rgba(46,70,84,.6);padding:2px 10px;border-radius:8px;backdrop-filter:blur(3px)}
+@keyframes keypulse{0%,100%{transform:translateY(0);box-shadow:var(--sh-sm),inset 0 0 0 1.5px var(--glassLine)}50%{transform:translateY(-4px);box-shadow:0 10px 20px rgba(198,91,60,.4),inset 0 0 0 1.5px rgba(198,91,60,.5)}}
+
+/* 요리 시점 */
+.cookwrap{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:4}
+.ring{width:96px;height:96px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .track{stroke:rgba(255,255,255,.45)}
+.ring .prog{stroke:var(--juhong);stroke-dasharray:264;stroke-dashoffset:264;animation:fill 3.4s ease-in-out infinite}
+@keyframes fill{0%{stroke-dashoffset:264}55%,80%{stroke-dashoffset:100}100%{stroke-dashoffset:264}}
+.gaugewrap{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.gaugewrap .mid{position:absolute;display:flex;flex-direction:column;align-items:center}
+.gaugewrap .mid svg{width:24px;height:24px;color:var(--juhongLo)}
+.gaugewrap .mid b{font-family:var(--d);font-size:17px;margin-top:-2px}
+.steam{position:absolute;left:50%;bottom:52%;width:4px;height:4px}
+.steam i{position:absolute;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6);filter:blur(2px);animation:rise 2.4s ease-in infinite}
+.steam i:nth-child(2){left:9px;animation-delay:.8s}.steam i:nth-child(3){left:-9px;animation-delay:1.5s}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:.8}100%{transform:translateY(-42px) scale(1.5);opacity:0}}
+.recipeline{display:flex;align-items:center;gap:10px;border-radius:15px;padding:7px 14px 7px 12px}
+.recipeline .mk{font-family:var(--d);font-size:14px}
+.siru{position:absolute;left:40%;top:30%;width:20%;height:26%;border-radius:11px;background:linear-gradient(#9c7c54,#6e4a28);box-shadow:var(--sh-sm);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:11px;font-weight:600;padding-bottom:7px;text-shadow:0 1px 3px rgba(0,0,0,.4);z-index:3}
+
+/* 계산대 */
+.scrim{position:absolute;inset:0;background:rgba(35,28,16,.32);z-index:4}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52%;border-radius:22px;z-index:5}
+.panel .ph{display:flex;align-items:center;gap:10px;padding:14px 18px 13px;border-bottom:1.5px solid var(--glassLine);position:relative}
+.panel .ph:after{content:"";position:absolute;left:18px;right:18px;bottom:-1.5px;height:2px;border-radius:2px;background:var(--dancheong);opacity:.85}
+.panel .ph svg{width:19px;height:19px;color:var(--juhongLo)}
+.panel .ph b{font-family:var(--d);font-weight:400;font-size:16px}
+.panel .pb{padding:15px 18px 16px}
+.receipt{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 11px}
+.receipt span{font-size:12px;color:var(--ink);opacity:.72;font-weight:600}
+.receipt b{font-family:var(--d);font-size:23px;color:var(--juhongLo)}
+.coins{display:flex;gap:13px;justify-content:center;margin:2px 0 13px}
+.coin{display:flex;flex-direction:column;align-items:center;gap:3px;animation:coindrop .6s cubic-bezier(.2,.9,.3,1.2) both}
+.coin:nth-child(2){animation-delay:.12s}.coin:nth-child(3){animation-delay:.24s}
+@keyframes coindrop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+.coin .c{width:34px;height:34px;position:relative;display:flex;align-items:center;justify-content:center}
+.coin .c svg{width:34px;height:34px}
+.coin .c span{position:absolute;font-family:var(--d);font-size:10px;color:#6b531d}
+.coin .q{font-size:9px;color:var(--sub);font-weight:600}
+.btn{font-family:var(--d);font-weight:400;border:none;color:#fff;cursor:pointer;width:100%;
+  background:linear-gradient(var(--juhongHi),var(--juhong));border-radius:14px;padding:11px;font-size:14px;
+  box-shadow:var(--sh-sm);display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:.18s}
+.btn svg{width:17px;height:17px}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--sh-md);filter:brightness(1.04)}
+.btn:active{transform:translateY(0) scale(.98)}
+
+/* 태블릿 */
+.device{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:84%;aspect-ratio:16/10.4;
+  background:linear-gradient(150deg,#33454f,#1f2b31);border-radius:22px;padding:10px;box-shadow:var(--sh-lg);z-index:5;
+  animation:tabin .5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes tabin{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.glassd{position:relative;width:100%;height:100%;border-radius:13px;overflow:hidden;background:radial-gradient(130% 100% at 50% 0%,#FCF6E8,#EDE0C6)}
+.glassd:after{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--dancheong);z-index:3}
+.tbar{display:flex;align-items:center;gap:6px;padding:8px 13px 6px;font-size:9px;color:var(--sub);font-weight:600}
+.tbar .time{font-family:var(--d);color:var(--ink);font-size:11px}
+.tbar .sp{flex:1}.tbar svg{width:13px;height:13px;color:var(--sub)}
+.apphome{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:12px 22px 6px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;animation:appear .5s both}
+.app:nth-child(2){animation-delay:.04s}.app:nth-child(3){animation-delay:.08s}.app:nth-child(4){animation-delay:.12s}
+.app:nth-child(5){animation-delay:.16s}.app:nth-child(6){animation-delay:.2s}.app:nth-child(7){animation-delay:.24s}.app:nth-child(8){animation-delay:.28s}
+.app .ic{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--sh-sm);transition:transform .18s}
+.app .ic svg{width:24px;height:24px}
+.app:hover .ic{transform:translateY(-3px) scale(1.06)}
+.app:active .ic{transform:scale(.94)}
+.app .nm{font-size:9.5px;color:var(--ink);font-weight:600}
+.a1{background:linear-gradient(#5a8c7a,#3e7a6e)}.a2{background:linear-gradient(#d7714e,#c65b3c)}
+.a3{background:linear-gradient(#4f7a8a,#2e4654)}.a4{background:linear-gradient(#d79a56,#b47a3c)}
+.a5{background:linear-gradient(#a98cae,#7d6392)}.a6{background:linear-gradient(#6fa0a0,#4a7676)}
+.a7{background:linear-gradient(#cf7566,#aa4336)}.a8{background:linear-gradient(#cbab5e,#9c8238)}
+.appwin{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(130% 100% at 50% 0%,#FCF6E8,#EDE0C6);
+  transform:translateX(100%);transition:transform .45s cubic-bezier(.3,.8,.3,1);z-index:2}
+#open-order:checked~.shell .s-tab .appwin{transform:none}
+.appbar{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1.5px solid var(--glassLine)}
+.appbar .back{width:20px;height:20px;border-radius:7px;background:rgba(46,70,84,.08);display:flex;align-items:center;justify-content:center;font-family:var(--d);font-size:13px;color:var(--ink2);cursor:pointer}
+.appbar svg{width:15px;height:15px;color:var(--juhongLo)}
+.appbar b{font-family:var(--d);font-weight:400;font-size:13px}
+.appbody{flex:1;padding:9px 13px;overflow:hidden}
+.orow{display:flex;align-items:center;gap:9px;background:var(--paper);border-radius:13px;padding:6px 11px;margin-bottom:7px;box-shadow:0 2px 8px rgba(46,42,30,.07),inset 0 0 0 1px rgba(46,70,84,.08)}
+.orow .ic{width:30px;height:30px;border-radius:9px;background:rgba(46,70,84,.05);display:flex;align-items:center;justify-content:center}
+.orow .ic svg{width:22px;height:22px}
+.orow .nm{font-family:var(--d);font-size:12px}
+.orow .meta{font-size:9px;color:var(--sub);font-weight:500}
+.orow .price{margin-left:auto;font-family:var(--d);font-size:12px;color:var(--juhongLo)}
+.stepper{display:flex;align-items:center;gap:6px;margin-left:12px}
+.stepper .b{width:20px;height:20px;border-radius:7px;background:rgba(198,91,60,.14);color:var(--juhongLo);font-family:var(--d);display:flex;align-items:center;justify-content:center}
+.stepper .q{font-family:var(--d);font-size:12px;min-width:12px;text-align:center}
+.cartbar{display:flex;align-items:center;justify-content:space-between;padding:8px 13px;border-top:1.5px solid var(--glassLine)}
+.cartbar .sum{font-size:9px;color:var(--sub);font-weight:600}
+.cartbar .sum b{font-family:var(--d);font-size:14px;color:var(--juhongLo);display:block}
+.cartbar .btn{width:auto;padding:7px 15px;font-size:12px}
+.taghint{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font-size:11px;color:#fff;
+  background:rgba(46,70,84,.5);backdrop-filter:blur(4px);padding:4px 12px;border-radius:9px;z-index:6}
+.taghint b{font-family:var(--d)}
+
+.cap{margin:12px 2px 0;font-size:12px;color:var(--sub);line-height:1.6;font-family:var(--serif)}
+
+.legend{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;margin-top:30px}
+@media(max-width:760px){.legend{grid-template-columns:1fr}.wrap{max-width:560px}}
+.lcard{background:var(--paper);border-radius:18px;padding:18px 20px;box-shadow:var(--sh-sm),inset 0 0 0 1px rgba(46,70,84,.08);position:relative;overflow:hidden}
+.lcard:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--dancheong)}
+.lcard h3{font-family:var(--d);font-weight:400;font-size:13px;margin:4px 0 13px;color:var(--ink2);letter-spacing:.03em}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px}
+.swc{width:38px;height:38px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);font-size:7.5px;color:rgba(255,255,255,.95);font-weight:700;display:flex;align-items:flex-end;padding:3px}
+.ni{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px}
+.ni .t{width:44px;height:44px;border-radius:14px;background:#fff;box-shadow:var(--sh-sm),inset 0 0 0 1px rgba(46,70,84,.08);display:flex;align-items:center;justify-content:center}
+.ni .t svg{width:30px;height:30px}
+.ni .nm{font-size:10px;color:var(--sub);font-weight:600}
+.iconrow{display:flex;flex-wrap:wrap;gap:12px}
+.fontrow .f1{font-family:var(--d);font-size:24px}.fontrow .f2{font-weight:500;font-size:12.5px;color:var(--sub);margin-top:7px;font-family:var(--serif)}
+.footer{margin-top:26px;color:var(--sub);font-size:12px;text-align:center;line-height:1.7;font-family:var(--serif)}
+.footer code{background:rgba(46,70,84,.07);border-radius:5px;padding:1px 6px;font-size:11px;font-family:var(--b)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gBaek" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF2"/><stop offset="1" stop-color="#F0E4C2"/></linearGradient>
+  <linearGradient id="gSsuk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BBD08C"/><stop offset="1" stop-color="#86A858"/></linearGradient>
+  <linearGradient id="gDdalgi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC3C8"/><stop offset="1" stop-color="#F58A92"/></linearGradient>
+  <linearGradient id="gSugar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7B0"/><stop offset="1" stop-color="#F3C566"/></linearGradient>
+  <linearGradient id="gPizza" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD58C"/><stop offset="1" stop-color="#F0A63F"/></linearGradient>
+  <linearGradient id="gFlour" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EEE0"/><stop offset="1" stop-color="#DBCDB2"/></linearGradient>
+  <linearGradient id="gSalt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFBF7"/><stop offset="1" stop-color="#D7DCD7"/></linearGradient>
+  <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9DB381"/><stop offset="1" stop-color="#5E7A48"/></linearGradient>
+  <linearGradient id="gStraw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F26B74"/><stop offset="1" stop-color="#D23B46"/></linearGradient>
+  <linearGradient id="gCheese" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDE86"/><stop offset="1" stop-color="#F0BC50"/></linearGradient>
+  <radialGradient id="gCoin" cx="40%" cy="34%" r="72%"><stop offset="0" stop-color="#E6CE86"/><stop offset=".6" stop-color="#C79A3C"/><stop offset="1" stop-color="#9C7A2C"/></radialGradient>
+  <clipPath id="rbclip"><rect x="8" y="15" width="32" height="25" rx="7"/></clipPath>
+  <!-- 설기 6종 (저장소 RiceCakeTable.json ColorHex 기준) -->
+  <g id="f-baek"><rect x="8" y="15" width="32" height="25" rx="7" fill="url(#gBaek)"/><rect x="8" y="15" width="32" height="10" rx="6" fill="#FFFEF8" opacity=".7"/><circle cx="24" cy="25" r="2.4" fill="#C65B3C"/></g>
+  <g id="f-sseolgi"><rect x="8" y="15" width="32" height="25" rx="7" fill="url(#gSsuk)"/><rect x="8" y="15" width="32" height="10" rx="6" fill="#CFE0A8" opacity=".6"/><circle cx="18" cy="31" r="1.3" fill="#5c7a38"/><circle cx="28" cy="28" r="1.1" fill="#5c7a38"/><circle cx="24" cy="34" r="1" fill="#5c7a38"/></g>
+  <g id="f-ddalgi"><rect x="8" y="15" width="32" height="25" rx="7" fill="url(#gDdalgi)"/><rect x="8" y="15" width="32" height="10" rx="6" fill="#FFD6DA" opacity=".7"/><path d="M24 20c3 0 5 1.8 5 4 0 3-5 6-5 6s-5-3-5-6c0-2.2 2-4 5-4z" fill="#E4556A"/><path d="M21.5 18.5h5l-1 2.2h-3z" fill="#6ca04e"/></g>
+  <g id="f-sseolg2"><rect x="8" y="15" width="32" height="25" rx="7" fill="url(#gSugar)"/><rect x="8" y="15" width="32" height="10" rx="6" fill="#FFF0C6" opacity=".7"/><path d="M24 22l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#fff" opacity=".92"/></g>
+  <g id="f-rainbow"><g clip-path="url(#rbclip)"><rect x="8" y="15" width="32" height="9" fill="#FFF4D3"/><rect x="8" y="24" width="32" height="8" fill="#9FBE6C"/><rect x="8" y="32" width="32" height="8" fill="#FB9CA3"/></g><rect x="8" y="15" width="32" height="25" rx="7" fill="none" stroke="#E7D9B8" stroke-width="1"/></g>
+  <g id="f-pizza"><rect x="8" y="15" width="32" height="25" rx="7" fill="url(#gPizza)"/><rect x="8" y="15" width="32" height="10" rx="6" fill="#FFE1A8" opacity=".55"/><circle cx="18" cy="26" r="2.3" fill="#C0392B"/><circle cx="29" cy="24" r="2.3" fill="#C0392B"/><circle cx="23" cy="33" r="2.3" fill="#C0392B"/><circle cx="30" cy="32" r="1.5" fill="#3b5b2a"/><circle cx="17" cy="33" r="1.4" fill="#3b5b2a"/></g>
+  <!-- 재료 (RiceIngredientTable.json) -->
+  <g id="f-rice"><path d="M9 25c0-.8.7-1.5 1.6-1.5h26.8c.9 0 1.6.7 1.6 1.5l-1.9 12.5a2.8 2.8 0 01-2.8 2.4H13.7a2.8 2.8 0 01-2.8-2.4L9 25z" fill="url(#gFlour)"/><ellipse cx="24" cy="25" rx="15" ry="4" fill="#fbf7ee"/><circle cx="19" cy="31" r="1" fill="#fff"/><circle cx="26" cy="33" r="1" fill="#fff"/></g>
+  <g id="f-salt"><path d="M15 10h9l-.8 4.5h-7.4L15 10z" fill="#C8D0d6"/><path d="M13.5 14.5h18l-1.3 18.5a2.6 2.6 0 01-2.6 2.4H17.4a2.6 2.6 0 01-2.6-2.4l-1.3-18.5z" fill="url(#gSalt)"/><ellipse cx="22.5" cy="18" rx="6.5" ry="2" fill="#fff" opacity=".7"/></g>
+  <g id="f-sugar"><path d="M14 16h20l-1.8 20.5a3 3 0 01-3 2.7H18.8a3 3 0 01-3-2.7L14 16z" fill="#F3EEDD"/><path d="M16.2 16l2.3-5h11l2.3 5z" fill="#E4DAC2"/><ellipse cx="24" cy="26" rx="6.5" ry="4.5" fill="#fff" opacity=".45"/><circle cx="21" cy="25" r="1" fill="#E7DDC4"/><circle cx="26" cy="27" r="1" fill="#E7DDC4"/></g>
+  <g id="f-cube"><rect x="10" y="22" width="13" height="13" rx="3" fill="#FCFCF9"/><rect x="24" y="16" width="13" height="13" rx="3" fill="#FCFCF9"/><rect x="17" y="27" width="13" height="13" rx="3" fill="#fff"/><rect x="17" y="27" width="13" height="13" rx="3" fill="none" stroke="#E0E6E6" stroke-width="1.2"/><rect x="10" y="22" width="13" height="13" rx="3" fill="none" stroke="#E6E9E4" stroke-width="1"/><rect x="24" y="16" width="13" height="13" rx="3" fill="none" stroke="#E6E9E4" stroke-width="1"/></g>
+  <g id="f-mugwort"><path d="M24 40C11 36 7 22 9 9c13-2 23 6 23 17 0 7-4 12-8 14z" fill="url(#gLeaf)"/><path d="M24 40C20 30 16 20 10 13" stroke="#43612f" stroke-width="1.4" fill="none" opacity=".45" stroke-linecap="round"/></g>
+  <g id="f-straw"><path d="M24 15c6 0 10 4 10 9 0 7-7 13-10 15-3-2-10-8-10-15 0-5 4-9 10-9z" fill="url(#gStraw)"/><path d="M18.5 13.5h11l-2 4.5h-7z" fill="#67A24C"/><path d="M24 10v5" stroke="#4f8038" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="26" r=".9" fill="#ffd7db"/><circle cx="27" cy="24" r=".9" fill="#ffd7db"/><circle cx="24" cy="31" r=".9" fill="#ffd7db"/></g>
+  <g id="f-tomato"><rect x="15" y="16" width="18" height="22" rx="5" fill="#C0392B"/><rect x="18.5" y="10.5" width="11" height="6" rx="2" fill="#9b2c21"/><rect x="18" y="20" width="12" height="11" rx="2" fill="#fff" opacity=".88"/><circle cx="24" cy="25.5" r="3.2" fill="#C0392B"/></g>
+  <g id="f-cheese"><path d="M7 31l27-11 4.5 4.2-2 12.8H9z" fill="url(#gCheese)"/><path d="M7 31l27-11 4.5 4.2L8 31z" fill="#FFE39A"/><circle cx="17" cy="32" r="1.7" fill="#E9B84a"/><circle cx="26" cy="30" r="1.4" fill="#E9B84a"/><circle cx="30" cy="34" r="1.5" fill="#E9B84a"/></g>
+  <g id="f-olive"><ellipse cx="24" cy="26" rx="8" ry="11" fill="#5c7a38"/><ellipse cx="22" cy="22" rx="2.6" ry="3.6" fill="#8fae63" opacity=".7"/><circle cx="24" cy="25" r="2.3" fill="#C0392B"/></g>
+  <g id="f-pep"><circle cx="24" cy="25" r="13" fill="#B4463B"/><circle cx="24" cy="25" r="13" fill="none" stroke="#8f3329" stroke-width="2"/><circle cx="19" cy="22" r="1.9" fill="#E0A89E"/><circle cx="28" cy="21" r="1.5" fill="#E0A89E"/><circle cx="27" cy="29" r="1.9" fill="#E0A89E"/><circle cx="20" cy="29" r="1.4" fill="#E0A89E"/></g>
+  <g id="f-coin"><circle cx="24" cy="24" r="17" fill="url(#gCoin)"/><circle cx="24" cy="24" r="17" fill="none" stroke="#8a6c28" stroke-width="1.6"/><circle cx="24" cy="24" r="12.5" fill="none" stroke="#A9893c" stroke-width="1.2" opacity=".6"/><rect x="19.5" y="19.5" width="9" height="9" rx="1.4" fill="#A9893c"/><rect x="20.8" y="20.8" width="6.4" height="6.4" rx="1" fill="#7e631f"/></g>
+  <g id="i-steam"><path fill="currentColor" d="M4 11h16v2c0 3.3-2.7 6-6 6h-4c-3.3 0-6-2.7-6-6v-2zm3-7c.5.9.3 1.6-.2 2.4-.3.5-.3.9-.1 1.6H5.3c-.5-1-.3-2 .2-2.8.3-.5.3-.8.1-1.2H7zm4 0c.5.9.3 1.6-.2 2.4-.3.5-.3.9-.1 1.6H9.3c-.5-1-.3-2 .2-2.8.3-.5.3-.8.1-1.2H11zm4 0c.5.9.3 1.6-.2 2.4-.3.5-.3.9-.1 1.6h-1.4c-.5-1-.3-2 .2-2.8.3-.5.3-.8.1-1.2H15z"/></g>
+  <g id="i-box"><path fill="currentColor" d="M12 2l9 4.5v11L12 22l-9-4.5v-11L12 2zm0 2.2L6.1 7 12 9.8 17.9 7 12 4.2zM5 8.8v7l6 3v-7l-6-3zm14 0l-6 3v7l6-3v-7z"/></g>
+  <g id="i-truck"><path fill="currentColor" d="M3 5h11v9H3V5zm12 3h3l3 3v3h-6V8zM6.5 15a2 2 0 110 4 2 2 0 010-4zm11 0a2 2 0 110 4 2 2 0 010-4z"/></g>
+  <g id="i-tag"><path fill="currentColor" d="M3 11V4a1 1 0 011-1h7l9 9a2 2 0 010 2.8l-5.2 5.2a2 2 0 01-2.8 0L3 11zm4-5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></g>
+  <g id="i-book"><path fill="currentColor" d="M5 3h12a2 2 0 012 2v16l-4-2-4 2V5H5v16a2 2 0 01-2-2V5a2 2 0 012-2z"/></g>
+  <g id="i-sofa"><path fill="currentColor" d="M4 10a2 2 0 014 0v2h8v-2a2 2 0 014 0v4a2 2 0 012 2v3h-2v-2H4v2H2v-3a2 2 0 012-2v-4z"/></g>
+  <g id="i-expand"><path fill="currentColor" d="M4 4h7v2H6v5H4V4zm16 0v7h-2V6h-5V4h7zM4 13h2v5h5v2H4v-7zm16 0v7h-7v-2h5v-5h2z"/></g>
+  <g id="i-staff"><path fill="currentColor" d="M12 3a4 4 0 110 8 4 4 0 010-8zM4 21c0-4 4-6 8-6s8 2 8 6v1H4v-1z"/></g>
+  <g id="i-report"><path fill="currentColor" d="M5 3h10l4 4v14H5V3zm9 1.5V8h3.5L14 4.5zM7 12h10v2H7v-2zm0 4h7v2H7v-2z"/></g>
+  <g id="i-register"><path fill="currentColor" d="M4 9l1.5-5h13L20 9H4zm0 2h16v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8zm3 2v2h4v-2H7z"/></g>
+  <g id="i-wifi"><path fill="currentColor" d="M12 18a1.6 1.6 0 110 3.2A1.6 1.6 0 0112 18zM6.5 13.5a8 8 0 0111 0l-1.6 1.5a6 6 0 00-7.8 0L6.5 13.5zM3.5 10.5a12 12 0 0117 0L19 12a10 10 0 00-14 0l-1.5-1.5z"/></g>
+  <g id="i-batt"><path fill="currentColor" d="M3 8h15v8H3V8zm1.5 1.5v5H16.5v-5H4.5zM19 10h2v4h-2z"/></g>
+  <g id="i-check"><path fill="currentColor" d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.4z"/></g>
+  <g id="i-alert"><path fill="currentColor" d="M12 2l10 18H2L12 2zm0 6a1 1 0 00-1 1v4a1 1 0 002 0V9a1 1 0 00-1-1zm0 8.5a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z"/></g>
+  <g id="i-display"><path fill="currentColor" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10H3V5zm0 12h18v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2zM6 6v6h4V6H6zm8 0v6h4V6h-4z"/></g>
+</defs></svg>
+
+<div class="wrap">
+  <div class="head">
+    <div class="logo"><svg viewBox="0 0 48 48"><use href="#f-baek"/></svg></div>
+    <div class="brand"><h1>YUMMY</h1><p class="sub">UI 시안 · 한국 전통 × 코지 · 반투명 한지 글래스 + 모션</p></div>
+    <div class="spacer"></div>
+    <div class="hint">탭을 눌러 장면 전환. 한지 글래스 뒤로 배경이 비치고 주문 팝업·게이지·김·빛 스침이 실시간으로 움직입니다. 포인트는 단청색.</div>
+  </div>
+
+  <input class="sw" type="radio" name="scene" id="v-ops" checked>
+  <input class="sw" type="radio" name="scene" id="v-cook">
+  <input class="sw" type="radio" name="scene" id="v-pay">
+  <input class="sw" type="radio" name="scene" id="v-tab">
+  <input class="sw" type="checkbox" id="open-order">
+
+  <div class="shell">
+    <div class="toolbar">
+      <label class="tab t-ops" for="v-ops"><svg viewBox="0 0 24 24"><use href="#i-display"/></svg>매장 운영</label>
+      <label class="tab t-cook" for="v-cook"><svg viewBox="0 0 24 24"><use href="#i-steam"/></svg>요리</label>
+      <label class="tab t-pay" for="v-pay"><svg viewBox="0 0 24 24"><use href="#i-register"/></svg>계산대</label>
+      <label class="tab t-tab" for="v-tab"><svg viewBox="0 0 24 24"><use href="#i-box"/></svg>태블릿</label>
+    </div>
+
+    <div class="stage">
+      <div class="field">
+      <div class="bg"><div class="win"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+        <div class="shelf"></div><div class="counter"></div><div class="case"></div></div>
+      <div class="reticle"></div>
+
+      <!-- 운영 -->
+      <div class="scene s-ops">
+        <div class="dishbar">
+          <div class="dishgrp glass appear d1">
+            <div class="dish"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-baek"/></svg></span><span class="nm">백설기</span></div>
+            <div class="ings">
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-rice"/></svg></span><span class="nm">멥쌀가루</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-sugar"/></svg></span><span class="nm">설탕</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-salt"/></svg></span><span class="nm">소금</span></div>
+            </div>
+          </div>
+          <div class="dishgrp glass appear d2">
+            <div class="dish"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-ddalgi"/></svg></span><span class="nm">딸기설기</span></div>
+            <div class="ings">
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-rice"/></svg></span><span class="nm">멥쌀가루</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-straw"/></svg></span><span class="nm">딸기</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-sugar"/></svg></span><span class="nm">설탕</span></div>
+            </div>
+          </div>
+          <div class="dishgrp glass appear d3">
+            <div class="dish"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-pizza"/></svg></span><span class="nm">피자설기</span></div>
+            <div class="ings">
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-tomato"/></svg></span><span class="nm">토마토소스</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-cheese"/></svg></span><span class="nm">치즈</span></div>
+              <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-pep"/></svg></span><span class="nm">페페로니</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="order glass"><span class="av"><svg viewBox="0 0 48 48"><use href="#f-sseolgi"/></svg></span>
+          <span class="tx">새 주문 · 진열 필요<b>쑥설기 1</b></span><svg class="bell" viewBox="0 0 24 24"><use href="#i-alert"/></svg></div>
+        <div class="money glass appear d3"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg></span><span class="col"><span class="t">재화</span><span class="v">3,000냥</span></span></div>
+        <div class="worldkey"><span class="k">E</span><span class="lab">진열하기</span></div>
+      </div>
+
+      <!-- 요리 -->
+      <div class="scene s-cook">
+        <div class="siru">시루</div>
+        <div class="steam"><i></i><i></i><i></i></div>
+        <div class="money glass"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg></span><span class="col"><span class="t">재화</span><span class="v">3,000냥</span></span></div>
+        <div class="cookwrap">
+          <div class="gaugewrap glass">
+            <svg class="ring" viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="prog" cx="50" cy="50" r="42"/></svg>
+            <div class="mid"><svg viewBox="0 0 24 24"><use href="#i-steam"/></svg><b>62%</b></div>
+          </div>
+          <div class="recipeline glass">
+            <span class="mk">백설기</span>
+            <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-rice"/></svg></span><span class="nm">멥쌀가루</span></div>
+            <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-sugar"/></svg></span><span class="nm">설탕</span></div>
+            <div class="ing"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-salt"/></svg></span><span class="nm">소금</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 계산대 -->
+      <div class="scene s-pay">
+        <div class="scrim"></div>
+        <div class="panel glass">
+          <div class="ph"><svg viewBox="0 0 24 24"><use href="#i-register"/></svg><b>계산대</b></div>
+          <div class="pb">
+            <div class="receipt"><span>거스름돈</span><b>280냥</b></div>
+            <div class="coins">
+              <span class="coin"><span class="c"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg><span>100</span></span><span class="q">×2</span></span>
+              <span class="coin"><span class="c"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg><span>50</span></span><span class="q">×1</span></span>
+              <span class="coin"><span class="c"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg><span>10</span></span><span class="q">×3</span></span>
+            </div>
+            <button class="btn"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg>건네기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 태블릿 -->
+      <div class="scene s-tab">
+        <div class="scrim"></div>
+        <div class="device"><div class="glassd">
+          <div class="tbar"><span class="time">09:24</span><span class="sp"></span><svg viewBox="0 0 24 24"><use href="#i-wifi"/></svg><svg viewBox="0 0 24 24"><use href="#i-batt"/></svg></div>
+          <div class="apphome">
+            <label class="app" for="open-order"><span class="ic a1"><svg viewBox="0 0 24 24"><use href="#i-box"/></svg></span><span class="nm">재고</span></label>
+            <label class="app" for="open-order"><span class="ic a2"><svg viewBox="0 0 24 24"><use href="#i-truck"/></svg></span><span class="nm">재료 발주</span></label>
+            <div class="app"><span class="ic a3"><svg viewBox="0 0 24 24"><use href="#i-tag"/></svg></span><span class="nm">가격 설정</span></div>
+            <div class="app"><span class="ic a4"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg></span><span class="nm">레시피</span></div>
+            <div class="app"><span class="ic a5"><svg viewBox="0 0 24 24"><use href="#i-sofa"/></svg></span><span class="nm">가구 구매</span></div>
+            <div class="app"><span class="ic a6"><svg viewBox="0 0 24 24"><use href="#i-expand"/></svg></span><span class="nm">매장 확장</span></div>
+            <div class="app"><span class="ic a7"><svg viewBox="0 0 24 24"><use href="#i-staff"/></svg></span><span class="nm">직원 관리</span></div>
+            <div class="app"><span class="ic a8"><svg viewBox="0 0 24 24"><use href="#i-report"/></svg></span><span class="nm">정산</span></div>
+          </div>
+          <div class="appwin">
+            <div class="appbar"><label class="back" for="open-order">‹</label><svg viewBox="0 0 24 24"><use href="#i-truck"/></svg><b>재료 발주</b></div>
+            <div class="appbody">
+              <div class="orow"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-rice"/></svg></span><div><div class="nm">멥쌀가루</div><div class="meta">250g · 상온 · 재고 2</div></div><span class="price">2,250냥</span><span class="stepper"><span class="b">−</span><span class="q">3</span><span class="b">+</span></span></div>
+              <div class="orow"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-sugar"/></svg></span><div><div class="nm">설탕</div><div class="meta">125g · 상온 · 재고 1</div></div><span class="price">375냥</span><span class="stepper"><span class="b">−</span><span class="q">1</span><span class="b">+</span></span></div>
+              <div class="orow"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-mugwort"/></svg></span><div><div class="nm">쑥(냉동)</div><div class="meta">125g · 냉동 · 재고 0</div></div><span class="price">3,000냥</span><span class="stepper"><span class="b">−</span><span class="q">2</span><span class="b">+</span></span></div>
+              <div class="orow"><span class="ic"><svg viewBox="0 0 48 48"><use href="#f-straw"/></svg></span><div><div class="nm">딸기(생)</div><div class="meta">125g · 냉장 · 재고 1</div></div><span class="price">1,875냥</span><span class="stepper"><span class="b">−</span><span class="q">1</span><span class="b">+</span></span></div>
+            </div>
+            <div class="cartbar"><span class="sum">담은 금액<b>15,000냥</b></span><button class="btn"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg>주문하기</button></div>
+          </div>
+        </div></div>
+        <div class="taghint">앱 아이콘(<b>재고·재료 발주</b>)을 눌러 창을 열어보세요</div>
+      </div>
+      </div>
+    </div>
+    <div class="cap">반투명 한지 글래스 뒤로 배경이 비치고, 장면은 전환 애니메이션으로 연결됩니다. 포인트는 단청색(주홍·치자·청록·남청). PC 1인칭 16:9 · 평판·매출·매장·대기 미표시.</div>
+  </div>
+
+  <div class="legend">
+    <div class="lcard">
+      <h3>팔레트 · 폰트</h3>
+      <div class="swatches">
+        <div class="swc" style="background:#EFE5CE;color:#857B68">한지</div>
+        <div class="swc" style="background:#2E4654">먹남청</div>
+        <div class="swc" style="background:#C65B3C">주홍</div>
+        <div class="swc" style="background:#C79A3C">치자</div>
+        <div class="swc" style="background:#3E7A6E">청록</div>
+        <div class="swc" style="background:#B23A2E">경고</div>
+      </div>
+      <div class="fontrow"><div class="f1">Yummy 떡집 · 3,000냥</div><div class="f2">Jua(로고·수치) · 고운바탕(설명) · Noto Sans KR(본문)</div></div>
+    </div>
+    <div class="lcard">
+      <h3>설기 6종 · 재료 · 재화 (아이콘 + 이름)</h3>
+      <div class="iconrow">
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-baek"/></svg></span><span class="nm">백설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-sseolgi"/></svg></span><span class="nm">쑥설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-ddalgi"/></svg></span><span class="nm">딸기설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-sseolg2"/></svg></span><span class="nm">설탕설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-rainbow"/></svg></span><span class="nm">무지개설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-pizza"/></svg></span><span class="nm">피자설기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-rice"/></svg></span><span class="nm">멥쌀가루</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-mugwort"/></svg></span><span class="nm">쑥</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-straw"/></svg></span><span class="nm">딸기</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-cheese"/></svg></span><span class="nm">치즈</span></div>
+        <div class="ni"><span class="t"><svg viewBox="0 0 48 48"><use href="#f-coin"/></svg></span><span class="nm">재화</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    한지 질감 · 먹 남청 선 · 단청 포인트 · 코지 라운드 · 반투명 글래스 · 모션. 실제 코드(<code>PriceTablet</code>→앱 홈+재고·레시피, <code>DayManager</code>·<code>TakeoutCounter</code>·<code>ShopLayout</code> 등) 기준.<br>
+    확정되면 Unity에서 동일 톤·모션(DOTween/Animator)과 반투명 머티리얼로 HUD·태블릿을 재구축합니다.
+  </div>
+</div>
+<script>
+(function(){
+  var stage=document.querySelector('.stage'), field=document.querySelector('.field');
+  if(!stage||!field) return;
+  function fit(){ field.style.transform='scale('+(stage.clientWidth/1280)+')'; }
+  if(window.ResizeObserver){ new ResizeObserver(fit).observe(stage); } else { window.addEventListener('resize',fit); }
+  fit();
+})();
+</script>
+</body>
+</html>

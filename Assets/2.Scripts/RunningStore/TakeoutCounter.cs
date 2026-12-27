@@ -162,7 +162,7 @@ namespace Oisiku.Boxes
         }
         internal void RefreshUI(BoxBarUI ui)
         {
-            ui.Label("Status",$"Day {day.Day}   {day.Clock}   {day.Status}    보유 {Balance:N0}원    매출 {Revenue:N0}원    평판 {Reputation}    매장 {customers.Count}명    대기 {line.Count}명    T 태블릿");
+            ui.Label("Status",$"{Balance:N0}냥");
             ui.Panel("Packing Panel",Ready && !cashier);
             ui.Label("Packing",Packing);
             bool report=day.Phase==DayPhase.Report;
