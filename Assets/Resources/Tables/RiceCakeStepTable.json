@@ -26,6 +26,10 @@
         {"ID": 100602, "RiceCakeID": 1006, "StepOrder": 2, "StepType": "FillSteamer"},
         {"ID": 100603, "RiceCakeID": 1006, "StepOrder": 3, "StepType": "TopPizza"},
         {"ID": 100605, "RiceCakeID": 1006, "StepOrder": 4, "StepType": "Bake"},
-        {"ID": 100604, "RiceCakeID": 1006, "StepOrder": 5, "StepType": "Slice"}
+        {"ID": 100604, "RiceCakeID": 1006, "StepOrder": 5, "StepType": "Slice"},
+        {"ID": 100701, "RiceCakeID": 1007, "StepOrder": 1, "StepType": "MixFlour"},
+        {"ID": 100702, "RiceCakeID": 1007, "StepOrder": 2, "StepType": "FillSteamer"},
+        {"ID": 100703, "RiceCakeID": 1007, "StepOrder": 3, "StepType": "팥앙금"},
+        {"ID": 100704, "RiceCakeID": 1007, "StepOrder": 4, "StepType": "떡빚기"}
     ]
 }

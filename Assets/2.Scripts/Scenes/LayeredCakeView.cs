@@ -9,12 +9,13 @@ namespace RainbowBridge
         private Mesh cube;
         private readonly Dictionary<int, Texture2D> textures = new();
 
-        public void Apply(Renderer piece, RiceCakeTable.Row recipe)
+        public void Apply(Renderer piece, RiceCakeTable.Row recipe, Transform cutPiece)
         {
             var filter = piece.GetComponent<MeshFilter>();
             if (!cube)
             {
-                cube = Object.Instantiate(filter.sharedMesh);
+                // 추가: 찹쌀떡을 담았던 진열 칸 대신 절단대의 사각 조각을 원본으로 사용한다.
+                cube = Object.Instantiate(cutPiece.GetComponent<MeshFilter>().sharedMesh);
                 cube.name = "Layered Rice Cake";
                 Vector3[] vertices = cube.vertices;
                 var uv = new Vector2[vertices.Length];

@@ -343,6 +343,16 @@ namespace RainbowBridge
             mixed = 0;
         }
 
+        // 추가: 한 판분에서 미리 덜어 둔 팥과 설탕은 가스레인지에서만 사용한다.
+        public Transform TakeFilling(int id)
+        {
+            var item = remaining.Find(candidate => candidate.id == id);
+            remaining.Remove(item);
+            total--;
+            mixCount--;
+            return item.model;
+        }
+
         public void ArrangeAtBasin()
         {
             for (int i = 0; i < remaining.Count; i++)

@@ -47,8 +47,15 @@ namespace RainbowBridge
                     steps.Add(step);
                 }
 
-                // 모든 메뉴는 마지막에 한 번 자른 뒤 완성품을 전달한다.
-                if (steps.Count < 2 || steps.IndexOf(SeolgiCooking.Step.Slice) != steps.Count - 1)
+                // 추가: 찹쌀떡은 칼로 자르는 대신 앙금을 감싸 빚어서 완성한다.
+                bool filled = steps.Contains(SeolgiCooking.Step.떡빚기) || steps.Contains(SeolgiCooking.Step.팥앙금);
+                if (filled && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixFlour,
+                    SeolgiCooking.Step.FillSteamer, SeolgiCooking.Step.팥앙금, SeolgiCooking.Step.떡빚기 }))
+                {
+                    Debug.LogError($"[RiceCakeStepTable] {group.Key}의 반죽 → 찜기 → 팥앙금 → 떡빚기 순서를 확인하세요.");
+                    return false;
+                }
+                if (!filled && (steps.Count < 2 || steps.IndexOf(SeolgiCooking.Step.Slice) != steps.Count - 1))
                 {
                     Debug.LogError($"[RiceCakeStepTable] {group.Key}의 마지막 단계에만 Slice를 한 번 지정하세요.");
                     return false;
