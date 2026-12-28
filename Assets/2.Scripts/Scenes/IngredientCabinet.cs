@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using TMPro;
 
 namespace RainbowBridge
@@ -27,6 +28,8 @@ namespace RainbowBridge
         [SerializeField] private Transform tray;
         [SerializeField] private Camera playerView;
         [Header("서랍장 재료 선택")]
+        [SerializeField] private Oisiku.Boxes.StoreKitchen kitchen;
+        private int pendingMenuChanges;
         [SerializeField] private Transform cameraAnchor;
         [SerializeField] private RectTransform pickingPanel;
         [SerializeField] private GameObject storeHud;
@@ -85,7 +88,8 @@ namespace RainbowBridge
             }
         }
 
-        public bool HasTray => remaining.Count > 0;
+        // 추가: 서랍 안에서 고르는 중인 재료는 Enter로 확정하기 전까지 조리 시작으로 보지 않는다.
+        public bool HasTray => remaining.Count > 0 && (!IsPicking || closing);
         public string Progress => $"재료   {total - remaining.Count} / {total}";
 
         private void Awake()
@@ -108,8 +112,23 @@ namespace RainbowBridge
         public bool TryOpen(RiceCakeTable.Row recipe, out string error)
         {
             error = "한 판에 필요한 재료 자리 또는 모델을 확인하세요";
-            if (IsPicking || HasTray || recipe.GramsPerTray.Count > slots.Length) return false;
+            if (IsPicking || HasTray) return false;
 
+            if (!PrepareMenu(recipe)) return false;
+            pendingMenuChanges = 0;
+            storeHud.SetActive(false);
+            originalPosition = playerView.transform.position;
+            originalRotation = playerView.transform.rotation;
+            openFraction = 0f;
+            closing = false;
+            error = null;
+            RefreshChecklist();
+            return true;
+        }
+
+        private bool PrepareMenu(RiceCakeTable.Row recipe)
+        {
+            if (recipe.GramsPerTray.Count > slots.Length) return false;
             var table = TableManager.Instance.GetTable<RiceIngredientTable>();
             foreach (var entry in recipe.GramsPerTray)
             {
@@ -118,16 +137,40 @@ namespace RainbowBridge
                 item.label = table.GetData(entry.Key).Name;
             }
 
-            storeHud.SetActive(false);
             pickingRecipe = recipe;
             total = recipe.GramsPerTray.Count;
-            originalPosition = playerView.transform.position;
-            originalRotation = playerView.transform.rotation;
-            openFraction = 0f;
-            closing = false;
-            error = null;
-            RefreshChecklist();
             return true;
+        }
+
+        // 추가: 매장의 Q 순서를 공유하고, 새 메뉴에 쓸 수 있는 재료만 쟁반에 남긴다.
+        private void ChangeMenu()
+        {
+            while (pendingMenuChanges > 0)
+            {
+                kitchen.Cycle();
+                pendingMenuChanges--;
+            }
+
+            if (!PrepareMenu(kitchen.Current))
+            {
+                CloseDrawer(false);
+                return;
+            }
+
+            for (int i = remaining.Count - 1; i >= 0; i--)
+            {
+                Ingredient item = remaining[i];
+                if (pickingRecipe.GramsPerTray.TryGetValue(item.id, out int grams) &&
+                    pantry.GetGrams(item.id) >= grams) continue;
+
+                Place(item, item.shelf, Vector3.zero);
+                remaining.RemoveAt(i);
+            }
+
+            for (int i = 0; i < remaining.Count; i++)
+                remaining[i].trayIndex = i;
+            ShowTray();
+            RefreshChecklist();
         }
 
         public void TickPicking(float deltaTime, Vector2 pointer, bool clicked, bool cancel, bool confirm)
@@ -149,6 +192,10 @@ namespace RainbowBridge
                 }
                 return;
             }
+            // 이동 애니메이션이 끝나면 그동안 누른 Q 횟수만큼 전환한다.
+            if (kitchen && Keyboard.current?.qKey.wasPressedThisFrame == true)
+                pendingMenuChanges++;
+
             if (openFraction < 1f) return;
             if (pantry == null) return; // 창고 미연결 시 픽킹 비활성(NRE 방지)
 
@@ -162,6 +209,11 @@ namespace RainbowBridge
             if (movingItem != null)
             {
                 MoveIngredient(deltaTime);
+                return;
+            }
+            if (pendingMenuChanges > 0)
+            {
+                ChangeMenu();
                 return;
             }
             if (confirm && remaining.Count == total)
@@ -247,6 +299,7 @@ namespace RainbowBridge
             if (!pantry.TryConsumeTray(pickingRecipe, out string shortage))
             {
                 FinishBatch();
+                ShowTray();
                 RefreshChecklist();
                 instruction.text = shortage + "   ·   다시 선택하거나 ESC로 취소하세요";
                 return;
@@ -271,7 +324,7 @@ namespace RainbowBridge
                     ? new Color32(255, 119, 119, 255) : new Color32(255, 227, 160, 255);
                 item.caption.transform.parent.gameObject.SetActive(!picked);
             }
-            checklist.text = "";   // 정보 최소화: 재료 목록·그람 제거(모델 옆 이름표로 충분)
+            checklist.text = kitchen ? $"{pickingRecipe.Name}   ·   Q 메뉴 변경" : pickingRecipe.Name;
             string action = remaining.Count == total ? "Enter 출발" : "클릭해 담기";
             instruction.text = $"{remaining.Count}/{total}   ·   {action}   ·   ESC";
         }

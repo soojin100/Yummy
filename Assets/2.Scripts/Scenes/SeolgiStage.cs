@@ -17,6 +17,9 @@ namespace RainbowBridge
         [SerializeField] private GameObject[] carriedItems;
         [SerializeField] private Renderer[] carriedFood;
         [SerializeField] private GameObject cutGuide;
+        [SerializeField] private Transform cutStart;
+        [SerializeField] private Transform cutEnd;
+        [SerializeField] private Transform[] cutMarks;
         [SerializeField] private GameObject[] stepModels;
         [SerializeField] private Renderer[] flourSurfaces;
 
@@ -37,6 +40,8 @@ namespace RainbowBridge
 
         [Header("딸기")]
         [SerializeField] private Transform tongs;
+        // 추가: 손질용 딸기만 묶어 도마와 카메라는 항상 유지한다.
+        [SerializeField] private GameObject prepStrawberries;
         [SerializeField] private GameObject[] caps;
         [SerializeField] private Transform rotor;
         [SerializeField] private Transform chunks;
@@ -55,7 +60,21 @@ namespace RainbowBridge
 
         public int CubeCount => sugar.Length;
         public int BinCount => piles.Length;
-        public float PickedFraction => (float)System.Array.FindAll(caps, cap => !cap.activeSelf).Length / caps.Length;
+        public float PickedFraction
+        {
+            get
+            {
+                int total = 0;
+                int picked = 0;
+                foreach (GameObject cap in caps)
+                {
+                    if (!cap) continue;
+                    total++;
+                    if (!cap.activeSelf) picked++;
+                }
+                return total == 0 ? 0f : (float)picked / total;
+            }
+        }
 
         [Header("삼색 반죽과 찜기")]
         [SerializeField] private Transform[] upperPiles;
@@ -106,8 +125,8 @@ namespace RainbowBridge
         private bool knifeVisible;
         private bool inUse;
         private float spin;
-        private float bladeOffset;
-        private bool sliced;
+        private int currentMark;
+        private Vector3 knifeScale;
 
         // 카메라 위치와 회전은 설비별 자식 Transform에서만 읽는다.
         public void Enter(Color color, SeolgiCooking.Step step)
@@ -119,6 +138,7 @@ namespace RainbowBridge
             savedPosition = playerCamera.localPosition;
             savedRotation = playerCamera.localRotation;
             knifeRest = knife.localPosition;
+            knifeScale = knife.localScale;
             knifeRotation = knife.localRotation;
             knifeVisible = knife.gameObject.activeSelf;
             inUse = true;
@@ -153,15 +173,17 @@ namespace RainbowBridge
             playerCamera.SetLocalPositionAndRotation(savedPosition, savedRotation);
             view.fieldOfView = savedFieldOfView;
             knife.SetLocalPositionAndRotation(knifeRest, knifeRotation);
+            knife.localScale = knifeScale;
             knife.gameObject.SetActive(knifeVisible);
             slab.SetActive(false);
             foreach (Transform piece in pieces) piece.gameObject.SetActive(false);
-            cutGuide.SetActive(false);
+            HideCutGuide();
+            foreach (Transform mark in cutMarks) mark.gameObject.SetActive(false);
             stepModels[(int)SeolgiCooking.Step.StackSugar].SetActive(false);
             stepModels[(int)SeolgiCooking.Step.FillSteamer].SetActive(true);
             stream.gameObject.SetActive(false);
             ladle.gameObject.SetActive(false);
-            tongs.gameObject.SetActive(false);
+            HideBerries();
             heatLight.SetActive(false);
             pizzaBoard.SetActive(false);
             Paint(ovenLamp, new Color32(65, 65, 68, 255));
@@ -247,7 +269,7 @@ namespace RainbowBridge
             stepModels[(int)SeolgiCooking.Step.StackSugar].SetActive(seasoning);
             stepModels[(int)SeolgiCooking.Step.FillSteamer].SetActive(!seasoning);
             ladle.gameObject.SetActive(step == SeolgiCooking.Step.FillSteamer);
-            tongs.gameObject.SetActive(step == SeolgiCooking.Step.RemoveStems);
+            if (step != SeolgiCooking.Step.RemoveStems) HideBerries();
             bool cutting = step == SeolgiCooking.Step.Slice;
             knife.gameObject.SetActive(cutting);
             cutGuide.SetActive(cutting);
@@ -265,11 +287,10 @@ namespace RainbowBridge
             }
             stream.gameObject.SetActive(false);
             spin = 0f;
-            sliced = false;
+            currentMark = 0;
             if (cutting)
             {
                 foreach (Transform piece in pieces) piece.gameObject.SetActive(false);
-                knife.localRotation = slab.transform.localRotation * Quaternion.Euler(0f, 90f, 0f);
             }
         }
 
@@ -414,8 +435,17 @@ namespace RainbowBridge
 
         public void ResetBerries()
         {
-            foreach (var cap in caps) cap.SetActive(true);
+            foreach (GameObject cap in caps)
+                if (cap) cap.SetActive(true);
+            if (prepStrawberries) prepStrawberries.SetActive(true);
+            tongs.gameObject.SetActive(true);
             MoveTongs(Vector2.zero);
+        }
+
+        public void HideBerries()
+        {
+            if (prepStrawberries) prepStrawberries.SetActive(false);
+            if (tongs) tongs.gameObject.SetActive(false);
         }
 
         public void MoveTongs(Vector2 tip)
@@ -429,7 +459,7 @@ namespace RainbowBridge
             Vector3 tip = tongs.TransformPoint(new Vector3(0f, 0f, 0.012f));
             foreach (GameObject cap in caps)
             {
-                if (!cap.activeSelf) continue;
+                if (!cap || !cap.activeInHierarchy) continue;
                 Vector3 offset = cap.transform.InverseTransformPoint(tip);
                 if (offset.x * offset.x + offset.z * offset.z > 0.065f * 0.065f) continue;
 
@@ -622,37 +652,106 @@ namespace RainbowBridge
             return overlap;
         }
 
-        public void GuideKnife(float horizontal, float progress)
+        // 추가: 카메라 각도와 화면 해상도에 관계없이 안내선 평면에서 실제 칼의 위치를 구한다.
+        public void SetCutLine(bool vertical, float fraction)
         {
-            bladeOffset = Mathf.Clamp(horizontal, -1f, 1f) * 0.4f;
-            PositionKnife(0.17f, Mathf.Lerp(0.18f, -0.18f, progress));
+            Transform cake = slab.transform;
+            float height = pizzaBoard.activeSelf ? 0.135f : cake.localScale.y * 0.5f + 0.006f;
+            Vector3 center = cake.position + cake.up * height;
+            Vector3 across = vertical ? cake.right : -cake.forward;
+            Vector3 direction = vertical ? -cake.forward : cake.right;
+            float width = vertical ? cake.localScale.x : cake.localScale.z;
+            float length = vertical ? cake.localScale.z : cake.localScale.x;
+
+            Transform guide = cutGuide.transform;
+            guide.SetPositionAndRotation(center + across * ((fraction - 0.5f) * width),
+                Quaternion.LookRotation(direction, cake.up));
+            guide.localScale = new Vector3(0.009f, 0.003f, length);
+            cutStart.position = guide.position - direction * (length * 0.5f);
+            cutEnd.position = guide.position + direction * (length * 0.5f);
+            cutStart.gameObject.SetActive(true);
+            cutEnd.gameObject.SetActive(true);
+            knife.rotation = guide.rotation * Quaternion.Euler(0, 90, 0);
+            knife.localScale = new Vector3(0.115f, 0.085f, 0.014f);
+            DrawCut(0, 0);
         }
 
-        private void PositionKnife(float height, float depth)
+        public bool TryCutPosition(Vector2 pointer, out float along, out float offset)
         {
-            knife.localPosition = slab.transform.localPosition + new Vector3(bladeOffset, height, depth);
+            Transform guide = cutGuide.transform;
+            Ray ray = view.ScreenPointToRay(pointer);
+            var plane = new Plane(guide.up, guide.position);
+            along = offset = 0;
+            if (!plane.Raycast(ray, out float distance)) return false;
+
+            Vector3 delta = ray.GetPoint(distance) - cutStart.position;
+            along = Vector3.Dot(delta, guide.forward) / guide.localScale.z;
+            offset = Vector3.Dot(delta, guide.right);
+            return true;
         }
 
-        public void Cut(float progress, int columns, int rows)
+        public void DrawCut(float progress, float offset)
         {
-            PositionKnife(0.17f - 0.13f * Mathf.Sin(progress * Mathf.PI), -0.18f);
-            if (progress < 0.5f || sliced) return;
+            Transform guide = cutGuide.transform;
+            Vector3 tip = Vector3.Lerp(cutStart.position, cutEnd.position, progress);
+            float lift = progress > 0 ? 0.014f : 0.055f;
+            knife.position = tip + guide.right * offset + guide.up * lift - guide.forward * 0.05f;
+            if (currentMark >= cutMarks.Length) return;
 
-            sliced = true;
-            cutGuide.SetActive(false);
+            Transform trail = cutMarks[currentMark];
+            trail.gameObject.SetActive(progress > 0);
+            trail.SetPositionAndRotation((cutStart.position + tip) * 0.5f + guide.up * 0.003f, guide.rotation);
+            trail.localScale = new Vector3(0.012f, 0.003f, guide.localScale.z * progress);
+        }
+
+        // 이미 자른 경계까지만 나누고, 남은 영역은 한 덩어리로 유지한다.
+        public void CompleteCut(int completed, int columns, int rows)
+        {
+            DrawCut(1, 0);
+            if (!pizzaBoard.activeSelf && currentMark < cutMarks.Length)
+                cutMarks[currentMark].gameObject.SetActive(false);
+            currentMark++;
             slab.SetActive(false);
-            Transform tray = slab.transform;
-            int count = Mathf.Min(pieces.Length, columns * rows);
-            for (int i = 0; i < count; i++)
+            int vertical = Mathf.Min(completed, columns - 1);
+            int horizontal = completed - vertical;
+            int index = 0;
+            for (int row = 0; row <= horizontal; row++)
             {
-                Transform piece = pieces[i];
-                float x = (i % columns + 0.5f) / columns - 0.5f;
-                float z = (i / columns + 0.5f) / rows - 0.5f;
-                piece.position = tray.TransformPoint(new Vector3(x, 0f, z));
-                piece.rotation = tray.rotation;
-                piece.localScale = Vector3.Scale(tray.localScale, new Vector3(0.87f / columns, 1.25f, 0.87f / rows));
-                piece.gameObject.SetActive(true);
+                float top = (float)row / rows;
+                float bottom = row == horizontal ? 1f : (float)(row + 1) / rows;
+                for (int column = 0; column <= vertical; column++)
+                {
+                    float left = (float)column / columns;
+                    float right = column == vertical ? 1f : (float)(column + 1) / columns;
+                    if (index < pieces.Length)
+                        ShowPiece(pieces[index++], left, right, top, bottom);
+                }
             }
+
+            if (completed == columns + rows - 2)
+            {
+                knife.gameObject.SetActive(false);
+                HideCutGuide();
+            }
+        }
+
+        private void ShowPiece(Transform piece, float left, float right, float top, float bottom)
+        {
+            Transform cake = slab.transform;
+            Vector3 center = new Vector3((left + right - 1) * 0.5f, 0, (1 - top - bottom) * 0.5f);
+            piece.SetPositionAndRotation(cake.TransformPoint(center), cake.rotation);
+            Vector3 size = cake.localScale;
+            size.x = size.x * (right - left) - 0.009f;
+            size.z = size.z * (bottom - top) - 0.009f;
+            piece.localScale = size;
+            piece.gameObject.SetActive(true);
+        }
+
+        private void HideCutGuide()
+        {
+            cutGuide.SetActive(false);
+            cutStart.gameObject.SetActive(false);
+            cutEnd.gameObject.SetActive(false);
         }
     }
 }

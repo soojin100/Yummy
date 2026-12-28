@@ -101,7 +101,10 @@ namespace RainbowBridge
         private float travel;
         private bool dragging;
         private float cutError;
-        private float depth;
+        private float cutProgress;
+        private float lastOffset;
+        private int completedCuts;
+        private int cutPoints;
 
         public bool IsCooking { get; private set; }
         public int Grade { get; private set; }
@@ -186,7 +189,8 @@ namespace RainbowBridge
             if (entering)
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
-                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough || CurrentStep == Step.팥앙금)
+                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
+                    CurrentStep == Step.팥앙금 || (CurrentStep == Step.Slice && CutCount > 0))
                 {
                     SelectingIngredient = true;
                     EnableIngredientCursor();
@@ -321,11 +325,14 @@ namespace RainbowBridge
                     mochi.BeginShaping(title, liveRating);
                     break;
                 case Step.Slice:
-                    title.text = "자르기   ·   칼을 중심선에 맞추고 왼쪽 버튼을 누른 채 아래로 그으세요";
-                    dragging = false;
-                    depth = 0f;
-                    tool.x = -0.43f;
-                    stage.GuideKnife(tool.x, depth);
+                    completedCuts = cutPoints = 0;
+                    if (CutCount == 0)
+                    {
+                        FinishStep(4);
+                        break;
+                    }
+                    PrepareCut();
+                    liveRating.text = "한 줄씩 자르세요";
                     break;
             }
         }
@@ -424,7 +431,7 @@ namespace RainbowBridge
                     if (mochi.TickShaping(deltaTime, tap, out int rhythmScore)) FinishStep(rhythmScore);
                     break;
                 case Step.Slice:
-                    CutAlongLine(delta, held);
+                    CutAlongLine(mouse.position.ReadValue(), clicked, held);
                     break;
             }
         }
@@ -554,28 +561,74 @@ namespace RainbowBridge
             FinishStep(Mathf.RoundToInt((float)sugarScore / stage.CubeCount));
         }
 
-        private void CutAlongLine(Vector2 delta, bool held)
+        // 추가: 한 줄을 끝까지 그어야 다음 줄로 넘어간다. 중단한 줄만 다시 시작한다.
+        private int CutCount => columns + rows - 2;
+        private bool VerticalCut => completedCuts < columns - 1;
+
+        private void PrepareCut()
         {
-            float previousX = tool.x;
-            tool.x = Mathf.Clamp(tool.x + delta.x / 195f, -1f, 1f);
-            if (!held)
+            dragging = false;
+            cutError = cutProgress = 0f;
+            int line = VerticalCut ? completedCuts + 1 : completedCuts - columns + 2;
+            int divisions = VerticalCut ? columns : rows;
+            stage.SetCutLine(VerticalCut, (float)line / divisions);
+            string direction = VerticalCut ? "세로 ↓" : "가로 →";
+            title.text = $"자르기 {completedCuts + 1}/{CutCount}   ·   {direction}   초록 점에서 노란 점까지 드래그하세요";
+        }
+
+        private void CutAlongLine(Vector2 pointer, bool clicked, bool held)
+        {
+            if (!stage.TryCutPosition(pointer, out float along, out float distance)) return;
+            if (!dragging)
             {
-                if (dragging) mistakes++;
-                dragging = false;
-                cutError = depth = 0f;
-            }
-            else
-            {
+                if (!clicked) return;
+                if (Mathf.Abs(along) > 0.09f || Mathf.Abs(distance) > 0.045f)
+                {
+                    liveRating.text = "초록 점에서 시작하세요";
+                    return;
+                }
                 dragging = true;
-                float next = Mathf.Clamp01(depth - delta.y / 152f);
-                float deviation = (Mathf.Abs(previousX) + Mathf.Abs(tool.x)) * 0.5f;
-                cutError += Mathf.Abs(next - depth) * deviation + Mathf.Max(0f, depth - next) * 0.15f;
-                depth = next;
+                lastOffset = distance;
             }
 
-            stage.GuideKnife(tool.x, depth);
-            float offset = dragging ? cutError : Mathf.Abs(tool.x);
-            Report(depth, 4 - mistakes - Mathf.FloorToInt(offset / 0.041f));
+            // 선에서 멀리 벗어나 다른 칸을 가르거나 중간에 놓으면 진행 중인 칼자국만 지운다.
+            if (Mathf.Abs(distance) > 0.067f || along < cutProgress - 0.16f || (!held && along < 0.97f))
+            {
+                mistakes++;
+                PrepareCut();
+                liveRating.text = "이 줄만 다시 그어 주세요";
+                return;
+            }
+
+            float progress = Mathf.Clamp01(along);
+            float advance = Mathf.Max(0f, progress - cutProgress);
+            cutError += advance * (Mathf.Abs(lastOffset) + Mathf.Abs(distance)) * 0.5f;
+            lastOffset = distance;
+            cutProgress += advance;
+            stage.DrawCut(cutProgress, distance);
+
+            float meanError = cutError / Mathf.Max(0.01f, cutProgress);
+            int score = Mathf.Clamp(4 - Mathf.FloorToInt(meanError / 0.011f) - mistakes, 0, 4);
+            if (cutProgress < 0.97f)
+            {
+                liveRating.text = $"{cutProgress:P0}   ·   {Ratings[score]}";
+                return;
+            }
+
+            cutPoints += score;
+            completedCuts++;
+            stage.CompleteCut(completedCuts, columns, rows);
+            if (completedCuts == CutCount)
+            {
+                EndSelection();
+                FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                return;
+            }
+
+            mistakes = 0;
+            inputReady = !held;
+            PrepareCut();
+            liveRating.text = $"{completedCuts}줄 완료   ·   {Ratings[score]}";
         }
 
         // 추가: 두 재료의 배치 순서는 자유다. 모두 놓은 뒤 치즈 단계로 넘어간다.
@@ -724,13 +777,8 @@ namespace RainbowBridge
             resultTime = Mathf.Max(0f, resultTime - deltaTime);
             if (CurrentStep == Step.TopPizza)
                 stage.UpdateCheese(tool, droppedCheese, deltaTime);
-            if (CurrentStep == Step.Slice)
-            {
-                float progress = 1f - resultTime / resultSeconds;
-                stage.Cut(progress, columns, rows);
-            }
-
             if (resultTime > 0f || StartNextDough()) return;
+            if (CurrentStep == Step.RemoveStems) stage.HideBerries();
             panel.SetActive(false);
             cameraMove = CameraMove.ToPlayer;
             travelTime = 0f;
