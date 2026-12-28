@@ -23,7 +23,7 @@ namespace Oisiku.Boxes
         {
             bag=GetComponent<FiveBoxInventory>();
             input=GetComponent<BoxInput>();
-            counter=FindObjectOfType<TakeoutCounter>();
+            counter=FindFirstObjectByType<TakeoutCounter>();
             if(!canvas || !counter){enabled=false;return;}
             tablet=counter.GetComponent<PriceTablet>();
             layout=counter.GetComponent<ShopLayout>();

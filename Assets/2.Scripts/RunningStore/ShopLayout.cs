@@ -156,26 +156,21 @@ namespace Oisiku.Boxes
         {
             yield return (desk.entrance.position,"입구");
             yield return (desk.exit.position,"출구");
-            if(desk.basketRack) yield return (desk.BasketDrop,"장바구니 거치대");
-            if(desk.returns)
-            {
-                yield return (desk.returns.position,"장바구니 반납 위치");
-                yield return (desk.BasketPickup,"장바구니 회수 통로");
-            }
+            if(desk.basketRack) yield return (desk.basketRack.position+desk.basketRack.forward*.83f-Vector3.up*.75f,"장바구니 거치대");
             var staff=desk.GetComponent<ShopStaff>();
             Vector3 register;
             if(staff.TryRegister(out register)) yield return (register,"계산 직원 자리");
             for(int i=0;i<desk.maxGuests;i++)
                 yield return (desk.first.position-desk.first.forward*i*desk.spacing,"계산 대기열 "+(i+1));
-            foreach(var stand in FindObjectsOfType<BoxStand>())
+            foreach(var stand in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
                 if(stand.transform!=moving && stand.gameObject.scene==gameObject.scene)
                     foreach(var pt in AccessPoints(stand.transform)) yield return pt;
             foreach(var s in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
                 if(s.transform!=moving) foreach(var pt in AccessPoints(s.transform)) yield return pt;
-            foreach(var table in FindObjectsOfType<DiningTable>())
+            foreach(var table in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 if(table.transform!=moving && table.gameObject.scene==gameObject.scene)
                     foreach(var pt in AccessPoints(table.transform)) yield return pt;
-            foreach(var a in FindObjectsOfType<NavMeshAgent>())
+            foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if(a.gameObject.scene==gameObject.scene && a.enabled && a.isOnNavMesh)
                     yield return (a.transform.position,"손님 또는 직원 위치");
         }
@@ -204,16 +199,16 @@ namespace Oisiku.Boxes
                     if(area.Intersects(bounds)) return false;
                 }
             }
-            foreach(var cells in FindObjectsOfType<FurnitureCells>())
+            foreach(var cells in FindObjectsByType<FurnitureCells>(FindObjectsSortMode.None))
                 if(cells.transform!=moving && cells.gameObject.scene==gameObject.scene && area.Intersects(cells.area)) return false;
             Vector3 center=Center;
             float w=(heading%2==0?size.x:size.z)/2, h=(heading%2==0?size.z:size.x)/2;
             if(Mathf.Abs(center.x)+w>6.001f || center.z+h>5.001f || center.z-h<5-Depth-.001f) return false;
             if((player.transform.position-center).sqrMagnitude<1.3f) return false;
-            foreach(var a in FindObjectsOfType<NavMeshAgent>())
+            foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if(a.gameObject.scene==gameObject.scene && (a.transform.position-center).sqrMagnitude<2.4f) return false;
             // 의자는 착석을 위해 콜라이더가 없으므로 가구 배치 시 따로 검사한다.
-            foreach(var t in FindObjectsOfType<DiningTable>())
+            foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
             {
                 if(t.transform==moving || t.gameObject.scene!=gameObject.scene) continue;
                 Vector3 delta=t.Seat-center;
@@ -380,9 +375,9 @@ namespace Oisiku.Boxes
             var s=t.GetComponent<DisplaySlot>();
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && (s.Reserved>0 || (s.ingredients && s.ingredients.Count>0))) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
-            foreach(var a in FindObjectsOfType<CustomerController>()) if(a.Uses(t)) return true;
-            foreach(var a in FindObjectsOfType<StoreWorker>()) if(a.Uses(t)) return true;
+            if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
+            foreach(var a in FindObjectsByType<CustomerController>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
+            foreach(var a in FindObjectsByType<StoreWorker>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             return false;
         }
         public string Lift(BoxInput player,Transform t)

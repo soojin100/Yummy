@@ -680,7 +680,10 @@ namespace RainbowBridge
         {
             string serviceMode = DineInUnlocked && selectedMenu.CountsForDining ? "포장 + 매장" : "포장 전용";
             string orderType = isDiningIn ? "매장" : "포장";
-            ui.sales.text = $"소담 떡집     {cash} 냥   /   판매 {salesCount}건";
+            // 위계: 작은 상호 · 큰 숫자(보유금) · 작은 보조정보
+            ui.sales.text =
+                $"<size=56%>Yummy</size>   <b><size=150%>{cash}</size></b><size=60%> 냥</size>" +
+                $"    <size=72%><alpha=#BB>· 판매 {salesCount}건</size>";
             ui.selection.text = $"선택  {selectedMenu.Name}   ·   {serviceMode}";
             ui.orderInfo.text = nextOrderDelay > 0f
                 ? "다음 손님 오는 중"

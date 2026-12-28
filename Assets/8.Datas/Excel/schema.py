@@ -1,0 +1,140 @@
+# -*- coding: utf-8 -*-
+"""
+Yummy 게임 데이터 테이블 스키마 정의 (단일 진실 공급원 / single source of truth).
+
+- Unity 로더(JsonTableLoader + JsonUtility.FromJson<TableFile<T>>)가 요구하는
+  JSON 형식은 항상  { "Rows": [ { ...row... }, ... ] }  이다.
+- 각 Row 의 필드 이름/순서/타입은 Assets/2.Scripts/Tables/*.cs 의 [Serializable] 클래스와
+  정확히 일치해야 한다 (JsonUtility 는 대소문자 구분, 타입 엄격).
+- 이 파일이 Excel 시트 ↔ JSON 변환의 기준이다. 타입은 여기서 강제하므로
+  Excel 에서 셀 서식이 틀어져도 올바른 JSON 이 생성된다.
+
+타입(type) 값:
+  "int"    : 정수.                  JSON 에 정수로 출력 (예: 30)
+  "float"  : 실수(항상 소수점 유지). JSON 에 소수로 출력 (예: 5.0)
+  "number" : 실수 필드지만 정수값이면 정수로 출력(원본 표기 보존용, BalanceTable.value)
+  "bool"   : 참/거짓.               JSON 에 true/false
+  "str"    : 문자열.
+  "enum"   : 문자열이되 allowed 목록만 허용(검증용). C# enum 과 매칭.
+"""
+
+# 각 테이블: 시트 이름, 출력 JSON 파일명(확장자 제외: Resources/Tables/<json>.json),
+#           키 컬럼(중복 검사용), 컬럼 목록 [(이름, 타입, {옵션})]
+TABLES = [
+    {
+        "sheet": "RiceCakeTable",
+        "json": "RiceCakeTable",
+        "key": "ID",
+        "csharp": "RiceCakeTable.Row (Assets/2.Scripts/Tables/RiceCakeTable.cs)",
+        "columns": [
+            ("ID",              "int",   {}),
+            ("Name",            "str",   {}),
+            ("DisplayOrder",    "int",   {}),
+            ("BasePrice",       "int",   {}),
+            ("GradeBonus",      "int",   {}),
+            ("ProductionCount", "int",   {}),
+            ("PiecesPerBox",    "int",   {}),
+            ("SteamTime",       "float", {}),
+            ("ColorHex",        "str",   {}),
+            ("RequiredMachine", "enum",  {"allowed": ["None", "Mill", "Juicer"]}),
+            ("CountsForDining", "bool",  {}),
+        ],
+    },
+    {
+        "sheet": "RiceCakeStepTable",
+        "json": "RiceCakeStepTable",
+        "key": "ID",
+        "csharp": "RiceCakeStepTable.Row (Assets/2.Scripts/Tables/RiceCakeStepTable.cs)",
+        "columns": [
+            ("ID",         "int", {}),
+            ("RiceCakeID", "int", {}),
+            ("StepOrder",  "int", {}),
+            # SeolgiCooking.Step enum 과 일치해야 함
+            ("StepType",   "enum", {"allowed": [
+                "GrindMugwort", "RemoveStems", "BlendStrawberries",
+                "MixFlour", "FillSteamer", "StackSugar", "Slice",
+            ]}),
+        ],
+    },
+    {
+        "sheet": "RecipeTable",
+        "json": "RecipeTable",
+        "key": "id",
+        "csharp": "RecipeTableRow (Assets/2.Scripts/Tables/RecipeTable.cs)",
+        "columns": [
+            ("id",          "str", {}),
+            ("displayName", "str", {}),
+            ("sellPrice",   "int", {}),
+            ("testScore",   "int", {}),
+            ("maxStar",     "int", {}),
+            ("expPerSale",  "int", {}),
+            ("star1Exp",    "int", {}),
+            ("star2Exp",    "int", {}),
+            ("star3Exp",    "int", {}),
+            ("star4Exp",    "int", {}),
+            ("star5Exp",    "int", {}),
+        ],
+    },
+    {
+        "sheet": "BalanceTable",
+        "json": "BalanceTable",
+        "key": "key",
+        "csharp": "GameBalanceTable.Row (Assets/2.Scripts/Tables/GameBalanceTable.cs)",
+        "columns": [
+            ("key",   "str",    {}),
+            # C# 필드는 float 이지만 원본이 정수 표기이므로 정수값은 정수로 출력
+            ("value", "number", {}),
+        ],
+    },
+    {
+        "sheet": "SpeciesTable",
+        "json": "SpeciesTable",
+        "key": "id",
+        "csharp": "현재 로더 클래스 없음 — JSON 스키마만 존재 (Assets/Resources/Tables/SpeciesTable.json)",
+        "columns": [
+            ("id",              "str",  {}),
+            ("species",         "enum", {"allowed": [
+                "Hamster", "Cat", "Dog", "Ferret", "Otter", "RedPanda", "SugarGlider",
+                "Rabbit", "Frog", "Kiwi", "BabyPig", "Monkey", "BetaFish",
+            ]}),
+            ("displayName",     "str",  {}),
+            ("evolution",       "enum", {"allowed": [
+                "None", "AustralianRabbit", "Ostrich", "Boar", "Chimpanzee", "Gorilla",
+            ]}),
+            ("evolutionLevel",  "int",  {}),
+            ("evolution2",      "enum", {"allowed": [
+                "None", "AustralianRabbit", "Ostrich", "Boar", "Chimpanzee", "Gorilla",
+            ]}),
+            ("evolution2Level", "int",  {}),
+        ],
+    },
+    # ───────────────────────────────────────────────────────────────────────
+    # 신규 제안: 대화(Dialogue) 테이블.
+    #   현재 코드베이스에 대화 데이터가 전혀 없어 새로 추가하는 설계이다.
+    #   group 으로 한 대화를 묶고 order 로 줄 순서를 정한다. 멀티라인 텍스트 가능.
+    #   대응 C# 로더 예시는 README.md 참고.
+    # ───────────────────────────────────────────────────────────────────────
+    {
+        "sheet": "DialogueTable",
+        "json": "DialogueTable",
+        "key": "id",
+        "csharp": "신규 제안 — DialogueTable.Row (예시는 README.md 참고)",
+        "optional": True,  # 워크북에 시트가 없으면 조용히 건너뜀
+        "columns": [
+            ("id",      "str", {}),              # 고유 키 (예: intro_01)
+            ("group",   "str", {}),              # 대화 묶음 id (예: intro)
+            ("order",   "int", {}),              # group 내 줄 순서 (1,2,3...)
+            ("speaker", "str", {}),              # 화자 (종족/NPC 이름)
+            ("line",    "str", {}),              # 대사 (줄바꿈 가능)
+            ("emotion", "str", {"default": ""}), # 표정/연출 키 (선택)
+            ("next",    "str", {"default": ""}), # 분기/다음 id (선택)
+        ],
+    },
+]
+
+
+def get_table(sheet_name):
+    for t in TABLES:
+        if t["sheet"] == sheet_name:
+            return t
+    return None
