@@ -201,10 +201,10 @@ namespace Oisiku.Boxes
                     $"매출   {Revenue:N0}원",
                     $"판매 원가   {day.SoldCost:N0}원",
                     $"폐기 원가   {day.WasteCost:N0}원",
-                    $"가구·확장   {day.Investment:N0}원    채용비   {day.Hiring:N0}원",
+                    $"가구·확장   {day.Investment:N0}원    채용·퇴직금   {day.Hiring:N0}원",
                     $"급여   {day.Wages:N0}원",
                     $"순이익   {day.Profit:N0}원     보유 자금   {Balance:N0}원",
-                    $"오늘 평판 +{day.TodayPoints}     누적 평판 {Reputation}"}));
+                    $"오늘 평판 {day.TodayPoints:+0;-0;0}     누적 평판 {Reputation}"}));
                 if(ui.Button("NextDay","다음 날 준비"))
                 {
                     day.NextDay();customers.ResetGuests();Finish();

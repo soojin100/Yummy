@@ -27,12 +27,17 @@ namespace Oisiku.Boxes
         {
             var t=new GameObject("Dining set").AddComponent<DiningTable>();t.wood=mat;
             var hit=t.gameObject.AddComponent<BoxCollider>();hit.center=Vector3.up*.4f;hit.size=new Vector3(1.15f,.8f,.86f);
-            Part(t.transform,Vector3.up*.75f,new Vector3(1.15f,.1f,.86f),mat);
-            Part(t.transform,Vector3.up*.36f,new Vector3(.24f,.72f,.24f),mat);
-            t.chair=Part(t.transform,new Vector3(0,.42f,-1.12f),new Vector3(.55f,.1f,.5f),mat).transform;
-            Part(t.transform,new Vector3(0,.22f,-1.12f),new Vector3(.2f,.44f,.2f),mat);
-            Part(t.transform,new Vector3(0,.69f,-1.36f),new Vector3(.55f,.59f,.08f),mat);
+            t.chair=Frame(t.transform,mat);
             return t.transform;
+        }
+        internal static Transform Frame(Transform parent,Material mat)
+        {
+            Part(parent,Vector3.up*.75f,new Vector3(1.15f,.1f,.86f),mat);
+            Part(parent,Vector3.up*.36f,new Vector3(.24f,.72f,.24f),mat);
+            var seat=Part(parent,new Vector3(0,.42f,-1.12f),new Vector3(.55f,.1f,.5f),mat).transform;
+            Part(parent,new Vector3(0,.22f,-1.12f),new Vector3(.2f,.44f,.2f),mat);
+            Part(parent,new Vector3(0,.69f,-1.36f),new Vector3(.55f,.59f,.08f),mat);
+            return seat;
         }
         public bool Claim(CustomerController customer)
         {

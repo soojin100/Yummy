@@ -51,7 +51,7 @@ namespace Oisiku.Boxes
             return true;
         }
 
-        // G는 앞쪽 지지면을 찾고 R은 카메라 정면에서 발사한다.
+        // G starts at the held carton, R follows the aim direction.
         public bool TryRelease(Camera view,bool launch)
         {
             var box=Held;
@@ -60,29 +60,69 @@ namespace Oisiku.Boxes
             if(!shape || shape.isTrigger) return false;
             Vector3 scale=box.transform.localScale;
             Vector3 ext=Vector3.Scale(shape.size,new Vector3(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z)))*.5f;
-            Vector3 origin=view.transform.position;
-            Vector3 flat=Vector3.ProjectOnPlane(view.transform.forward,Vector3.up);
+            var origin=view.transform.position;
+            var flat=Vector3.ProjectOnPlane(view.transform.forward,Vector3.up);
             if(flat.sqrMagnitude<.001f) flat=transform.forward;
             flat.Normalize();
-            Quaternion rot=Quaternion.LookRotation(flat);
-            Vector3 dir=launch?view.transform.forward:flat;
-            float reach=Mathf.Max(releaseDistance,.6f);
-            Vector3 center=origin+dir*reach;
+            var rot=Quaternion.LookRotation(flat);
             const int mask=Physics.AllLayers;
             const QueryTriggerInteraction ignore=QueryTriggerInteraction.Ignore;
+            float reach=Mathf.Max(releaseDistance,.6f);
+            WasteBin bin=null;
+            if(launch && box.IsCarton && Physics.Raycast(origin,view.transform.forward,
+                out var aim,4f,mask,ignore)) bin=aim.collider.GetComponentInParent<WasteBin>();
+
+            var dir=launch && !bin ? view.transform.forward : flat;
+            if(bin) reach=Mathf.Min(reach,.65f);
+            var center=origin+dir*reach;
+            if(!launch)
+            {
+                if(box.IsCarton)
+                {
+                    center=box.transform.TransformPoint(shape.center);
+                    // Looking straight down can put the hand inside the player's capsule.
+                    float radius=TryGetComponent<CharacterController>(out var controller) ? controller.radius : .3f;
+                    float minimum=radius+ext.z+.06f;
+                    center+=flat*Mathf.Max(0,minimum-Vector3.Dot(center-origin,flat));
+                }
+                // Keep the actual release height unless a support intersects the carton.
+                var probe=center;
+                probe.y=Mathf.Max(origin.y+.22f,center.y);
+                if(!Physics.BoxCast(probe,ext,Vector3.down,out var floor,rot,4.5f,mask,ignore)
+                    || floor.normal.y<.7f || floor.collider.transform.IsChildOf(transform)) return false;
+                float restY=probe.y-floor.distance;
+                if(box.IsCarton && center.y<restY && floor.collider.TryGetComponent<TrayRack>(out var deck) && deck.mobile)
+                {
+                    // A downward view can put the virtual hand inside the cart's front edge.
+                    var local=deck.transform.InverseTransformPoint(center);
+                    local.x=Mathf.Clamp(local.x,-.18f,.18f);
+                    local.z=Mathf.Clamp(local.z,-.14f,.14f);
+                    center=deck.transform.TransformPoint(local);
+                }
+                center.y=box.IsCarton ? Mathf.Max(center.y,restY+.035f) : restY+.025f;
+                origin.y=center.y;
+                if(box.IsCarton)
+                {
+                    reach=Vector3.Distance(center,origin);
+                    dir=(center-origin).normalized;
+                }
+            }
+
             foreach(var c in Physics.OverlapBox(origin,ext,rot,mask,ignore))
                 if(!c.transform.IsChildOf(transform)) return false;
             foreach(var h in Physics.BoxCastAll(origin,ext,dir,rot,reach,mask,ignore))
                 if(!h.collider.transform.IsChildOf(transform)) return false;
-            if(!launch)
-            {
-                if(!Physics.BoxCast(center,ext,Vector3.down,out var floor,rot,4f,mask,ignore)
-                    || floor.normal.y<.7f || floor.collider.transform.IsChildOf(transform)) return false;
-                center+=Vector3.down*(floor.distance-.025f);
-            }
             if(Physics.CheckBox(center,ext,rot,mask,ignore)) return false;
             slots[Selected]=null;
             box.Release(center-rot*Vector3.Scale(shape.center,scale),rot,launch?dir*throwSpeed:Vector3.zero);
+            if(bin)
+            {
+                // Aim for the rim, without bypassing physical collisions along the trajectory.
+                var body=box.GetComponent<Rigidbody>();
+                var delta=bin.Opening+Vector3.up*ext.y-center;
+                float t=Mathf.Clamp(Vector3.ProjectOnPlane(delta,Vector3.up).magnitude/throwSpeed,.20f,.65f);
+                body.linearVelocity=delta*(1f/t+.5f*body.linearDamping)-Physics.gravity*(t*.5f);
+            }
             return true;
         }
 

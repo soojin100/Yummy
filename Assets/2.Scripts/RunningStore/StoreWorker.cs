@@ -8,6 +8,8 @@ namespace Oisiku.Boxes
         public string Status {get;private set;}="출근 중";
         ShopStaff staff;
         StaffRole job;
+        internal ServerDuty Duties=ServerDuty.All;
+        bool Handles(ServerDuty task)=>(Duties&task)!=0;
         NavMeshAgent agent;
         FiveBoxInventory bag;
         BoxStand stand;
@@ -15,19 +17,32 @@ namespace Oisiku.Boxes
         System.Action credit;
         float next,deadline;
         DiningTable table;
+        ShopStaff.Mess mess;
+        Transform broom;
+        float sweepStart;
+        Vector3 messScale;
+        float retryCleaning;
         public bool Uses(Transform t)=> (destination && destination.transform==t) || (stand && stand.transform==t) || (shelf && shelf.transform==t) || (table && table.transform==t);
-        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve,GetBasket,ReturnBasket,GetRaw,StockRaw,Cook,FinishCook,FetchTray,CartHandle,CartLoad,CartStock,CartUnload,CartPark }
+        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve,GetBasket,ReturnBasket,GetRaw,StockRaw,Cook,FinishCook,FetchTray,CartHandle,CartLoad,CartStock,CartUnload,CartPark,Intercept,ToMess,Sweeping }
         Step step;
         TakeoutCounter Desk=>staff.desk;
         public void Init(ShopStaff owner,NavMeshAgent nav,StaffRole role,System.Action done)
         {
-            staff=owner;agent=nav;job=role;credit=done;
+            staff=owner;agent=nav;SetUniform(role);credit=done;
             bag=gameObject.AddComponent<FiveBoxInventory>();
             bag.handPoint=new GameObject("Carry").transform;
             bag.handPoint.SetParent(transform,false);bag.handPoint.localPosition=new Vector3(0,.92f,.42f);
         }
         public void Recall()
         {
+            if(broom){Destroy(broom.gameObject);broom=null;}
+            if(mess!=null && mess.cleaner==this)
+            {
+                if(step==Step.Sweeping && mess.model) mess.model.localScale=messScale;
+                mess.cleaner=null;
+            }
+            mess=null;
+            if(staff && staff.Responder==this) staff.Responder=null;
             ReleaseCart();
             ReleaseKitchenJob();
             if(staff && Desk && Desk.basketRunner==this)
@@ -45,6 +60,13 @@ namespace Oisiku.Boxes
                 if(bag && bag.Held) bag.TryPlace(stand);
                 stand.reservedBy=null;
             }
+            if(bag && bag.Held)
+            {
+                // The original stand may have disappeared during reassignment.
+                var item=bag.Held;
+                bag.RemoveHeld(item);
+                item.Release(transform.position+Vector3.up*.45f,Quaternion.identity,Vector3.zero);
+            }
             if(table) table.Release(this);
             table=null;
             var tray=GetComponent<CheckoutTray>();if(tray) tray.Clear();
@@ -54,7 +76,16 @@ namespace Oisiku.Boxes
         {
             Recall();
             if(agent && agent.isOnNavMesh){agent.ResetPath();agent.isStopped=true;}
-            job=role;next=0;Status="업무 변경";
+            SetUniform(role);next=0;Status="업무 변경";
+        }
+        void SetUniform(StaffRole role)
+        {
+            job=role;
+            var tint=role==StaffRole.Guard ? new Color(.15f,.35f,.85f) : new Color(.15f,.72f,.44f);
+            var block=new MaterialPropertyBlock();
+            block.SetColor("_Color",tint);
+            block.SetColor("_BaseColor",tint);
+            foreach(var part in GetComponentsInChildren<Renderer>(true)) part.SetPropertyBlock(block);
         }
         void OnDisable()=>Recall();
         // 출입구를 막거나 다른 직원과 같은 곳에서 대기하지 않는다.
@@ -86,9 +117,22 @@ namespace Oisiku.Boxes
         {
             next=Time.time+1;
             if(job==StaffRole.Chef){FindBatch();return;}
+            if(job==StaffRole.Guard)
+            {
+                Status="경비 대기";
+                var guest=staff.Troublemaker;
+                if(guest && !staff.Responder && Go(guest.transform.position,Step.Intercept))
+                {
+                    staff.Responder=this;
+                    Status="진상 손님 대응 중";
+                    next=0;
+                }
+                return;
+            }
             if(job==StaffRole.Server)
             {
                 Status="서빙 대기";
+                if(Handles(ServerDuty.Tables))
                 foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 {
                     if(t.gameObject.scene!=gameObject.scene || !t.Assign(this)) continue;
@@ -101,14 +145,30 @@ namespace Oisiku.Boxes
                     }
                     Recall();
                 }
-                return;
+                if(Handles(ServerDuty.Cleaning) && Time.time>=retryCleaning)
+                {
+                    foreach(var spot in staff.messes)
+                    {
+                        if(spot.cleaner || !Go(spot.Position,Step.ToMess)) continue;
+                        spot.cleaner=this;
+                        mess=spot;
+                        Status="청소하러 이동 중";
+                        next=0;
+                        return;
+                    }
+                }
             }
-            Status="진열 대기";
-            if(!Desk.basketRunner && Desk.returns && Desk.returns.childCount>0 && Desk.basketRack &&
+            Status="서빙·진열 대기";
+            if(Handles(ServerDuty.Baskets) && !Desk.basketRunner && Desk.returns && Desk.returns.childCount>0 && Desk.basketRack &&
                 Go(Desk.BasketPickup,Step.GetBasket))
             {
                 Desk.basketRunner=this;
                 Status="장바구니 회수 중";
+                return;
+            }
+            if(!Handles(ServerDuty.Cakes))
+            {
+                if(Desk.kitchen && Handles(ServerDuty.Ingredients)) FindIngredients();
                 return;
             }
             var slots=Desk.shelfRoot.GetComponentsInChildren<DisplaySlot>();
@@ -122,7 +182,7 @@ namespace Oisiku.Boxes
                     shelf=dest;stand=s;s.reservedBy=bag;Status="상품 수령 중";return;
                 }
             }
-            if(Desk.kitchen) FindIngredients();
+            if(Desk.kitchen && Handles(ServerDuty.Ingredients)) FindIngredients();
         }
         void WorkRegister()
         {
@@ -148,10 +208,52 @@ namespace Oisiku.Boxes
         void Update()
         {
             if(!staff || !agent || !agent.isOnNavMesh) return;
-            if(driving) FollowCart();
+            if(driving && !FollowCart()) return;
             if(Time.time<next) return;
             if(job==StaffRole.Cashier){WorkRegister();return;}
             if(job==StaffRole.Rest){Status="휴식";next=Time.time+.5f;WaitAwayFromDoor();return;}
+            if(step==Step.Sweeping)
+            {
+                if(mess==null || !mess.model || (transform.position-mess.Position).sqrMagnitude>1f)
+                {Recall();return;}
+                float progress=Mathf.Clamp01((Time.time-sweepStart)/Mathf.Max(.1f,staff.sweepSeconds));
+                float swing=Mathf.Sin(progress*Mathf.PI*6);
+                var head=mess.Position+transform.right*(swing*.24f);
+                var grip=transform.position+Vector3.up*.95f+transform.forward*.15f;
+                broom.SetPositionAndRotation(head,Quaternion.FromToRotation(Vector3.up,grip-head)*transform.rotation);
+                mess.model.localScale=messScale*(1f-progress);
+                if(progress>=1)
+                {
+                    staff.Clean(mess);
+                    mess=null;
+                    credit();
+                    retryCleaning=Time.time+1.5f;
+                    Recall();
+                }
+                return;
+            }
+            if(step==Step.Intercept)
+            {
+                var guest=staff.Troublemaker;
+                if(!guest || staff.Responder!=this){Recall();return;}
+                var delta=guest.transform.position-transform.position;
+                delta.y=0;
+                if(delta.sqrMagnitude<=1.5f*1.5f)
+                {
+                    agent.isStopped=true;
+                    guest.Leave();
+                    credit();
+                    Recall();
+                    Status="진상 손님 퇴장 완료";
+                    next=Time.time+1f;
+                }
+                else if(!agent.pathPending && (!agent.hasPath || (agent.destination-guest.transform.position).sqrMagnitude>.25f))
+                {
+                    if(!Go(guest.transform.position,Step.Intercept)) Recall();
+                    next=Time.time+.25f;
+                }
+                return;
+            }
             if(step==Step.Search){FindJob();if(step==Step.Search) WaitAwayFromDoor();return;}
             if(agent.pathPending || agent.remainingDistance>(driving ? .17f : .32f))
             {
@@ -159,6 +261,19 @@ namespace Oisiku.Boxes
                 return;
             }
             agent.isStopped=true;agent.updateRotation=false;
+            if(step==Step.ToMess)
+            {
+                if(mess==null || !mess.model || (transform.position-mess.Position).sqrMagnitude>1f)
+                {retryCleaning=Time.time+3f;Recall();return;}
+                FaceWork(mess.model);
+                step=Step.Sweeping;
+                Status="바닥 청소 중";
+                broom=staff.CreateBroom();
+                broom.SetPositionAndRotation(mess.Position,transform.rotation);
+                sweepStart=Time.time;
+                messScale=mess.model.localScale;
+                return;
+            }
             if(cart){CartArrived();return;}
             if(step==Step.GetRaw || step==Step.StockRaw){StockIngredients();return;}
             if(step==Step.Cook || step==Step.FinishCook || step==Step.FetchTray){Cook();return;}

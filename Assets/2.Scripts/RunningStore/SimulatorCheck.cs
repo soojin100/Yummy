@@ -165,10 +165,15 @@ namespace Oisiku.Boxes
             var orderButtons=kitchen.GetComponent<BoxBarUI>().canvas.GetComponentsInChildren<UnityEngine.UI.Button>()
                 .Where(b=>b.name.StartsWith("Ingredient")).ToArray();
             Require(orderButtons.Length==12,"12 order buttons");
-            orderButtons.Single(b=>b.name=="Ingredient4 Button").onClick.Invoke();
-            yield return null;
-            orderButtons.Single(b=>b.name=="Ingredient10 Button").onClick.Invoke();
-            yield return null;
+            var buyNow=kitchen.GetComponent<BoxBarUI>().canvas.GetComponentsInChildren<UnityEngine.UI.Button>()
+                .Single(b=>b.name=="MatNow Button");
+            foreach(int i in new[]{4,10})
+            {
+                orderButtons.Single(b=>b.name=="Ingredient"+i+" Button").onClick.Invoke();
+                yield return null;
+                buyNow.onClick.Invoke();
+                yield return null;
+            }
             tablet.HideForPlacement();
             yield return null;
             var delivered = Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None)
@@ -257,7 +262,7 @@ namespace Oisiku.Boxes
             int shipment = delivered.ingredients.Grams;
             var staff = counter.GetComponent<ShopStaff>();
             Require(staff.Hire() && staff.Assign(0,StaffRole.Cashier) &&
-                    staff.Hire() && staff.Assign(1,StaffRole.Stock) &&
+                    staff.Hire() && staff.Assign(1,StaffRole.Server) &&
                     staff.Hire(), "hire staff");
             typeof(PriceTablet).GetField("tab",privateMember).SetValue(tablet,4);
             typeof(PriceTablet).GetField("shown",privateMember).SetValue(tablet,true);

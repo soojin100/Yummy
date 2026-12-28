@@ -131,6 +131,14 @@ namespace Oisiku.Boxes
             }
         }
 
+        internal Recipe RecipeAt(int index)=>menu[index];
+        internal bool SelectRecipe(int index)
+        {
+            if(Started || Busy || index<0 || index>=menu.Length) return false;
+            selected=index;
+            return true;
+        }
+
         internal void Cycle()
         {
             if (!Started) selected = (selected + 1) % menu.Length;

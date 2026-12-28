@@ -33,6 +33,8 @@ namespace Oisiku.Boxes
             DiningTable.Part(p.transform,Vector3.zero,new Vector3(.84f,.64f,.72f),mat);
             foreach(int i in new[]{-1,1})
                 DiningTable.Part(p.transform,Vector3.right*(.23f*i),new Vector3(.08f,.655f,.735f),null);
+            var body=p.gameObject.AddComponent<Rigidbody>();
+            owner.GetComponent<SupplyPhone>().ConfigureBox(body);
             return p;
         }
     }

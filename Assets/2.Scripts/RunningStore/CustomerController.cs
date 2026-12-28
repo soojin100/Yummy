@@ -3,12 +3,13 @@ using UnityEngine.AI;
 
 namespace Oisiku.Boxes
 {
-    public enum VisitState { ToRack, Browsing, Inspecting, ToSeat, Seated, Eating, Queuing, Waiting, Leaving }
+    public enum VisitState { ToRack, Browsing, Inspecting, ToSeat, Seated, Eating, Queuing, Waiting, Leaving, Disturbing }
     public sealed class CustomerController : MonoBehaviour
     {
         public VisitState State {get;private set;}
         public DisplaySlot.Ticket Order {get;private set;}
         CustomerManager manager;
+        ShopStaff staff;
         CheckoutTray tray;
         CarryBox basket;
         TakeoutCounter desk;
@@ -64,6 +65,20 @@ namespace Oisiku.Boxes
         internal void Init(CustomerManager m,TakeoutCounter d,NavMeshAgent a)
         {
             manager=m;desk=d;agent=a;
+            staff=d.GetComponent<ShopStaff>();
+            if(staff && staff.TryStartDisturbance(this))
+            {
+                State=VisitState.Disturbing;
+                gameObject.name="진상 손님";
+                var tint=new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor",Color.red);
+                tint.SetColor("_Color",Color.red);
+                foreach(var part in GetComponentsInChildren<Renderer>(true)) part.SetPropertyBlock(tint);
+                staff.DropMess(transform.position,ShopStaff.MessKind.Spill);
+                Walk(d.BasketDrop);
+                deadline=Time.time+20f;
+                return;
+            }
             options=d.shelfRoot.GetComponentsInChildren<DisplaySlot>();
             sensitivity=Random.Range(.75f,1.25f);
             remaining=options.Length;
@@ -109,6 +124,15 @@ namespace Oisiku.Boxes
         {
             if(removed || !manager) return;
             if(!agent.isOnNavMesh || !desk || !desk.isActiveAndEnabled){Remove();return;}
+            if(State==VisitState.Disturbing)
+            {
+                if(Time.time>=deadline)
+                {
+                    desk.day.RecordDisturbance();
+                    Leave();
+                }
+                return;
+            }
             if(State==VisitState.ToRack)
             {
                 if(Time.time>=deadline){Leave();return;}
@@ -217,6 +241,9 @@ namespace Oisiku.Boxes
         internal bool Ready=>State==VisitState.Waiting && queueIndex==0;
         internal void Leave(bool paid=false)
         {
+            if(State!=VisitState.Disturbing && State!=VisitState.Leaving && staff &&
+                Random.value<staff.litterChance)
+                staff.DropMess(transform.position,ShopStaff.MessKind.Wrapper);
             if(tray && paid) tray.TakeBag();
             else if(tray) tray.Clear();
             EndOrder();

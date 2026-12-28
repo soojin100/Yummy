@@ -58,33 +58,39 @@ namespace Oisiku.Boxes
         }
 
         // The navigation agent tracks the cart centre while the worker walks behind the handle.
-        void FollowCart()
+        bool FollowCart()
         {
             var point=agent.nextPosition;
             point.y=cart.transform.position.y;
             var delta=agent.desiredVelocity;
             delta.y=0;
+            var rotation=cart.transform.rotation;
             if(!agent.isStopped && delta.sqrMagnitude>.01f)
-                cart.transform.rotation=Quaternion.RotateTowards(cart.transform.rotation,
-                    Quaternion.LookRotation(delta),360f*Time.deltaTime);
-            cart.transform.position=point;
-            var handle=cart.Handle;
+                rotation=Quaternion.RotateTowards(rotation,Quaternion.LookRotation(delta),360f*Time.deltaTime);
+            var handle=point-rotation*Vector3.forward*.77f;
             if(NavMesh.Raycast(point,handle,out var hit,NavMesh.AllAreas))
             {
                 // Turn the handle into the aisle when a tight corner blocks the worker.
                 handle=hit.position;
                 for(int n=1;n<=8;n++)
                 {
-                    var direction=Quaternion.Euler(0,(n%2==0 ? -1 : 1)*((n+1)/2)*45,0)*cart.transform.forward;
+                    var direction=Quaternion.Euler(0,(n%2==0 ? -1 : 1)*((n+1)/2)*45,0)*rotation*Vector3.forward;
                     var alternative=point-direction*.77f;
                     if(NavMesh.Raycast(point,alternative,out _,NavMesh.AllAreas)) continue;
                     handle=alternative;
-                    cart.transform.rotation=Quaternion.LookRotation(direction);
+                    rotation=Quaternion.LookRotation(direction);
                     break;
                 }
             }
+            if(!cart.TryMove(point,rotation,navigating:true))
+            {
+                agent.nextPosition=cart.transform.position;
+                if(Time.time>deadline){retryCart=Time.time+5;Recall();}
+                return false;
+            }
             handle.y=agent.nextPosition.y;
-            transform.SetPositionAndRotation(handle,cart.transform.rotation);
+            transform.SetPositionAndRotation(handle,rotation);
+            return true;
         }
 
         bool Drive(Vector3 goal,Step action)
@@ -111,7 +117,7 @@ namespace Oisiku.Boxes
                 agent.stoppingDistance=.06f;
                 driving=true;
                 transform.position=behind;
-                FollowCart();
+                if(!FollowCart()){if(driving) Recall();return;}
                 collectAfterReturn=true;
                 UnloadNext();
                 return;
@@ -145,13 +151,12 @@ namespace Oisiku.Boxes
             }
             else if(step==Step.CartPark)
             {
-                if(!cart.ClearAt(cart.Parking,cart.ParkRotation))
+                if(!cart.TryMove(cart.Parking,cart.ParkRotation))
                 {
                     retryCart=Time.time+4;
                     Recall();
                     return;
                 }
-                cart.transform.SetPositionAndRotation(cart.Parking,cart.ParkRotation);
                 transform.SetPositionAndRotation(cart.Handle,cart.ParkRotation);
                 Status="운반대 반납 완료";
                 Recall();

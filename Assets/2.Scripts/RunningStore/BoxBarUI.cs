@@ -228,6 +228,26 @@ namespace Oisiku.Boxes
                 if(Button(prefix+i,(i==current?"• ":"")+names[i])) current=i;
             return current;
         }
+        internal bool AuthoredButton(string key)
+        {
+            visible.Add(key);
+            return clicked==key;
+        }
+        internal bool HasPanel(string key)=>panels.ContainsKey(key);
+
+        // Only bind existing scene Images. Keep the authored sprite as a fallback.
+        readonly Dictionary<string,Sprite> originalArt=new();
+        internal void TabletArt(string key,string source)
+        {
+            if(!panels.TryGetValue(key,out var target) || !target || !target.TryGetComponent<Image>(out var img)) return;
+            if(!originalArt.ContainsKey(key)) originalArt[key]=img.sprite;
+            if(!originalArt.TryGetValue(source,out var sprite))
+            {
+                if(!panels.TryGetValue(source,out var from) || !from || !from.TryGetComponent<Image>(out var image)) return;
+                originalArt[source]=sprite=image.sprite;
+            }
+            img.sprite=sprite;
+        }
         internal void Panel(string key,bool show)
         {
             if(panels.TryGetValue(key, out var go) && go && go.activeSelf!=show) go.SetActive(show);
@@ -435,7 +455,7 @@ namespace Oisiku.Boxes
             var row = ingTable?.GetData(id);
             return row!=null ? row.Name : "";
         }
-        static string StepName(SeolgiCooking.Step s) => s switch
+        internal static string StepName(SeolgiCooking.Step s) => s switch
         {
             SeolgiCooking.Step.GrindMugwort => "쑥 빻기",
             SeolgiCooking.Step.RemoveStems => "꼭지 떼기",
@@ -658,6 +678,8 @@ namespace Oisiku.Boxes
             visible.Clear();
             Panel("Inventory",!input.blocked || layout.Carrying);
             Label("Aim","+");
+            Panel("PlacementHelpPanel",layout.Carrying);
+            if(layout.Carrying) Label("PlacementHelp",layout.Hint);
             // 맥락 키 프롬프트만(오브젝트 볼 때만) — 상시 튜토리얼(kitchen.Guide)은 HUD에서 제거.
             Panel("Hint Panel",false); // World-anchored keycap replaces the persistent bottom help strip.
             for(int i=0;i<FiveBoxInventory.Capacity;i++)

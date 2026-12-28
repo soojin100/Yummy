@@ -23,10 +23,15 @@ namespace Oisiku.Boxes
         }
         public void SpawnIfDue(TakeoutCounter desk,DayManager day)
         {
-            if(day.Phase!=DayPhase.Open || day.Visits>=dailyLimit || Time.time<next ||
-                Count>=desk.maxGuests) return;
+            if(day.Phase!=DayPhase.Open || Count>=desk.maxGuests) return;
+            bool test=false;
+#if UNITY_EDITOR
+            var staff=desk.GetComponent<ShopStaff>();
+            test=staff && staff.TestDue;
+#endif
+            if(!test && (day.Visits>=dailyLimit || Time.time<next)) return;
             if(!ShopTraffic.Entry(desk.entrance,out var entry)) return;
-            next=Time.time+Mathf.Max(1,desk.interval/desk.pricing.Traffic(desk.shelfRoot,day));
+            if(!test) next=Time.time+Mathf.Max(1,desk.interval/desk.pricing.Traffic(desk.shelfRoot,day));
             var model=Instantiate(desk.customerModel,entry,Quaternion.identity);
             var agent=model.GetComponent<NavMeshAgent>();
             if(!agent) agent=model.gameObject.AddComponent<NavMeshAgent>();
@@ -36,7 +41,11 @@ namespace Oisiku.Boxes
             if(!guest) guest=model.gameObject.AddComponent<CustomerController>();
             guest.enabled=true;
             model.gameObject.SetActive(true);
-            active.Add(guest);day.Visit();
+            active.Add(guest);
+            if(!test) day.Visit();
+#if UNITY_EDITOR
+            else staff.StartTest(guest);
+#endif
             guest.Init(this,desk,agent);
         }
         internal void Forget(CustomerController g)=>active.Remove(g);

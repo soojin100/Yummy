@@ -8,10 +8,38 @@ namespace Oisiku.Boxes
         [Min(0)] public float delay=8;
         [Min(1)] public int kitCost=1680;
         public Material carton;
+        [Header("바닥 상자 물리")]
+        [Min(.1f)] public float boxMass=2f;
+        [Min(0)] public float boxLinearDamping=1f,boxAngularDamping=3f;
+        [Range(0,1)] public float boxFriction=.4f;
+        PhysicsMaterial cardboard;
+        internal void ConfigureBox(Rigidbody body)
+        {
+            body.mass=boxMass;
+            body.linearDamping=boxLinearDamping;
+            body.angularDamping=boxAngularDamping;
+            body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            body.interpolation=RigidbodyInterpolation.Interpolate;
+            if(!cardboard) cardboard=new PhysicsMaterial("Carton")
+            {
+                bounciness=0,bounceCombine=PhysicsMaterialCombine.Minimum
+            };
+            cardboard.dynamicFriction=cardboard.staticFriction=boxFriction;
+            body.GetComponent<BoxCollider>().sharedMaterial=cardboard;
+        }
+        void OnDestroy(){if(cardboard) Destroy(cardboard);}
         internal StoreKitchen kitchen;
         readonly System.Collections.Generic.Queue<(RainbowBridge.RiceIngredientTable.Row row,float due)> orders=new();
         int page;
         internal int Queued=>orders.Count;
+        internal string DeliveryNote=>note;
+        internal string PendingText=>orders.Count==0 ? "재료 배송 대기 없음" :
+            $"재료 {orders.Count}상자 대기  ·  {orders.Peek().row.Name}  {Mathf.Max(0,Mathf.CeilToInt(orders.Peek().due-Time.time))}초";
+        internal void QueuePaid(RainbowBridge.RiceIngredientTable.Row row,int number)
+        {
+            for(int i=0;i<number;i++) orders.Enqueue((row,Time.time+delay));
+            note=$"{row.Name} {number}상자 주문 완료";
+        }
         internal bool Purchase(RainbowBridge.RiceIngredientTable.Row row,int number)
         {
             if(!kitchen || row==null || number<1 || number>10) return false;
@@ -21,8 +49,8 @@ namespace Oisiku.Boxes
                 note="잔액 또는 영업 상태를 확인하세요";
                 return false;
             }
-            for(int i=0;i<number;i++) orders.Enqueue((row,Time.time+delay));
-            note=$"{row.Name} {number}상자 주문 완료 · {cost:N0}원";
+            QueuePaid(row,number);
+            note+=$" · {cost:N0}원";
             return true;
         }
         internal bool dockReserved;
@@ -52,11 +80,13 @@ namespace Oisiku.Boxes
                 var row=orders.Dequeue().row;
                 var b=CreateCrate(row.Name+" 재료 상자",pos,Color.white,false);
                 kitchen.Fill(b,row);
+                b.PlaceDelivery(this);
                 note=row.Name+" 도착 · 입고 구역에서 수령하세요";
             }
             else
             {
                 var b=CreateCrate("설기 재료 배송",pos,Color.white);
+                b.PlaceDelivery(this);
                 b.ingredientCost=kitCost;
                 b.SetContents("seolgi_kit","설기 재료팩",BoxKind.Ingredient,BoxStorage.Normal,BoxGrade.B,1);
                 pending--;
