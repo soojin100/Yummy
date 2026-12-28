@@ -17,6 +17,20 @@ namespace Oisiku.Boxes
         [System.NonSerialized] public int skipClickFrame=-1;
         public string Prompt {get;private set;}
         public string Message=>Time.unscaledTime<until?message:"";
+        // 힌트 = 하단 텍스트 바가 아니라, 대상 위치에 띄울 "키 아이콘"용 데이터: 키 토큰 + 대상 월드좌표.
+        public bool HasHint => !Pushing && hitValid && !blocked && !atCounter && !string.IsNullOrEmpty(Prompt) && HintKey.Length>0;
+        public Vector3 HintPoint => hitPoint;
+        public string HintKey => trayRack && trayRack.mobile && !trayRack.Driver && !bag.Occupied && AtCartHandle() ? "E" : ParseKey(Prompt);
+        bool hitValid; Vector3 hitPoint;
+        static readonly (string tok,string key)[] HintToks =
+            {("좌클릭","LMB"),("우클릭","RMB"),("E","E"),("F","F"),("G","G"),("R","R")};
+        static string ParseKey(string p)
+        {
+            if(string.IsNullOrEmpty(p)) return "";
+            int best=int.MaxValue; string bk="";
+            foreach(var t in HintToks){ int i=p.IndexOf(t.tok,System.StringComparison.Ordinal); if(i>=0 && i<best){ best=i; bk=t.key; } }
+            return bk;
+        }
         string message;
         float until,elapsed;
         FiveBoxInventory bag;
@@ -37,12 +51,17 @@ namespace Oisiku.Boxes
             Pushing=null;
         }
 
+        bool AtCartHandle()
+        {
+            var delta=trayRack.Handle-transform.position;
+            delta.y=0;
+            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)<=-.38f;
+        }
+
         void HoldCart()
         {
             if(bag.Occupied){Say("빈 슬롯을 선택하세요");return;}
-            var delta=trayRack.Handle-transform.position;
-            delta.y=0;
-            if(delta.magnitude>.68f || Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)>-.38f)
+            if(!AtCartHandle())
             {Say("청록색 손잡이 뒤로 가까이 오세요");return;}
             if(!trayRack.Claim(this)){Say("직원이 사용 중입니다");return;}
             StopHold();
@@ -301,10 +320,12 @@ namespace Oisiku.Boxes
         }
         void Scan()
         {
-            trayRack=null;rawShelf=null;rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
+            trayRack=null;rawShelf=null;rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;hitValid=false;
             if(!view || !Physics.Raycast(view.transform.position,view.transform.forward,
                 out var hit,distance,targetMask,QueryTriggerInteraction.Ignore)) return;
             var c=hit.collider;
+            // 아이콘은 조준점(화면 정중앙)이 아니라 대상 오브젝트 "윗면"에 띄운다(시야/조준점 가림 방지).
+            hitValid=true; hitPoint=new Vector3(hit.point.x, c.bounds.max.y, hit.point.z);
             trayRack=c.GetComponentInParent<TrayRack>();
             if(trayRack)
             {

@@ -35,6 +35,8 @@ namespace RainbowBridge
             public string ColorHex;
             public string RequiredMachine;
             public bool CountsForDining;
+            // Resources 상대경로 아이콘(예: "MenuArt/1001"). 비면 코드가 기본값을 사용.
+            public string Icon;
             public Dough[] Doughs;
             public bool IsLayered => Doughs != null && Doughs.Length > 0;
 

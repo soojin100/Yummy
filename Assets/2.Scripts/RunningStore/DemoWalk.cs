@@ -1,4 +1,7 @@
 using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -12,6 +15,36 @@ namespace Oisiku.Boxes
         public Camera view;
         CharacterController body;
         float pitch=15;
+        readonly List<RaycastResult> uiHits = new List<RaycastResult>();
+        bool HitsInteractiveUI(Vector2 position)
+        {
+            var events = EventSystem.current;
+            if(!events) return false;
+            // Raycast current input: Update runs before the EventSystem updates its pointer cache.
+            var pointer = new PointerEventData(events) { position=position };
+            events.RaycastAll(pointer, uiHits);
+            foreach(var hit in uiHits)
+            {
+                if(!hit.gameObject) continue;
+                // Only the foremost hit receives pointer input; world hits must still relock.
+                if(hit.module is not GraphicRaycaster) return false;
+                var target = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit.gameObject)
+                    ?? ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit.gameObject)
+                    ?? ExecuteEvents.GetEventHandler<IDragHandler>(hit.gameObject);
+                if(!target) return false;
+                var selectable = target.GetComponent<Selectable>();
+                if(selectable) return selectable.IsActive() && selectable.IsInteractable();
+                var trigger = target.GetComponent<EventTrigger>();
+                if(!trigger) return true;
+                // Hover-only EventTriggers also implement click interfaces, but are decorative.
+                foreach(var entry in trigger.triggers)
+                    if(entry.eventID==EventTriggerType.PointerClick || entry.eventID==EventTriggerType.PointerDown
+                        || entry.eventID==EventTriggerType.BeginDrag || entry.eventID==EventTriggerType.Drag)
+                        return true;
+                return false;
+            }
+            return false;
+        }
         void Start(){body=GetComponent<CharacterController>(); Lock(true);}
         void OnDisable()=>Lock(false);
 
@@ -48,7 +81,7 @@ namespace Oisiku.Boxes
         void Update()
         {
             if(GetComponent<BoxInput>().atCounter) return;
-            Vector2 look,move;
+            Vector2 look,move,pointerPosition;
             bool escape,click;
 #if ENABLE_INPUT_SYSTEM
             var k=Keyboard.current;
@@ -56,17 +89,19 @@ namespace Oisiku.Boxes
             if(k==null || m==null) return;
             escape=k.escapeKey.wasPressedThisFrame;
             click=m.leftButton.wasPressedThisFrame;
+            pointerPosition=m.position.ReadValue();
             look=m.delta.ReadValue()*.12f;
             move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),
                              (k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
 #else
             escape=Input.GetKeyDown(KeyCode.Escape);
             click=Input.GetMouseButtonDown(0);
+            pointerPosition=Input.mousePosition;
             look=new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"))*2;
             move=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
 #endif
             if(escape){if(!GetComponent<BoxInput>().blocked) Lock(false);return;}
-            if(Cursor.lockState!=CursorLockMode.Locked){Lock(click);return;}
+            if(Cursor.lockState!=CursorLockMode.Locked){Lock(click && !HitsInteractiveUI(pointerPosition));return;}
             pitch=Mathf.Clamp(pitch-look.y,-70,70);
             var input=GetComponent<BoxInput>();
             if(input.Pushing)

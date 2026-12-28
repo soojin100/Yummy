@@ -437,7 +437,7 @@ namespace Oisiku.Boxes
             if(rack && (rack.Driver || rack.Reserved || (!rack.mobile && rack.Loaded))) return true;
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
+            if((s && (s.Reserved>0 || (s.ingredients && s.ingredients.Count>0))) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
             foreach(var a in FindObjectsByType<CustomerController>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             foreach(var a in FindObjectsByType<StoreWorker>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             return false;

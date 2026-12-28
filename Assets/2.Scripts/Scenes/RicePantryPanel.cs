@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -23,6 +22,9 @@ namespace RainbowBridge
         public void Initialize(RiceIngredientTable table)
         {
             ingredients = table.Ingredients.OrderBy(item => item.ID).ToArray();
+            // 정보 최소화: 그람 열·헤더 등 부가 텍스트는 모두 숨기고 요약 한 줄만 남긴다.
+            foreach (var t in GetComponentsInChildren<TextMeshProUGUI>(true))
+                if (t != heading && t != summary) t.gameObject.SetActive(false);
         }
 
         public void Refresh(RicePantry pantry, RiceCakeTable.Row recipe, bool batch, bool holding)
@@ -34,37 +36,17 @@ namespace RainbowBridge
             lastRecipe = recipe;
             lastBatch = batch;
             lastHolding = holding;
-            heading.text = $"{recipe.Name}   ·   {(batch ? "다음 한 판" : "한 판")} 재료";
 
-            var names = new StringBuilder();
-            var owned = new StringBuilder();
-            var required = new StringBuilder();
-            var missing = new StringBuilder();
             int shortages = 0;
-
             foreach (var item in ingredients)
             {
-                int stock = pantry.GetGrams(item.ID);
                 recipe.GramsPerTray.TryGetValue(item.ID, out int grams);
-                int deficit = grams - stock;
-                if (deficit > 0) shortages++;
-
-                Color tint = deficit > 0 ? shortageColor : grams == 0 ? unusedColor : Color.white;
-                string color = ColorUtility.ToHtmlStringRGB(tint);
-                names.AppendLine($"<color=#{color}>{item.Name}</color>");
-                owned.AppendLine($"<color=#{color}>{stock:N0}</color>");
-                required.AppendLine($"<color=#{color}>{(grams > 0 ? grams.ToString("N0") : "-")}</color>");
-                missing.AppendLine(deficit > 0 ? $"<color=#{color}>{deficit:N0} 부족</color>" : grams > 0 ? "충분" : "-");
+                if (grams > 0 && pantry.GetGrams(item.ID) < grams) shortages++;
             }
 
-            columns[0].text = names.ToString();
-            columns[1].text = owned.ToString();
-            columns[2].text = required.ToString();
-            columns[3].text = missing.ToString();
-
-            string state = shortages == 0 ? "재료 충분" : $"재료 {shortages}종 부족";
-            string hint = batch ? "현재 판은 차감 완료" : holding ? "진열 후 메뉴 변경" : "Q  메뉴 변경";
-            summary.text = $"{state}      ·      {hint}      ·      I  닫기";
+            // 그람·표 전부 제거 — 재료명 + 부족 종수만(정보 최소).
+            if (heading) heading.text = recipe.Name;
+            if (summary) summary.text = shortages == 0 ? "재료 충분" : $"부족 {shortages}종";
         }
     }
 }

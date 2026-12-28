@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using System.Text;
 using TMPro;
 
 namespace RainbowBridge
@@ -92,6 +91,8 @@ namespace RainbowBridge
         private void Awake()
         {
             pickingPanel.gameObject.SetActive(false);
+            if (checklist) checklist.text = "";       // 씬 저작 그람 placeholder 제거
+            if (instruction) instruction.text = "";
             drawerRest = drawer.localPosition;
             flourScale = flour.localScale;
             foreach (var item in ingredients)
@@ -114,7 +115,7 @@ namespace RainbowBridge
             {
                 var item = System.Array.Find(ingredients, candidate => candidate.id == entry.Key);
                 if (item == null || !item.model) return false;
-                item.label = $"{table.GetData(entry.Key).Name} {entry.Value:N0}g";
+                item.label = table.GetData(entry.Key).Name;
             }
 
             storeHud.SetActive(false);
@@ -149,6 +150,7 @@ namespace RainbowBridge
                 return;
             }
             if (openFraction < 1f) return;
+            if (pantry == null) return; // 창고 미연결 시 픽킹 비활성(NRE 방지)
 
             if (!pickingPanel.gameObject.activeSelf)
             {
@@ -185,7 +187,7 @@ namespace RainbowBridge
             }
             if (pantry.GetGrams(item.id) < grams)
             {
-                instruction.text = $"{item.label} 필요   ·   보유 {pantry.GetGrams(item.id):N0}g   ·   ESC 취소";
+                instruction.text = $"{item.label} 필요   ·   ESC 취소";
                 return;
             }
 
@@ -259,30 +261,19 @@ namespace RainbowBridge
         {
             displayedRevision = pantry.Revision;
             var table = TableManager.Instance.GetTable<RiceIngredientTable>();
-            var text = new StringBuilder();
-            int count = 0;
             foreach (var item in ingredients)
             {
                 item.caption.text = table.GetData(item.id).Name;
                 bool needed = pickingRecipe.GramsPerTray.TryGetValue(item.id, out int grams);
                 bool picked = remaining.Contains(item);
                 bool shortOnStock = pantry.GetGrams(item.id) < grams;
-                string color = shortOnStock ? "#FF7777" : picked ? "#87E9AE" : "#FFE3A0";
                 item.caption.color = !needed ? new Color32(188, 201, 194, 255) : shortOnStock
                     ? new Color32(255, 119, 119, 255) : new Color32(255, 227, 160, 255);
                 item.caption.transform.parent.gameObject.SetActive(!picked);
-                if (!needed) continue;
-
-                if (count > 0) text.Append(count % 4 == 0 ? "\n" : "     ");
-                text.Append($"<color={color}>{item.label}");
-                if (picked) text.Append(" 담음");
-                else if (shortOnStock) text.Append(" 부족");
-                text.Append("</color>");
-                count++;
             }
-            checklist.text = text.ToString();
+            checklist.text = "";   // 정보 최소화: 재료 목록·그람 제거(모델 옆 이름표로 충분)
             string action = remaining.Count == total ? "Enter 출발" : "클릭해 담기";
-            instruction.text = $"{pickingRecipe.Name}   {remaining.Count}/{total}   ·   {action}   ·   쟁반 클릭 시 반환   ·   ESC 취소";
+            instruction.text = $"{remaining.Count}/{total}   ·   {action}   ·   ESC";
         }
 
         private void PositionCaptions()
@@ -345,7 +336,7 @@ namespace RainbowBridge
                 int grams = recipe.GramsForDough(entry.Key, index);
                 if (grams == 0) continue;
                 var item = System.Array.Find(ingredients, candidate => candidate.id == entry.Key);
-                item.label = $"{table.GetData(item.id).Name} {grams:N0}g";
+                item.label = table.GetData(item.id).Name;
                 remaining.Add(item);
             }
             total = mixCount = remaining.Count;

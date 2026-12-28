@@ -2,6 +2,7 @@
     "Rows": [
         {
             "ID": 1001,
+            "Icon": "MenuArt/1001",
             "Name": "백설기",
             "DisplayOrder": 1,
             "BasePrice": 2000,
@@ -15,6 +16,7 @@
         },
         {
             "ID": 1002,
+            "Icon": "MenuArt/1002",
             "Name": "쑥설기",
             "DisplayOrder": 2,
             "BasePrice": 2800,
@@ -28,6 +30,7 @@
         },
         {
             "ID": 1003,
+            "Icon": "MenuArt/1003",
             "Name": "딸기설기",
             "DisplayOrder": 3,
             "BasePrice": 3600,
@@ -41,6 +44,7 @@
         },
         {
             "ID": 1004,
+            "Icon": "MenuArt/1004",
             "Name": "설탕설기",
             "DisplayOrder": 4,
             "BasePrice": 4500,
@@ -54,6 +58,7 @@
         },
         {
             "ID": 1005,
+            "Icon": "MenuArt/1005",
             "Name": "무지개설기",
             "DisplayOrder": 5,
             "BasePrice": 4200,
@@ -72,6 +77,7 @@
         },
         {
             "ID": 1006,
+            "Icon": "MenuArt/1006",
             "Name": "피자설기",
             "DisplayOrder": 6,
             "BasePrice": 4000,

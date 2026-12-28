@@ -1,16 +1,16 @@
 {
     "Rows": [
-        {"ID": 1, "Name": "멥쌀가루", "PrefabName": "RiceFlour", "PricePerKg": 9000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0},
-        {"ID": 2, "Name": "설탕", "PrefabName": "Sugar", "PricePerKg": 3000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 3, "Name": "소금", "PrefabName": "Salt", "PricePerKg": 2000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 4, "Name": "쑥(냉동)", "PrefabName": "FrozenMugwort", "PricePerKg": 24000, "Storage": 2, "PackGrams": 125, "SpoilSeconds": 90},
-        {"ID": 5, "Name": "딸기(생)", "PrefabName": "FreshStrawberry", "PricePerKg": 15000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180},
-        {"ID": 6, "Name": "각설탕", "PrefabName": "SugarCube", "PricePerKg": 40000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 7, "Name": "토마토소스", "PrefabName": "TomatoSauce", "PricePerKg": 8000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 8, "Name": "치즈", "PrefabName": "Cheese", "PricePerKg": 18000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180},
-        {"ID": 9, "Name": "올리브", "PrefabName": "Olive", "PricePerKg": 12000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 10, "Name": "페페로니", "PrefabName": "Pepperoni", "PricePerKg": 20000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180},
-        {"ID": 11, "Name": "팥", "PrefabName": "RedBean", "PricePerKg": 10000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0},
-        {"ID": 12, "Name": "찹쌀가루", "PrefabName": "GlutinousRiceFlour", "PricePerKg": 11000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0}
+        {"ID": 1, "Name": "멥쌀가루", "PrefabName": "RiceFlour", "PricePerKg": 9000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0, "Icon": "MenuArt/ing_1"},
+        {"ID": 2, "Name": "설탕", "PrefabName": "Sugar", "PricePerKg": 3000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_2"},
+        {"ID": 3, "Name": "소금", "PrefabName": "Salt", "PricePerKg": 2000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_3"},
+        {"ID": 4, "Name": "쑥(냉동)", "PrefabName": "FrozenMugwort", "PricePerKg": 24000, "Storage": 2, "PackGrams": 125, "SpoilSeconds": 90, "Icon": "MenuArt/ing_4"},
+        {"ID": 5, "Name": "딸기(생)", "PrefabName": "FreshStrawberry", "PricePerKg": 15000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_5"},
+        {"ID": 6, "Name": "각설탕", "PrefabName": "SugarCube", "PricePerKg": 40000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_6"},
+        {"ID": 7, "Name": "토마토소스", "PrefabName": "TomatoSauce", "PricePerKg": 8000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_7"},
+        {"ID": 8, "Name": "치즈", "PrefabName": "Cheese", "PricePerKg": 18000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_8"},
+        {"ID": 9, "Name": "올리브", "PrefabName": "Olive", "PricePerKg": 12000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_9"},
+        {"ID": 10, "Name": "페페로니", "PrefabName": "Pepperoni", "PricePerKg": 20000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_10"},
+        {"ID": 11, "Name": "팥", "PrefabName": "RedBean", "PricePerKg": 10000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_11"},
+        {"ID": 12, "Name": "찹쌀가루", "PrefabName": "GlutinousRiceFlour", "PricePerKg": 11000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0, "Icon": "MenuArt/ing_12"}
     ]
 }

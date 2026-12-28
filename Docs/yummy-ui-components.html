@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YUMMY · UI 목업 (실제 아트)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c-hanji-50:#FBF4E3; --c-ink:#2E4654; --c-ink-2:#4B5E68;
+  --c-juhong:#C65B3C; --c-juhong-hi:#D7714E; --c-juhong-lo:#A5472C;
+  --c-chija:#C79A3C; --c-chija-hi:#E0BE6A; --c-cheongrok:#3E7A6E;
+  --c-alert:#B23A2E; --c-sub:#857B68;
+  --border:rgba(46,70,84,.22); --accent:var(--c-juhong); --highlight:var(--c-chija);
+  --surface-glass:rgba(251,244,227,.60);
+  --space-2:8px; --space-3:12px; --space-4:16px;
+  --r-sm:13px; --r-md:18px; --r-lg:24px; --r-pill:999px;
+  --sh-sm:0 4px 14px rgba(46,42,30,.14); --sh-md:0 16px 40px rgba(46,42,30,.22); --sh-lg:0 30px 66px rgba(40,34,20,.34);
+  --font-display:"Jua",sans-serif; --font-caption:"Gowun Batang",serif; --font-body:"Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);color:var(--c-ink);min-height:100vh;padding:28px;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1200px 700px at 70% -10%,#6c7f74,transparent 60%),radial-gradient(900px 600px at 10% 110%,#4a5a54,transparent 55%),linear-gradient(160deg,#3a4a44,#2b3733 55%,#222b28);}
+
+/* 실제 한지 패널 이미지를 9-slice로 — CSS 도형이 아니라 구운 텍스처 */
+.panel{border:22px solid transparent;border-image:url(mockassets/hanji_panel.png) 44 fill / 22px / 0 round;}
+.tile{border:14px solid transparent;border-image:url(mockassets/hanji_panel.png) 44 fill / 14px / 0 round;display:grid;place-items:center}
+
+h1.page{font-family:var(--font-display);color:#fdf6e6;font-size:25px;margin-bottom:3px}
+p.sub{color:#dcd2bf;font-family:var(--font-caption);font-size:13px;margin-bottom:22px}
+.sec{font-family:var(--font-display);color:#fdf6e6;font-size:15px;margin:26px 0 10px}
+.note{font-size:11px;color:#c7bda6;font-family:var(--font-caption);margin:6px 0 0}
+
+.stage{position:relative;width:100%;max-width:1160px;aspect-ratio:16/9;margin:0 auto;border-radius:var(--r-lg);overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 120%,#c9b48b,#b49b6f 42%,#8f7a55);box-shadow:var(--sh-lg),inset 0 0 120px rgba(40,30,12,.35)}
+.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(120,150,150,.22) 0 46%,transparent 46%),radial-gradient(60% 40% at 50% 8%,rgba(255,245,220,.3),transparent 70%);pointer-events:none}
+.safe{position:absolute}.tl{left:20px;top:18px}.tr{right:20px;top:18px}.tc{left:50%;top:16px;transform:translateX(-50%)}.bl{left:20px;bottom:20px}
+
+/* 요리카드 — 실제 요리/재료 렌더 아트 사용 */
+.cards{display:flex;gap:11px;align-items:flex-start}
+.card{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--r-md);position:relative;backdrop-filter:blur(2px);box-shadow:var(--sh-md);transition:transform .12s}
+.card::before{content:"";position:absolute;left:4px;top:14%;bottom:14%;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--c-juhong-hi),var(--c-juhong-lo));opacity:0}
+.card.tracked::before{opacity:1}.card.tracked{transform:translateY(-2px)}
+.card:hover{transform:translateY(-2px)}
+.dish{width:48px;height:48px}.dish img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(40,30,12,.3))}
+.ings{display:flex;gap:6px}
+.ing{width:32px;height:32px}.ing img{width:100%;height:100%;object-fit:contain}
+.tip{position:absolute;left:120px;top:-8px;transform:translateY(-100%);background:linear-gradient(180deg,var(--c-ink-2),var(--c-ink));color:#fff;font-size:11px;font-weight:500;padding:5px 10px;border-radius:var(--r-sm);box-shadow:0 8px 18px rgba(20,30,36,.45);white-space:nowrap}
+.tip::after{content:"";position:absolute;left:18px;bottom:-5px;width:10px;height:10px;background:var(--c-ink);transform:rotate(45deg);border-radius:2px}
+
+/* 레시피 trail */
+.trail{display:flex;align-items:center;margin-top:10px}
+.node{display:flex;flex-direction:column;align-items:center;gap:4px}
+.node .d{width:36px;height:36px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--surface-glass);box-shadow:inset 0 0 0 1.5px var(--border),var(--sh-sm);font-size:16px}
+.node .nm{font-size:10px;color:var(--c-ink);font-weight:500;white-space:nowrap;background:var(--surface-glass);padding:1px 5px;border-radius:6px}
+.node.active .d{box-shadow:inset 0 0 0 2px var(--c-juhong),0 6px 14px rgba(198,91,60,.4);transform:scale(1.08)}
+.link{width:24px;height:2px;background:repeating-linear-gradient(90deg,var(--border) 0 5px,transparent 5px 9px);margin:0 2px 18px}
+
+/* 재화 알약 — 실제 coin.png */
+.coinpill{display:flex;align-items:center;gap:9px;padding:6px 16px 6px 7px;border-radius:var(--r-pill);background:var(--surface-glass);backdrop-filter:blur(8px);box-shadow:var(--sh-md),inset 0 0 0 1.5px rgba(199,154,60,.45)}
+.coinpill img{width:30px;height:30px;animation:spin 9s linear infinite}
+.coinpill b{font-family:var(--font-display);font-size:19px;color:var(--c-juhong-lo)}
+
+/* 주문 토스트 */
+.toast{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:var(--r-pill);background:var(--surface-glass);backdrop-filter:blur(8px);box-shadow:var(--sh-md),inset 0 0 0 1.5px rgba(178,58,46,.55);font-size:12px;font-weight:500}
+.toast img{width:22px;height:22px;object-fit:contain}
+
+/* 태블릿 — 실제 아트 아이콘 자리 (아직 없음 → 제작 필요 표시) */
+.tablet{width:300px;border-radius:22px;padding:12px;background:linear-gradient(160deg,#243742,#1b2a31);box-shadow:var(--sh-lg)}
+.tablet .bar{height:4px;border-radius:4px;margin:2px 6px 11px;background:linear-gradient(90deg,var(--c-juhong) 0 25%,var(--c-chija) 25% 50%,var(--c-cheongrok) 50% 75%,var(--c-ink-2) 75% 100%)}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px}
+.app .ic{width:48px;height:48px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:#f3ead6}
+.app .ic img{width:80%;height:80%;object-fit:contain}
+.app .lb{font-size:10px;color:#e7dcc6;font-weight:500}
+.todo{border:1.5px dashed rgba(224,190,106,.8);color:#e0be6a;background:repeating-linear-gradient(45deg,rgba(224,190,106,.08) 0 6px,transparent 6px 12px)!important;font-family:var(--font-caption);font-size:9px;text-align:center;line-height:1.1;padding:4px}
+
+.wrap{max-width:1160px;margin:0 auto}
+.flag{display:inline-block;margin-top:14px;padding:10px 14px;border-radius:var(--r-sm);background:rgba(224,190,106,.14);border:1px solid rgba(224,190,106,.5);color:#f0e4c5;font-size:12px;line-height:1.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="page">YUMMY · UI 목업 — 실제 게임 아트 적용</h1>
+  <p class="sub">요리·재료·엽전은 <b>실제 렌더 아트(PNG)</b> 사용 · 한지 패널은 구운 9-slice 텍스처 · 없는 아이콘은 가짜로 안 채우고 “제작 필요”로 표시</p>
+
+  <div class="stage">
+    <div class="safe tl">
+      <div class="cards">
+        <div class="card panel tracked">
+          <div class="tip">쌀가루</div>
+          <div class="dish"><img src="mockassets/1001.png" alt="백설기"></div>
+          <div class="ings"><div class="ing"><img src="mockassets/ing_1.png"></div><div class="ing"><img src="mockassets/ing_2.png"></div><div class="ing"><img src="mockassets/ing_3.png"></div></div>
+        </div>
+        <div class="card panel">
+          <div class="dish"><img src="mockassets/1002.png" alt="쑥설기"></div>
+          <div class="ings"><div class="ing"><img src="mockassets/ing_4.png"></div><div class="ing"><img src="mockassets/ing_2.png"></div></div>
+        </div>
+        <div class="card panel">
+          <div class="dish"><img src="mockassets/1003.png" alt="딸기설기"></div>
+          <div class="ings"><div class="ing"><img src="mockassets/ing_5.png"></div></div>
+        </div>
+      </div>
+      <div class="trail">
+        <div class="node active"><div class="d todo" style="border-radius:999px">아트</div><div class="nm">반죽</div></div>
+        <div class="link"></div>
+        <div class="node"><div class="d todo" style="border-radius:999px">아트</div><div class="nm">찜기 안치기</div></div>
+        <div class="link"></div>
+        <div class="node"><div class="d todo" style="border-radius:999px">아트</div><div class="nm">썰기</div></div>
+      </div>
+      <p class="note" style="color:#e0be6a">※ 스텝 아이콘(🥣♨️🔪 자리)은 임시 — 실제 아이콘 아트 제작 필요</p>
+    </div>
+
+    <div class="safe tr"><div class="coinpill"><img src="mockassets/coin.png"><b>50,000</b></div></div>
+
+    <div class="safe tc"><div class="toast"><img src="mockassets/1001.png">손님 주문 · 백설기 ×2</div></div>
+
+    <div class="safe bl">
+      <div class="tablet">
+        <div class="bar"></div>
+        <div class="apps">
+          <div class="app"><div class="ic"><img src="mockassets/coin.png"></div><div class="lb">가격</div></div>
+          <div class="app"><div class="ic"><img src="mockassets/1002.png"></div><div class="lb">진열</div></div>
+          <div class="app"><div class="ic"><img src="mockassets/ing_1.png"></div><div class="lb">주문</div></div>
+          <div class="app"><div class="ic todo">직원<br>아이콘<br>제작필요</div><div class="lb">직원</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flag">
+    ✅ <b>실제 아트 사용:</b> 요리(1001~1003)·재료(ing_*)·엽전(coin)·한지 패널(9-slice) — 전부 게임에 있는 렌더 PNG.<br>
+    ⚠️ <b>신규 아트 필요(아직 없음):</b> 태블릿 앱 아이콘(가격·진열·주문·직원 전용), 스텝 아이콘(반죽·찜기·썰기 등). 지금은 기존 아트로 임시 대체했고, 진짜는 <b>제작해야</b> 합니다 — 지금 세션에선 이미지 생성기(fal.ai/Adobe)가 연결/인증 안 돼 바로 못 만듭니다.
+  </div>
+
+  <p class="note">이 세션에서 실제 이미지 생성이 가능하려면: ① Unity MCP 브리지 재연결 + fal.ai 키 설정, 또는 ② Adobe/Figma 생성 커넥터 인증(/mcp), 또는 ③ 엽전처럼 아티스트가 Adobe AI로 제작. 어느 쪽으로 할지 정해주세요.</p>
+</div>
+</body>
+</html>

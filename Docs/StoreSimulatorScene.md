@@ -1,6 +1,6 @@
 # 떡집 통합 씬 사용 및 개발 안내
 
-Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorScene.unity)을 열고 Play를 누른다. 시작 자금은 50,000원이며 영업 시간은 600초, 하루 방문 상한은 18명이다. 준비 중에는 영업 시간이 흐르지 않는다. 빌드 씬 목록의 첫 항목으로 등록했다.
+Unity 6000.3.22f1에서 [RiceShopScene](../Assets/1.Scenes/RiceShopScene.unity)을 열고 Play를 누른다. 시작 자금은 50,000원이며 영업 시간은 600초, 하루 방문 상한은 18명이다. 준비 중에는 영업 시간이 흐르지 않는다. 타이틀에서 시작하면 로딩 화면을 거쳐 이 씬으로 진입한다.
 
 ## 첫 판을 만들어 팔기
 
@@ -54,7 +54,7 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 3. 요리 직원은 한 판 분량의 재료가 진열되어 있고 고정 거치대에 빈 쟁반이 있으면 시작한다. 도중에 **Q**로 바꾼 메뉴는 다음 판부터 적용된다. 직원은 작업대를 순서대로 방문한다. 찌기와 굽기는 메뉴의 시간 설정을 따르고 그 외 공정은 각각 3초다.
 4. 완성 시점에 `RicePantry.TryConsumeTray`가 한 판 분량을 한 번에 차감한다. 그 전에 업무가 취소되거나 재료가 부족해지면 차감하지 않는다. 직원 완성품은 A급으로 고정하며 S급은 직접 조리해야 한다. 직원은 완성된 쟁반을 거치대로 운반한다. 진열 직원이 있으면 이어서 판매대에 올린다.
 
-**씬 편집**  직원별 요리 버튼은 StoreSimulatorScene의 `Job04 Button`부터 `Job44 Button`까지 다섯 개다. 기존 역할 번호 0~3은 유지하며 요리는 4다. 주방이 없는 RunningStore 데모에는 기존 네 역할만 표시한다.
+**씬 편집**  직원별 요리 버튼은 RiceShopScene의 `Job04 Button`부터 `Job44 Button`까지 다섯 개다. 기존 역할 번호 0~3은 유지하며 요리는 4다. 주방이 없는 RunningStore 데모에는 기존 네 역할만 표시한다.
 
 ### 상자와 보관 온도
 
@@ -87,7 +87,7 @@ Unity 6000.3.22f1에서 [StoreSimulatorScene](../Assets/1.Scenes/StoreSimulatorS
 
 ## 씬 구성과 코드 경계
 
-기준은 origin/main의 60fdf17과 Eunji의 `RunningStore.unity`와 main의 `RiceShopScene.unity`다. 두 씬을 동시에 로드하지 않고 작업대, 카메라 앵커, 조리 중 손에 드는 모델과 UI를 새 씬에 직렬화했다. 원본 씬 수정 사항이 새 씬에 자동 복사되지는 않는다.
+main의 6931ca7부터 적용된 UI와 씬 구성을 기준으로 Eunji의 쟁반 거치대와 운반대를 통합했다. 가구 구매 목록은 Buy0부터 Buy7까지 8개다. 운반대 뒤에서 빈 슬롯을 선택하면 손잡이 근처에 E가 표시된다. E로 잡고 WASD와 마우스로 이동한 뒤 E로 놓는다.
 
 | Hierarchy | 역할 |
 |---|---|
