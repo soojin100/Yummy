@@ -38,6 +38,8 @@ TABLES = [
             ("ColorHex",        "str",   {}),
             ("RequiredMachine", "enum",  {"allowed": ["None", "Mill", "Juicer"]}),
             ("CountsForDining", "bool",  {}),
+            # Resources 상대경로 아이콘(예: "MenuArt/1001"). 비면 "" (코드 기본값 사용).
+            ("Icon",            "str",   {"default": ""}),
         ],
     },
     {

@@ -19,6 +19,8 @@ namespace RainbowBridge
             public int Storage;
             public int PackGrams = 100;
             public float SpoilSeconds;
+            // Resources 상대경로 아이콘(예: "MenuArt/ing_1"). 비면 코드가 기본값을 사용.
+            public string Icon;
         }
 
         protected override string RelativePath => "RiceIngredientTable";

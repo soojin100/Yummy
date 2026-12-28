@@ -115,6 +115,28 @@ namespace Oisiku.Boxes
             cashier=null;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;
         }
         internal void Join(CustomerController guest)=>line.Add(guest);
+        // HUD 주문 티켓용 — 현재 대기열에 들어온 주문들을 메뉴(레시피)로, 큐 순서대로 반환.
+        internal System.Collections.Generic.List<RainbowBridge.RiceCakeTable.Row> OrderedRows()
+        {
+            var rows=new System.Collections.Generic.List<RainbowBridge.RiceCakeTable.Row>();
+            foreach(var g in line)
+            {
+                if(!g || g.Order==null || !g.Order.Open) continue;
+                var slot=g.Order.shelf;
+                if(!slot || !slot.pricing) continue;
+                var row=slot.pricing.Recipe(slot.ItemId);
+                if(row!=null) rows.Add(row);
+            }
+            return rows;
+        }
+        // HUD 주문 티켓 배지용 — 맨 앞(서빙 중) 주문의 포장 진행("2/5") 또는 매장식사 표시. 없으면 null.
+        internal string FrontPackBadge()
+        {
+            if(!Ready || line.Count==0) return null;
+            var g=line[0];
+            if(!g || g.Order==null) return null;
+            return g.DineIn ? "매장" : $"{g.Order.Packed}/{g.Order.amount}";
+        }
         internal int Position(CustomerController guest)=>line.IndexOf(guest);
         internal bool IsServing(CustomerController guest)=>Serving && line.Count>0 && line[0]==guest;
         internal void Unlink(CustomerController guest)
