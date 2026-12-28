@@ -68,7 +68,7 @@ namespace Oisiku.Boxes
             const BindingFlags privateMember = BindingFlags.NonPublic | BindingFlags.Instance;
             var models = (System.Array)typeof(IngredientCabinet).GetField("ingredients",privateMember).GetValue(cabinet);
             var transfer = typeof(IngredientCabinet).GetMethod("BeginTransfer",privateMember);
-            for (int index = 0; index < 6; index++)
+            for (int index = 0; index < kitchen.MenuCount; index++)
             {
                 var recipe = kitchen.Current;
                 foreach(var item in recipe.GramsPerTray)
@@ -108,7 +108,7 @@ namespace Oisiku.Boxes
                 foreach (var step in recipe.Steps)
                 {
                     cooking.WaitForSteam(recipe.SteamTime + 1);
-                    if(step==SeolgiCooking.Step.Slice)
+                    if(StoreKitchen.Station(step)==2)
                         bag.TryPickUp(Object.FindFirstObjectByType<TrayRack>().GetComponentsInChildren<BoxStand>()
                             .First(s=>s.Occupant && s.Occupant.Quantity==0).Occupant);
                     Require(cooking.NextStep(recipe) == step && kitchen.Work(kitchen.Required), "begin " + step);

@@ -12,11 +12,6 @@ namespace RainbowBridge
         [SerializeField] private Mesh roundMesh;
         [SerializeField] private Transform previewTray;
 
-#if UNITY_EDITOR
-        [Header("에디터 전용 · 확인 후 끄기")]
-        [SerializeField] private bool spawnSampleTray;
-        [SerializeField] private StoreKitchen kitchen;
-#endif
 
         private CarryBox[] boxes;
         private DisplaySlot[] shelves;
@@ -28,17 +23,6 @@ namespace RainbowBridge
         private void Start()
         {
             previewTray.gameObject.SetActive(false);
-#if UNITY_EDITOR
-            if (spawnSampleTray && kitchen.isActiveAndEnabled)
-            {
-                foreach (var recipe in TableManager.Instance.GetTable<RiceCakeTable>().MenuRows)
-                {
-                    if (!IsMochi(recipe)) continue;
-                    kitchen.MakeTray(recipe, BoxGrade.A, previewTray.position);
-                    break;
-                }
-            }
-#endif
         }
 
         private static bool IsMochi(RiceCakeTable.Row recipe)

@@ -9,8 +9,6 @@ namespace RainbowBridge
     {
         [Header("가스레인지")]
         [SerializeField] private Camera view;
-        [SerializeField] private Oisiku.Boxes.StoreKitchen kitchen;
-        [SerializeField] private Transform stoveStation;
         [SerializeField] private Transform burner;
         [SerializeField] private GameObject stationHint;
         [SerializeField] private Transform pot;
@@ -34,7 +32,6 @@ namespace RainbowBridge
         private readonly Transform[] ingredients = new Transform[2];
         private TextMeshProUGUI guide;
         private TextMeshProUGUI rating;
-        private Transform previousStation;
         private Vector3 rackPosition;
         private int ingredientIndex;
         private float elapsed;
@@ -56,29 +53,10 @@ namespace RainbowBridge
                 stationHint.SetActive(visible);
         }
 
-        // 추가: 매장이 E 입력의 거리와 시선을 검사하는 프레임에만 화구를 연결한다.
-        private static int StoveIndex => Oisiku.Boxes.StoreKitchen.Station(SeolgiCooking.Step.팥앙금);
-
-        public void TargetStoveForInput()
-        {
-            if (!kitchen || !stoveStation || previousStation) return;
-            previousStation = kitchen.stations[StoveIndex];
-            kitchen.stations[StoveIndex] = stoveStation;
-        }
-
-        public void RestoreStation()
-        {
-            if (!previousStation) return;
-            if (kitchen && kitchen.stations[StoveIndex] == stoveStation)
-                kitchen.stations[StoveIndex] = previousStation;
-            previousStation = null;
-        }
-
         public void BeginPaste(TextMeshProUGUI title, TextMeshProUGUI liveRating)
         {
             guide = title;
             rating = liveRating;
-            RestoreStation();
             ShowStoveHint(false);
             rackPosition = pot.localPosition;
             ingredientIndex = 0;

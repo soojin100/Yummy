@@ -401,8 +401,6 @@ MonoBehaviour:
   mochi:
     carriedPaste: {fileID: 72600}
     view: {fileID: 1083350579}
-    kitchen: {fileID: 1283179214}
-    stoveStation: {fileID: 74001}
     burner: {fileID: 74031}
     stationHint: {fileID: 74100}
     pot: {fileID: 70501}
@@ -3723,8 +3721,6 @@ MonoBehaviour:
   pricing: {fileID: 1323437995}
   roundMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
   previewTray: {fileID: 73011}
-  spawnSampleTray: 1
-  kitchen: {fileID: 1283179214}
 --- !u!1 &70010
 GameObject:
   m_ObjectHideFlags: 0
@@ -65209,6 +65205,7 @@ MonoBehaviour:
   - {fileID: 50101}
   - {fileID: 62001}
   - {fileID: 66001}
+  - {fileID: 74001}
   carried: {fileID: 50220}
 --- !u!114 &1283179215
 MonoBehaviour:

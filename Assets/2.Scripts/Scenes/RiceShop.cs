@@ -113,7 +113,7 @@ namespace RainbowBridge
             SeolgiCooking.Step.BlendStrawberries => Station.Blender,
             SeolgiCooking.Step.MixFlour => Station.Basin,
             SeolgiCooking.Step.Bake => Station.Oven,
-            SeolgiCooking.Step.Slice => Station.Cutting,
+            SeolgiCooking.Step.Slice or SeolgiCooking.Step.떡빚기 => Station.Cutting,
             _ => Station.Steamer
         };
 

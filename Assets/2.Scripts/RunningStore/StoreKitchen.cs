@@ -20,13 +20,14 @@ namespace Oisiku.Boxes
         public Transform[] stations;
         public GameObject carried;
         readonly RicePantry pantry = new();
-        readonly string[] stationNames = { "반죽대", "찜기", "절단대", "제분기", "딸기 손질대", "착즙기", "재료 서랍", "오븐" };
+        readonly string[] stationNames = { "반죽대", "찜기", "절단대", "제분기", "딸기 손질대", "착즙기", "재료 서랍", "오븐", "가스레인지" };
         Recipe[] menu;
         int selected;
         BoxInput input;
         FiveBoxInventory bag;
         SupplyPhone supplies;
         bool viewing;
+        internal int MenuCount => menu.Length;
         public Recipe Current => menu[selected];
         public bool Busy => cooking.IsCooking || cooking.Cabinet.IsPicking || viewing;
         internal bool Started => cooking.HasBatch || cooking.HasIngredients;
@@ -142,7 +143,8 @@ namespace Oisiku.Boxes
             Step.RemoveStems => 4,
             Step.BlendStrawberries => 5,
             Step.MixFlour => 0,
-            Step.Slice => 2,
+            Step.Slice or Step.떡빚기 => 2,
+            Step.팥앙금 => 8,
             Step.Bake => 7,
             _ => 1
         };
@@ -257,7 +259,7 @@ namespace Oisiku.Boxes
             if (Busy || input.blocked || bag.SelectedFurniture != null) return false;
             if (station==2 && Required==2)
             {
-                if (!ReadyTray) { input.Say("빈 쟁반을 들고 절단하세요"); return false; }
+                if (!ReadyTray) { input.Say("빈 쟁반을 들고 절단대에서 작업하세요"); return false; }
             }
             else if (bag.Held) return false;
             if (station == 6 && !Started)

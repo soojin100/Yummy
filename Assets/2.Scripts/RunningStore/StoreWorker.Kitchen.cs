@@ -171,7 +171,7 @@ namespace Oisiku.Boxes
 
         void StartStage()
         {
-            if (batch.Steps[stage]==RainbowBridge.SeolgiCooking.Step.Slice && !bag.Held)
+            if (StoreKitchen.Station(batch.Steps[stage]) == 2 && !bag.Held)
             {
                 Status = "빈 쟁반 수령 중";
                 if (!Go(Pickup(stand), Step.FetchTray)) Recall();
@@ -200,6 +200,8 @@ namespace Oisiku.Boxes
                 {
                     RainbowBridge.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
                     RainbowBridge.SeolgiCooking.Step.Bake => batch.BakeTime,
+                    RainbowBridge.SeolgiCooking.Step.팥앙금 => batch.PasteSeconds,
+                    RainbowBridge.SeolgiCooking.Step.떡빚기 => batch.BeatCount * 60f / batch.BeatBPM,
                     _ => 3f
                 };
                 next = Time.time + Mathf.Max(1, duration);

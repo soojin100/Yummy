@@ -138,12 +138,7 @@ namespace RainbowBridge
         public bool IsSteaming => steamRemaining > 0f;
         public int SecondsLeft => Mathf.CeilToInt(steamRemaining);
 
-        // 추가: 매장의 기존 절단대를 떡 빚는 작업대로 공유한다. 실행은 실제 공정으로 진행한다.
-        public Step NextStep(RiceCakeTable.Row recipe)
-        {
-            Step next = HasBatch ? CurrentStep : recipe.Steps[0];
-            return next == Step.떡빚기 ? Step.Slice : next;
-        }
+        public Step NextStep(RiceCakeTable.Row recipe) => HasBatch ? CurrentStep : recipe.Steps[0];
 
         public void BeginWork(RiceCakeTable.Row recipe)
         {
@@ -218,12 +213,7 @@ namespace RainbowBridge
 
             if (!HasBatch || CurrentStep != Step.팥앙금) return;
             mochi.ShowStoveHint(true);
-            if (Keyboard.current?.eKey.wasPressedThisFrame == true)
-                mochi.TargetStoveForInput();
         }
-
-        // 작업대 밖에서 E를 눌러 조리가 시작되지 않아도 원래 참조로 되돌린다.
-        private void LateUpdate() => mochi?.RestoreStation();
 
         public void ClearHands() => stage.ClearHands();
         public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => stage.ApplyLayers(piece, menu);
@@ -793,7 +783,6 @@ namespace RainbowBridge
         private void OnDisable()
         {
             if (quitting) return;
-            mochi?.RestoreStation();
             mochi?.ShowStoveHint(false);
             if (!IsCooking) return;
             if (SelectingIngredient) EndSelection();
