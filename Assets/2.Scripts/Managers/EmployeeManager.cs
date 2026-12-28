@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public class EmployeeManager : MonoBehaviour
     {

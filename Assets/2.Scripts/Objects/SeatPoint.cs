@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class SeatPoint : MonoBehaviour
     {

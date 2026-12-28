@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using Unity.AI.Navigation;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class CustomerSpawner : MonoBehaviour
     {

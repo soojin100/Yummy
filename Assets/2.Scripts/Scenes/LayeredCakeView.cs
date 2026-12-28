@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 기존 떡 조각의 높이에 따라 색을 입힌다. 조각마다 오브젝트를 늘리지 않는다.
     internal sealed class LayeredCakeView

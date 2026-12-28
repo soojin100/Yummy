@@ -9,10 +9,10 @@ namespace Oisiku.Boxes
         [Min(1)] public int kitCost=1680;
         public Material carton;
         internal StoreKitchen kitchen;
-        readonly System.Collections.Generic.Queue<(RainbowBridge.RiceIngredientTable.Row row,float due)> orders=new();
+        readonly System.Collections.Generic.Queue<(Oisiku.RiceIngredientTable.Row row,float due)> orders=new();
         int page;
         internal int Queued=>orders.Count;
-        internal bool Purchase(RainbowBridge.RiceIngredientTable.Row row,int number)
+        internal bool Purchase(Oisiku.RiceIngredientTable.Row row,int number)
         {
             if(!kitchen || row==null || number<1 || number>10) return false;
             long cost=(long)number*IngredientContainer.Price(row);

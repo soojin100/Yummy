@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class CustomerController : MonoBehaviour
     {

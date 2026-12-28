@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using RainbowBridge;
+using Oisiku;
 
 namespace Oisiku.Boxes
 {
@@ -21,7 +21,8 @@ namespace Oisiku.Boxes
         RectTransform currencyChip, coinRt;
         string lastCurrency="";
         float curPunch, coinPhase;
-        RectTransform dishRow;
+        RectTransform dishRow, dishContent;
+        ScrollRect dishScroll;
         Image[] slotIcons;
         string dishSig="";
         float nextDish;
@@ -34,7 +35,8 @@ namespace Oisiku.Boxes
         RiceIngredientTable ingTable;
         RiceCakeTable riceTable;
         // DESIGN.md spacing/icon tokens; card height is two --space-16 units.
-        const float CardH=128f, CardPad=12f, DishSize=64f, IngSize=24f, IngGap=4f, CardGap=12f;
+        const float CardH=224f, CardPad=12f, DishSize=64f, IngSize=24f, IngGap=4f, CardGap=12f;
+        const float QuantityWidth=76f;
         RiceCakeTable.Row lastStepRecipe;
         FiveBoxInventory bag;
         BoxInput input;
@@ -333,29 +335,61 @@ namespace Oisiku.Boxes
             if(trackedId!=0 && trackedRow==null) trackedId = 0; // 주문 목록에서 빠지면 추적 해제
 
             HideTip();
-            for(int i=dishRow.childCount-1;i>=0;i--)
+            // Clip the horizontal order strip before the wallet.
+            if(!dishContent)
             {
-                var old = dishRow.GetChild(i).gameObject;
+                dishRow.anchorMin = dishRow.anchorMax = new Vector2(0,1);
+                dishRow.pivot = new Vector2(0,1);
+                dishRow.anchoredPosition = new Vector2(24,-24);
+                var mask = dishRow.gameObject.AddComponent<RectMask2D>();
+                var hit = dishRow.gameObject.AddComponent<Image>();
+                hit.color = Color.clear;
+                hit.raycastTarget = true;
+                dishScroll = dishRow.gameObject.AddComponent<ScrollRect>();
+                dishScroll.viewport = dishRow;
+                dishScroll.horizontal = true;
+                dishScroll.vertical = false;
+                dishContent = new GameObject("Order Content", typeof(RectTransform)).GetComponent<RectTransform>();
+                dishContent.SetParent(dishRow, false);
+                dishContent.anchorMin = dishContent.anchorMax = new Vector2(0,1);
+                dishContent.pivot = new Vector2(0,1);
+                dishContent.anchoredPosition = Vector2.zero;
+                dishScroll.content = dishContent;
+            }
+            float limit = hudWidth - (currencyChip ? currencyChip.rect.width + 48f : 260f) - 24f;
+            float viewportWidth = Mathf.Max(1f, limit);
+            dishRow.sizeDelta = new Vector2(viewportWidth, CardH + 12f);
+            for(int i=dishContent.childCount-1;i>=0;i--)
+            {
+                var old = dishContent.GetChild(i).gameObject;
                 old.SetActive(false);
                 if(Application.isPlaying) Destroy(old); else DestroyImmediate(old);
             }
             var rounded = RoundedSprite();
-            float x = 24f, y = -24f; int idx = 0;
-            // Reserve the authored wallet area; wrap queued tickets before they overlap it.
-            float limit = hudWidth - (currencyChip ? currencyChip.rect.width + 48f : 260f);
+            float x = 0f; int idx = 0;
             if(orders!=null) foreach(var row in orders)
             {
-                float width = CardWidth(row);
-                if(x > 24f && x + width > limit){ x=24f; y-=CardH+CardGap; }
-                BuildDishCard(row, rounded, ref x, idx==0?badge:null, y);
+                BuildDishCard(row, rounded, ref x, idx==0?badge:null, -8f);
                 idx++;
             }
-            if(stepStrip) stepStrip.anchoredPosition = new Vector2(24f, y-CardH-14f);
+            dishContent.sizeDelta = new Vector2(Mathf.Max(0f,x-CardGap), CardH + 12f);
+            if(x <= viewportWidth) dishScroll.horizontalNormalizedPosition = 0f;
+            if(stepStrip) stepStrip.anchoredPosition = new Vector2(24f, -(24f+CardH+16f));
             BuildStepStrip(trackedRow);
         }
 
-        static float CardWidth(RiceCakeTable.Row r) => Mathf.Max(160f,
-            CardPad*2 + (r.GramsPerTray?.Count ?? 0)*(IngSize+IngGap)-IngGap);
+        static float CardWidth(RiceCakeTable.Row r) =>
+            CardPad*2 + DishSize + 12f + IngSize + IngGap + QuantityWidth;
+
+        // Exact equivalents of the inventory pack size, reduced to a fraction when needed.
+        static string PackQuantity(int grams, int packGrams)
+        {
+            if(grams <= 0 || packGrams <= 0) return "—";
+            int a=grams, b=packGrams;
+            while(b!=0){ int remainder=a%b; a=b; b=remainder; }
+            int numerator=grams/a, denominator=packGrams/a;
+            return denominator==1 ? numerator+"팩" : numerator+"/"+denominator+"팩";
+        }
 
         void BuildDishCard(RiceCakeTable.Row r, Sprite rounded, ref float x, string badge, float y)
         {
@@ -363,11 +397,12 @@ namespace Oisiku.Boxes
             ids.Sort();
             float cardW = CardWidth(r);
 
-            var card = NewPanel("Dish "+r.ID, dishRow, rounded, Hanji);
+            var card = NewPanel("Dish "+r.ID, dishContent, rounded, Hanji);
             card.raycastTarget = true;                                   // 클릭으로 추적
             card.color = (r.ID==trackedId) ? new Color(1f,0.90f,0.72f) : Color.white; // 추적 중 강조
             int capRid = r.ID;
             OnPointer(card.gameObject, EventTriggerType.PointerClick, _=>ToggleTrack(capRid));
+            ForwardScroll(card.gameObject);
             var dr = card.rectTransform;
             dr.anchorMin = dr.anchorMax = new Vector2(0,1); dr.pivot = new Vector2(0,1);
             dr.anchoredPosition = new Vector2(x, y); dr.sizeDelta = new Vector2(cardW, CardH);
@@ -375,22 +410,35 @@ namespace Oisiku.Boxes
 
             var icon = NewImage("DishIcon", dr, MenuSprite(r), Color.white);
             var it = icon.rectTransform;
-            it.anchorMin = it.anchorMax = new Vector2(0.5f,1f); it.pivot = new Vector2(0.5f,1f);
-            it.anchoredPosition = new Vector2(0, -12f); it.sizeDelta = new Vector2(DishSize, DishSize);
+            it.anchorMin = it.anchorMax = new Vector2(0,0.5f); it.pivot = new Vector2(0,0.5f);
+            it.anchoredPosition = new Vector2(CardPad, 0); it.sizeDelta = new Vector2(DishSize, DishSize);
 
-            float ix = (cardW - (ids.Count*IngSize + Mathf.Max(0,ids.Count-1)*IngGap))/2f;
+            float ix = CardPad + DishSize + 12f;
+            float rowHeight = IngSize + IngGap;
+            float listHeight = ids.Count*rowHeight - IngGap;
+            float top = (CardH-listHeight)*0.5f;
             foreach(var id in ids)
             {
                 var ic = NewImage("Ing"+id, dr, IngSprite(id), Color.white);
-                ic.raycastTarget = true;                                 // 호버 시 이름 툴팁
+                ic.raycastTarget = true;
                 int capId = id;
                 OnPointer(ic.gameObject, EventTriggerType.PointerEnter, _=>ShowTip(IngName(capId), ic.rectTransform));
                 OnPointer(ic.gameObject, EventTriggerType.PointerExit, _=>HideTip());
                 OnPointer(ic.gameObject, EventTriggerType.PointerClick, _=>ToggleTrack(capRid));
+                ForwardScroll(ic.gameObject);
                 var irt = ic.rectTransform;
                 irt.anchorMin = irt.anchorMax = new Vector2(0,1); irt.pivot = new Vector2(0,1);
-                irt.anchoredPosition = new Vector2(ix, -88f); irt.sizeDelta = new Vector2(IngSize, IngSize);
-                ix += IngSize + IngGap;
+                irt.anchoredPosition = new Vector2(ix, -top); irt.sizeDelta = new Vector2(IngSize, IngSize);
+                var qty = NewText("Quantity", dr, hudFont, Ink, 16, TextAnchor.MiddleLeft);
+                qty.rectTransform.anchorMin = qty.rectTransform.anchorMax = new Vector2(0,1);
+                qty.rectTransform.pivot = new Vector2(0,1);
+                qty.rectTransform.anchoredPosition = new Vector2(ix+IngSize+IngGap, -top);
+                qty.rectTransform.sizeDelta = new Vector2(QuantityWidth, IngSize);
+                qty.resizeTextForBestFit = true;
+                qty.resizeTextMinSize = 10; qty.resizeTextMaxSize = 16;
+                var ingredient = IngRow(id);
+                qty.text = PackQuantity(r.GramsPerTray[id], ingredient!=null ? ingredient.PackGrams : 0);
+                top += rowHeight;
             }
 
             // 포장 진행 배지(맨 앞 주문만) — 옛 텍스트 바 대신 티켓 우상단 모서리에.
@@ -402,9 +450,9 @@ namespace Oisiku.Boxes
                 var btr = bt.rectTransform; btr.anchorMin = Vector2.zero; btr.anchorMax = Vector2.one;
                 btr.offsetMin = new Vector2(8,2); btr.offsetMax = new Vector2(-8,-2);
                 var brt = bchip.rectTransform;
-                brt.anchorMin = brt.anchorMax = new Vector2(1,1); brt.pivot = new Vector2(1,1);
+                brt.anchorMin = brt.anchorMax = new Vector2(0,0); brt.pivot = new Vector2(0,0);
                 brt.sizeDelta = new Vector2(bt.preferredWidth + 18f, 26f);
-                brt.anchoredPosition = new Vector2(-2f, 8f);
+                brt.anchoredPosition = new Vector2(CardPad, CardPad);
             }
         }
         // 포인터 이벤트(진입/이탈/클릭)를 런타임에 붙인다.
@@ -414,6 +462,15 @@ namespace Oisiku.Boxes
             var e = new EventTrigger.Entry{ eventID = type };
             e.callback.AddListener(cb);
             trig.triggers.Add(e);
+        }
+        // EventTrigger consumes drag and scroll events on the card and its icons.
+        void ForwardScroll(GameObject go)
+        {
+            OnPointer(go, EventTriggerType.InitializePotentialDrag, e=>dishScroll.OnInitializePotentialDrag((PointerEventData)e));
+            OnPointer(go, EventTriggerType.BeginDrag, e=>dishScroll.OnBeginDrag((PointerEventData)e));
+            OnPointer(go, EventTriggerType.Drag, e=>dishScroll.OnDrag((PointerEventData)e));
+            OnPointer(go, EventTriggerType.EndDrag, e=>dishScroll.OnEndDrag((PointerEventData)e));
+            OnPointer(go, EventTriggerType.Scroll, e=>dishScroll.OnScroll((PointerEventData)e));
         }
         void ToggleTrack(int id)
         {

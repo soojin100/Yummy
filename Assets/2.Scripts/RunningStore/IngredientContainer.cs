@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Row = RainbowBridge.RiceIngredientTable.Row;
+using Row = Oisiku.RiceIngredientTable.Row;
 
 namespace Oisiku.Boxes
 {

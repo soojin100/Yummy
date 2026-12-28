@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using TMPro;
 using UnityEditor;
 
-namespace RainbowBridge.EditorTools
+namespace Oisiku.EditorTools
 {
     /// <summary>
     /// Yummy 공용 UI 디자인 시스템. 모든 씬 빌더가 이 토큰/팩토리를 사용해

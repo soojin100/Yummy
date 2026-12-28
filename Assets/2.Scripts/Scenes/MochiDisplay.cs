@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Oisiku.Boxes;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 매장의 재고와 이동 처리는 그대로 두고, 상품이 바뀐 조각의 메시만 교체한다.
     [DefaultExecutionOrder(200)]

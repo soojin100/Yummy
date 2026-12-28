@@ -1,6 +1,6 @@
 using System;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public abstract class Singleton<T> where T : Singleton<T>
     {

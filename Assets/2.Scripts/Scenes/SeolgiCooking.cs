@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 조리 순서, 단계별 판정, 완료 연출을 관리한다. 판매와 재고는 RiceShop이 담당한다.
     public sealed class SeolgiCooking : MonoBehaviour

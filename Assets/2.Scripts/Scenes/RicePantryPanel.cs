@@ -2,7 +2,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 재고와 한 판 배합을 같은 단위로 비교한다. 조리 중에는 다음 판 기준이다.
     public sealed class RicePantryPanel : MonoBehaviour

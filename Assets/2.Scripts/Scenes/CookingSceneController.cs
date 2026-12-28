@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class CookingSceneController : MonoBehaviour
     {

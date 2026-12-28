@@ -579,14 +579,14 @@ namespace Oisiku.Boxes
             int slotIndex=-1;
             for(int i=0;i<5;i++) if(k[(Key)((int)Key.Digit1+i)].wasPressedThisFrame) slotIndex=i;
             bool discard=k.eKey.isPressed;
-            bool restore=k.gKey.wasPressedThisFrame;
+            bool restore=k.qKey.wasPressedThisFrame;
             bool cancel=m.rightButton.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame;
             bool rotate=k.rKey.wasPressedThisFrame,place=m.leftButton.wasPressedThisFrame;
 #else
             int slotIndex=-1;
             for(int i=0;i<5;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) slotIndex=i;
             bool discard=Input.GetKey(KeyCode.E);
-            bool restore=Input.GetKeyDown(KeyCode.G);
+            bool restore=Input.GetKeyDown(KeyCode.Q);
             bool cancel=Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape);
             bool rotate=Input.GetKeyDown(KeyCode.R),place=Input.GetMouseButtonDown(0);
 #endif
@@ -672,7 +672,7 @@ namespace Oisiku.Boxes
         internal string Hint=>discardTime>0?
             (moving && moving.GetComponent<DisplaySlot>()?.Count>0?"진열대를 먼저 비워 주세요":
                 $"가구 폐기   {Mathf.Min(100,(int)(100*discardTime/carrier.discardSeconds))}%"):
-            names[kind]+"   1~5 전환   폐기함에서 E 꾹   G 원위치\n"+
+            names[kind]+"   1~5 전환   폐기함에서 E 꾹   Q 원위치\n"+
             (aiming?"좌클릭 설치   R 회전   우클릭 취소\n"+(picked?message:"가까운 빈 바닥을 바라보세요"):
                 "좌클릭 배치 재개");
     }

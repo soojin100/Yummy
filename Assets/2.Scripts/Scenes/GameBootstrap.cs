@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public static class GameBootstrap
     {

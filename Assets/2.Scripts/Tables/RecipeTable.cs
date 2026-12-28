@@ -1,6 +1,6 @@
 using System;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     [Serializable]
     public sealed class RecipeTableRow

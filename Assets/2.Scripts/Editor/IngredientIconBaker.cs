@@ -1,7 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
-using RainbowBridge;
+using Oisiku;
 
 namespace Oisiku.Boxes.EditorTools
 {

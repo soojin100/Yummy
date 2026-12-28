@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 
-namespace RainbowBridge.EditorTools
+namespace Oisiku.EditorTools
 {
     // 가로형(16:9) 타이틀 화면을 씬에 "정적 오브젝트"로 구성한다(에디터 edit 뷰에서 바로 보이도록).
     // 버튼 동작은 TitleSceneController가 플레이 시 연결한다.
@@ -38,8 +38,8 @@ namespace RainbowBridge.EditorTools
             var root = canvas.transform;
 
             // 동작 담당 컨트롤러가 씬에 없으면 캔버스에 붙인다(버튼 바인딩의 핵심).
-            if (Object.FindFirstObjectByType<RainbowBridge.TitleSceneController>() == null)
-                canvas.gameObject.AddComponent<RainbowBridge.TitleSceneController>();
+            if (Object.FindFirstObjectByType<Oisiku.TitleSceneController>() == null)
+                canvas.gameObject.AddComponent<Oisiku.TitleSceneController>();
 
             // ── 배경: 크림 바탕 + 하단 딥 틴트(바닥 암시) ──
             var bg = UIKit.Img("Background", root, UIKit.Bg, rounded: false, raycast: false);

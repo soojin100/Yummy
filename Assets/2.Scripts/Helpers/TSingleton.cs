@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public abstract class TSingleton<T> : MonoBehaviour where T : MonoBehaviour
     {

@@ -5,7 +5,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using RainbowBridge;
+using Oisiku;
 
 namespace Oisiku.Boxes
 {

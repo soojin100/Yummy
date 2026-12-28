@@ -38,10 +38,10 @@ namespace Oisiku.Boxes
             var k=Keyboard.current;
 
             if(shown && tab==2 && k!=null && k.rKey.wasPressedThisFrame) layout.RotatePreview();
-            if(k==null || !(k.tKey.wasPressedThisFrame || (shown && k.escapeKey.wasPressedThisFrame))) return;
+            if(k==null || !(k.tabKey.wasPressedThisFrame || (shown && k.escapeKey.wasPressedThisFrame))) return;
 #else
             if(shown && tab==2 && Input.GetKeyDown(KeyCode.R)) layout.RotatePreview();
-            if(!Input.GetKeyDown(KeyCode.T) && !(shown && Input.GetKeyDown(KeyCode.Escape))) return;
+            if(!Input.GetKeyDown(KeyCode.Tab) && !(shown && Input.GetKeyDown(KeyCode.Escape))) return;
 #endif
             if(shown){Close();return;}
             if(player.CarryingMeal || player.blocked || player.atCounter || counter.day.Phase==DayPhase.Closing) return;
@@ -56,7 +56,7 @@ namespace Oisiku.Boxes
         {
             ui.Panel("Tablet",shown);
             if(!shown) return;
-            if(ui.Button("Close","닫기  T")){Close();return;}
+            if(ui.Button("Close","닫기  Tab")){Close();return;}
             int chosen=ui.Tabs("Tab",tab,tabs);
             if(chosen!=tab){layout.Cancel();tab=chosen;}
             for(int i=0;i<pages.Length;i++) ui.Panel(pages[i],tab==i);

@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using RainbowBridge;
+using Oisiku;
 using Object = UnityEngine.Object;
 
 namespace Oisiku.Boxes.EditorTools

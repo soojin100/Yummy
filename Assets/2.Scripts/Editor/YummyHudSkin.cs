@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using TMPro;
 
-namespace RainbowBridge.EditorTools
+namespace Oisiku.EditorTools
 {
     /// <summary>
     /// 씬에 박힌 레거시 uGUI HUD(Shop Canvas / RiceShopCanvas)를 Yummy 디자인 토큰으로

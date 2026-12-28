@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 마트와 주방은 재료 ID를 공유하고, 재고 수량은 g으로 주고받는다.
     public sealed class RiceIngredientTable : TableBase<RiceIngredientTable.Row>

@@ -1,11 +1,11 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using RainbowBridge;
+using Oisiku;
 using System.Linq;
 using System.Collections.Generic;
-using Row = RainbowBridge.RiceIngredientTable.Row;
-using Recipe = RainbowBridge.RiceCakeTable.Row;
-using Step = RainbowBridge.SeolgiCooking.Step;
+using Row = Oisiku.RiceIngredientTable.Row;
+using Recipe = Oisiku.RiceCakeTable.Row;
+using Step = Oisiku.SeolgiCooking.Step;
 
 namespace Oisiku.Boxes
 {
@@ -180,12 +180,12 @@ namespace Oisiku.Boxes
                 if (cooking.IsSteaming) return $"{Current.Name}  찌는 중 {cooking.SecondsLeft}초";
                 string next = $"{Current.Name}  →  {stationNames[Required]}";
                 if (bag.Held && bag.Held.kind == BoxKind.Ingredient)
-                    return bag.Held.ingredients && bag.Held.ingredients.Opened ? "벽면 재료칸 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   I 재고";
+                    return bag.Held.ingredients && bag.Held.ingredients.Opened ? "벽면 재료칸 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   C 재고";
                 if (Required==2 && !ReadyTray) return next+" · 빈 쟁반을 들고 절단대에서 E";
                 int station = Focus();
                 string action = station < 0 ? "주방은 시작 위치 뒤편" :
                     stationNames[station] + (station == Required ? "  E 작업" : "");
-                return next + "   ·   " + action + (Started ? "" : "   Q 메뉴") + "   I 재고";
+                return next + "   ·   " + action + (Started ? "" : "   V 메뉴") + "   C 재고";
             }
         }
 
@@ -205,7 +205,7 @@ namespace Oisiku.Boxes
                 if (keyboard == null || mouse == null) return;
                 cooking.Cabinet.TickPicking(Time.deltaTime,mouse.position.ReadValue(),
                     mouse.leftButton.wasPressedThisFrame,keyboard.escapeKey.wasPressedThisFrame,
-                    keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
+                    keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
                 if (!cooking.Cabinet.IsPicking)
                 {
                     Cursor.lockState = CursorLockMode.Locked;
@@ -223,9 +223,9 @@ namespace Oisiku.Boxes
             var keys = Keyboard.current;
             if (viewing)
             {
-                if (keys != null && keys.qKey.wasPressedThisFrame) Cycle();
+                if (keys != null && keys.vKey.wasPressedThisFrame) Cycle();
                 pantryPanel.Refresh(pantry, Current, Started, false);
-                if (keys != null && (keys.iKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
+                if (keys != null && (keys.cKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
                 {
                     viewing = false;
                     pantryPanel.gameObject.SetActive(false);
@@ -235,8 +235,8 @@ namespace Oisiku.Boxes
             }
             cooking.WaitForSteam(Time.deltaTime);
             if (keys == null || input.blocked || input.atCounter || input.CarryingMeal || Time.timeScale == 0) return;
-            if (keys.qKey.wasPressedThisFrame) Cycle();
-            if (keys.iKey.wasPressedThisFrame)
+            if (keys.vKey.wasPressedThisFrame) Cycle();
+            if (keys.cKey.wasPressedThisFrame)
             {
                 viewing = true;
                 Lock(true);

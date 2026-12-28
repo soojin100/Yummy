@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
-using Recipe = RainbowBridge.RiceCakeTable.Row;
+using Recipe = Oisiku.RiceCakeTable.Row;
 
 namespace Oisiku.Boxes
 {
@@ -198,10 +198,10 @@ namespace Oisiku.Boxes
                 step = Step.FinishCook;
                 float duration = batch.Steps[stage] switch
                 {
-                    RainbowBridge.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
-                    RainbowBridge.SeolgiCooking.Step.Bake => batch.BakeTime,
-                    RainbowBridge.SeolgiCooking.Step.팥앙금 => batch.PasteSeconds,
-                    RainbowBridge.SeolgiCooking.Step.떡빚기 => batch.BeatCount * 60f / batch.BeatBPM,
+                    Oisiku.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
+                    Oisiku.SeolgiCooking.Step.Bake => batch.BakeTime,
+                    Oisiku.SeolgiCooking.Step.팥앙금 => batch.PasteSeconds,
+                    Oisiku.SeolgiCooking.Step.떡빚기 => batch.BeatCount * 60f / batch.BeatBPM,
                     _ => 3f
                 };
                 next = Time.time + Mathf.Max(1, duration);

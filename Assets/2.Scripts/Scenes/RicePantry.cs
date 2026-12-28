@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 입고와 생산이 공유하는 주방 재고. 모든 재료를 확인한 뒤 한 번에 차감한다.
     public sealed class RicePantry

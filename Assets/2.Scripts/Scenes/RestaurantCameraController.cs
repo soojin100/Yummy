@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class RestaurantCameraController : MonoBehaviour
     {

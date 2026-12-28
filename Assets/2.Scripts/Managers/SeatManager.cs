@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class SeatManager : MonoBehaviour
     {

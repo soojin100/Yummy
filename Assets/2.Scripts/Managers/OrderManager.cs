@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public enum RestaurantOrderState { WaitingCooking, Cooking, Ready, Serving, Served, Completed, Cancelled }
 

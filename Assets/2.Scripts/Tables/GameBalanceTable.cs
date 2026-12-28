@@ -1,6 +1,6 @@
 using System;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public sealed class GameBalanceTable : TableBase<GameBalanceTable.Row>
     {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 소스 자국과 치즈 분포를 같은 크기의 격자로 계산한다.
     // 이미 덮은 칸은 다시 세지 않아서 한 곳에 쌓은 양은 점수에 영향을 주지 않는다.

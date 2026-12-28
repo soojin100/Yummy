@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public class SceneCtrlManager : TSingleton<SceneCtrlManager>
     {

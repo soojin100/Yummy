@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 씬에 배치된 재료를 서랍장, 운반 쟁반, 다라이 사이에서 옮긴다.
     public sealed class IngredientCabinet : MonoBehaviour
@@ -192,8 +192,8 @@ namespace RainbowBridge
                 }
                 return;
             }
-            // 이동 애니메이션이 끝나면 그동안 누른 Q 횟수만큼 전환한다.
-            if (kitchen && Keyboard.current?.qKey.wasPressedThisFrame == true)
+            // 이동 애니메이션이 끝나면 그동안 누른 V 횟수만큼 전환한다.
+            if (kitchen && Keyboard.current?.vKey.wasPressedThisFrame == true)
                 pendingMenuChanges++;
 
             if (openFraction < 1f) return;
@@ -324,8 +324,8 @@ namespace RainbowBridge
                     ? new Color32(255, 119, 119, 255) : new Color32(255, 227, 160, 255);
                 item.caption.transform.parent.gameObject.SetActive(!picked);
             }
-            checklist.text = kitchen ? $"{pickingRecipe.Name}   ·   Q 메뉴 변경" : pickingRecipe.Name;
-            string action = remaining.Count == total ? "Enter 출발" : "클릭해 담기";
+            checklist.text = kitchen ? $"{pickingRecipe.Name}   ·   V 메뉴 변경" : pickingRecipe.Name;
+            string action = remaining.Count == total ? "Space 출발" : "클릭해 담기";
             instruction.text = $"{remaining.Count}/{total}   ·   {action}   ·   ESC";
         }
 

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 기존 씬 컨트롤러가 메뉴를 만든 직후 폐기된 기능의 버튼만 제거한다.
     [DefaultExecutionOrder(1000)]

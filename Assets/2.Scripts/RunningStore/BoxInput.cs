@@ -103,16 +103,17 @@ namespace Oisiku.Boxes
             if(k.digit3Key.wasPressedThisFrame) key=2;
             if(k.digit4Key.wasPressedThisFrame) key=3;
             if(k.digit5Key.wasPressedThisFrame) key=4;
+            if(key<0){ float sw=m.scroll.ReadValue().y; if(sw>0.01f) key=(bag.Selected+4)%5; else if(sw<-0.01f) key=(bag.Selected+1)%5; } // 휠: 위=이전 슬롯, 아래=다음 슬롯
             left=m.leftButton.isPressed;right=m.rightButton.isPressed;
             leftDown=m.leftButton.wasPressedThisFrame;rightDown=m.rightButton.wasPressedThisFrame;
             eDown=k.eKey.wasPressedThisFrame;eHeld=k.eKey.isPressed;
-            lift=k.fKey.wasPressedThisFrame;drop=k.gKey.wasPressedThisFrame;launch=k.rKey.wasPressedThisFrame;
+            lift=k.fKey.wasPressedThisFrame;drop=k.qKey.wasPressedThisFrame;launch=k.gKey.wasPressedThisFrame; // 내려놓기 Q · 던지기 G (회전 R은 ShopLayout)
 #else
             for(int i=0;i<5;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) key=i;
             left=Input.GetMouseButton(0);right=Input.GetMouseButton(1);
             leftDown=Input.GetMouseButtonDown(0);rightDown=Input.GetMouseButtonDown(1);
             eDown=Input.GetKeyDown(KeyCode.E);eHeld=Input.GetKey(KeyCode.E);
-            lift=Input.GetKeyDown(KeyCode.F);drop=Input.GetKeyDown(KeyCode.G);launch=Input.GetKeyDown(KeyCode.R);
+            lift=Input.GetKeyDown(KeyCode.F);drop=Input.GetKeyDown(KeyCode.Q);launch=Input.GetKeyDown(KeyCode.G);
 #endif
             if(Pushing)
             {

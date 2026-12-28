@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 조리 상태를 작업대의 도구와 재료에 반영한다. 점수와 입력은 SeolgiCooking에서 관리한다.
     [System.Serializable]

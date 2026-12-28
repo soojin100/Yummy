@@ -6,7 +6,7 @@ namespace Oisiku.Boxes
     [DisallowMultipleComponent]
     public sealed class StorePricing : MonoBehaviour
     {
-        internal RainbowBridge.SeolgiCooking cooking;
+        internal Oisiku.SeolgiCooking cooking;
         public const int MinPrice=30, MaxPrice=450;
         [Range(0f,1f)] public float baseChance=.8f;
         [Min(0)] public float premiumPenalty=1.05f;
@@ -15,13 +15,13 @@ namespace Oisiku.Boxes
         public bool adjustTraffic=true;
         readonly Dictionary<string,int[]> overrides=new Dictionary<string,int[]>();
         readonly Dictionary<string,string> products=new Dictionary<string,string>();
-        readonly Dictionary<string,RainbowBridge.RiceCakeTable.Row> recipes=new();
-        internal void RegisterRecipe(string id,RainbowBridge.RiceCakeTable.Row recipe)
+        readonly Dictionary<string,Oisiku.RiceCakeTable.Row> recipes=new();
+        internal void RegisterRecipe(string id,Oisiku.RiceCakeTable.Row recipe)
         {
             recipes[id]=recipe;
             Register(id,recipe.Name);
         }
-        internal RainbowBridge.RiceCakeTable.Row Recipe(string id)=>
+        internal Oisiku.RiceCakeTable.Row Recipe(string id)=>
             id!=null && recipes.TryGetValue(id,out var recipe)?recipe:null;
         internal int Standard(string id,BoxGrade grade)
         {

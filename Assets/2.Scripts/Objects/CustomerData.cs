@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
-    [CreateAssetMenu(fileName = "NewCustomer", menuName = "RainbowBridge/Customer Data")]
+    [CreateAssetMenu(fileName = "NewCustomer", menuName = "Oisiku/Customer Data")]
     public class CustomerData : ScriptableObject
     {
         public string customerName;

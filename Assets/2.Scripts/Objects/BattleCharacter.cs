@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     [System.Serializable]
     public class BattleSkill

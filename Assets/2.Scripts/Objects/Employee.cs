@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     [Serializable]
     public class Employee

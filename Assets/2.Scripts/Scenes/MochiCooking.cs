@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 찹쌀떡 전용 조리 동작. 작업대 진입과 최종 등급은 SeolgiCooking에서 관리한다.
     [System.Serializable]

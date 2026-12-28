@@ -117,9 +117,9 @@ namespace Oisiku.Boxes
         }
         internal void Join(CustomerController guest)=>line.Add(guest);
         // HUD 주문 티켓용 — 현재 대기열에 들어온 주문들을 메뉴(레시피)로, 큐 순서대로 반환.
-        internal System.Collections.Generic.List<RainbowBridge.RiceCakeTable.Row> OrderedRows()
+        internal System.Collections.Generic.List<Oisiku.RiceCakeTable.Row> OrderedRows()
         {
-            var rows=new System.Collections.Generic.List<RainbowBridge.RiceCakeTable.Row>();
+            var rows=new System.Collections.Generic.List<Oisiku.RiceCakeTable.Row>();
             foreach(var g in line)
             {
                 if(!g || g.Order==null || !g.Order.Open) continue;

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 가로형 타이틀 메뉴의 "동작"을 담당한다. 정적 UI(버튼/타이틀)는 에디터 빌더
     // (Tools/Yummy/Build Title Screen)가 씬에 구성한다. 이 컨트롤러는 런타임에

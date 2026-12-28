@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     public static class UIColor
     {

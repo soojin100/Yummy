@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 
-namespace RainbowBridge.EditorTools
+namespace Oisiku.EditorTools
 {
     /// <summary>
     /// RiceShop HUD를 "비파괴"로 리스타일한다. 오브젝트를 삭제·재생성하지 않고
