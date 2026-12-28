@@ -17,7 +17,10 @@ namespace RainbowBridge
             StackSugar,
             Slice,
             TopPizza,
-            Bake
+            Bake,
+            // 추가: 공용 메뉴의 공정 표시는 새 단계의 이름을 그대로 사용한다.
+            팥앙금,
+            떡빚기
         }
 
         private static readonly string[] Ratings = { "BAD", "NOT BAD", "OKAY", "GOOD", "PERFECT" };
@@ -30,6 +33,7 @@ namespace RainbowBridge
         [SerializeField] private TextMeshProUGUI liveRating;
         [SerializeField] private SeolgiStage stage;
         [SerializeField] private IngredientCabinet cabinet;
+        [SerializeField] private MochiCooking mochi;
 
         public void ConnectPantry(RicePantry pantry) => cabinet.ConnectPantry(pantry);
         public bool HasIngredients => cabinet.HasTray;
@@ -134,7 +138,12 @@ namespace RainbowBridge
         public bool IsSteaming => steamRemaining > 0f;
         public int SecondsLeft => Mathf.CeilToInt(steamRemaining);
 
-        public Step NextStep(RiceCakeTable.Row recipe) => HasBatch ? CurrentStep : recipe.Steps[0];
+        // 추가: 매장의 기존 절단대를 떡 빚는 작업대로 공유한다. 실행은 실제 공정으로 진행한다.
+        public Step NextStep(RiceCakeTable.Row recipe)
+        {
+            Step next = HasBatch ? CurrentStep : recipe.Steps[0];
+            return next == Step.떡빚기 ? Step.Slice : next;
+        }
 
         public void BeginWork(RiceCakeTable.Row recipe)
         {
@@ -145,6 +154,8 @@ namespace RainbowBridge
                 recipeInProgress = recipe;
                 stage.SetRecipe(recipe);
                 sequence = recipe.Steps;
+                if (sequence[sequence.Length - 1] == Step.떡빚기)
+                    mochi.ReserveFilling(recipe, cabinet);
                 columns = recipe.PiecesPerBox;
                 rows = recipe.BoxesPerTray;
                 batchColor = recipe.Tint;
@@ -180,7 +191,7 @@ namespace RainbowBridge
             if (entering)
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
-                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough)
+                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough || CurrentStep == Step.팥앙금)
                 {
                     SelectingIngredient = true;
                     EnableIngredientCursor();
@@ -196,15 +207,23 @@ namespace RainbowBridge
 
         public void WaitForSteam(float deltaTime)
         {
-            if (!IsSteaming) return;
-
-            steamRemaining = Mathf.Max(0f, steamRemaining - deltaTime);
-            if (!IsSteaming)
+            if (IsSteaming)
             {
+                steamRemaining = Mathf.Max(0f, steamRemaining - deltaTime);
+                if (IsSteaming) return;
+
                 stage.SetSteaming(false);
                 stage.Carry(Step.FillSteamer, batchColor);
             }
+
+            if (!HasBatch || CurrentStep != Step.팥앙금) return;
+            mochi.ShowStoveHint(true);
+            if (Keyboard.current?.eKey.wasPressedThisFrame == true)
+                mochi.TargetStoveForInput();
         }
+
+        // 작업대 밖에서 E를 눌러 조리가 시작되지 않아도 원래 참조로 되돌린다.
+        private void LateUpdate() => mochi?.RestoreStation();
 
         public void ClearHands() => stage.ClearHands();
         public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => stage.ApplyLayers(piece, menu);
@@ -305,6 +324,12 @@ namespace RainbowBridge
                     bakeElapsed = 0f;
                     stage.HeatPizza(0f);
                     break;
+                case Step.팥앙금:
+                    mochi.BeginPaste(title, liveRating);
+                    break;
+                case Step.떡빚기:
+                    mochi.BeginShaping(title, liveRating);
+                    break;
                 case Step.Slice:
                     title.text = "자르기   ·   칼을 중심선에 맞추고 왼쪽 버튼을 누른 채 아래로 그으세요";
                     dragging = false;
@@ -396,6 +421,17 @@ namespace RainbowBridge
                     break;
                 case Step.Bake:
                     BakePizza(deltaTime, clicked);
+                    break;
+                case Step.팥앙금:
+                    if (mochi.TickPaste(deltaTime, mouse.position.ReadValue(), clicked, held, out int pasteScore))
+                    {
+                        EndSelection();
+                        FinishStep(pasteScore);
+                    }
+                    break;
+                case Step.떡빚기:
+                    bool tap = clicked || Keyboard.current?.spaceKey.wasPressedThisFrame == true;
+                    if (mochi.TickShaping(deltaTime, tap, out int rhythmScore)) FinishStep(rhythmScore);
                     break;
                 case Step.Slice:
                     CutAlongLine(delta, held);
@@ -716,6 +752,7 @@ namespace RainbowBridge
             stepIndex++;
             stage.Exit();
             if (completed == Step.MixFlour) cabinet.EmptyBowl();
+            if (completed == Step.떡빚기) mochi.EndShaping();
             storeHud.SetActive(hudWasVisible);
             IsCooking = false;
 
@@ -726,7 +763,7 @@ namespace RainbowBridge
                 sequence = null;
                 stage.Carry(completed, batchColor);
             }
-            else if (steamSeconds > 0f && (CurrentStep == Step.TopPizza ||
+            else if (steamSeconds > 0f && (CurrentStep == Step.팥앙금 || CurrentStep == Step.TopPizza ||
                      (CurrentStep == Step.Slice && completed != Step.Bake)))
             {
                 // 피자설기는 토핑 전에 찌고, 오븐에서 나온 뒤에는 다시 찌지 않는다.
@@ -743,17 +780,31 @@ namespace RainbowBridge
             }
         }
 
-        private void OnDestroy() => stage?.ReleaseSurface();
+        private void OnDestroy()
+        {
+            stage?.ReleaseSurface();
+            mochi?.Release();
+        }
+
+        private bool quitting;
+
+        private void OnApplicationQuit() => quitting = true;
 
         private void OnDisable()
         {
+            if (quitting) return;
+            mochi?.RestoreStation();
+            mochi?.ShowStoveHint(false);
             if (!IsCooking) return;
             if (SelectingIngredient) EndSelection();
-            stage.Exit();
-            storeHud.SetActive(hudWasVisible);
+            if (CurrentStep == Step.팥앙금) mochi.ResetStove();
+            if (CurrentStep == Step.떡빚기) mochi.EndShaping();
+            if (gameObject.scene.isLoaded) stage.Exit();
+            if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;
-            panel.SetActive(false);
-            liveRating.transform.parent.gameObject.SetActive(false);
+            if (panel) panel.SetActive(false);
+            if (liveRating && liveRating.transform.parent)
+                liveRating.transform.parent.gameObject.SetActive(false);
         }
     }
 }

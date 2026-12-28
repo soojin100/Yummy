@@ -315,7 +315,7 @@ namespace RainbowBridge
             foreach (var portion in doughPortions) portion.transform.parent.gameObject.SetActive(false);
         }
 
-        public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => cakeView.Apply(piece, menu);
+        public void ApplyLayers(Renderer piece, RiceCakeTable.Row menu) => cakeView.Apply(piece, menu, pieces[0]);
 
         private void MoveDoughTray(Transform anchor)
         {

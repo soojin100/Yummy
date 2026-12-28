@@ -32,6 +32,11 @@ namespace RainbowBridge
             public int PiecesPerBox;
             public float SteamTime;
             public float BakeTime;
+            // 추가: 속재료는 반죽과 분리하고, 빚는 박자는 메뉴별로 조정한다.
+            public int[] FillingIDs;
+            public float PasteSeconds;
+            public int BeatBPM;
+            public int BeatCount;
             public string ColorHex;
             public string RequiredMachine;
             public bool CountsForDining;
@@ -106,6 +111,15 @@ namespace RainbowBridge
         {
             if (string.IsNullOrWhiteSpace(recipe.Name) || recipe.Steps == null)
                 return "이름과 조리 단계가 필요합니다.";
+            if (recipe.Steps.Contains(SeolgiCooking.Step.떡빚기))
+            {
+                var ids = recipe.FillingIDs;
+                if (ids == null || ids.Length != 2 || ids[0] == ids[1] ||
+                    ids.Any(id => !recipe.GramsPerTray.ContainsKey(id)) || recipe.GramsPerTray.Count <= ids.Length)
+                    return "앙금용 팥과 설탕을 배합에 있는 서로 다른 ID로 지정하세요.";
+                if (recipe.PasteSeconds <= 0 || recipe.BeatBPM < 40 || recipe.BeatBPM > 180 || recipe.BeatCount < 2)
+                    return "앙금 시간은 양수, 박자는 40~180 BPM, 박자 수는 2 이상이어야 합니다.";
+            }
             if (recipe.IsLayered)
             {
                 if (recipe.Doughs.Length != 3)
