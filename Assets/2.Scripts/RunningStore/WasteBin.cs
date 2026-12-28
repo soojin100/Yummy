@@ -14,19 +14,20 @@ namespace Oisiku.Boxes
             Ingredients++;
             Loss+=loss;
         }
-        public bool Accepts(CarryBox b)=>b && b.kind!=BoxKind.Basket && !b.Disposed;
+        public bool Accepts(CarryBox b)=>b && b.kind!=BoxKind.Basket && !b.Disposed && (b.tray==null || b.Quantity>0);
         public bool Discard(CarryBox b)
         {
             if(!Accepts(b)) return false;
-            if(b.Owner && !b.Owner.RemoveHeld(b)) return false;
+            if(b.tray==null && b.Owner && !b.Owner.RemoveHeld(b)) return false;
             if(b.kind==BoxKind.Ingredient) Ingredients+=b.Quantity;
             else Discarded+=b.Quantity;
-            if(!b.single) BoxesDiscarded++;
+            if(!b.single && b.tray==null) BoxesDiscarded++;
             var prices=FindFirstObjectByType<StorePricing>();
             var recipe=prices?prices.Recipe(b.itemId):null;
             Loss+=b.ingredients?b.ingredients.Value:b.kind==BoxKind.Ingredient?(long)b.Quantity*b.ingredientCost:
                 (long)decimal.Round(b.Quantity*(recipe?.PieceCost??unitCost),0,System.MidpointRounding.AwayFromZero);
-            b.DisposeBox();
+            if(b.tray!=null) b.TryRemove(b.Quantity);
+            else b.DisposeBox();
             return true;
         }
     }

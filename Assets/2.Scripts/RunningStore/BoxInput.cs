@@ -28,6 +28,27 @@ namespace Oisiku.Boxes
         ShopLayout layout;
         FurnitureParcel shipment;
         BoxStand stand;
+        TrayRack trayRack;
+        internal TrayRack Pushing { get; private set; }
+
+        internal void LetGo()
+        {
+            if(Pushing) Pushing.ReleaseDriver(this);
+            Pushing=null;
+        }
+
+        void HoldCart()
+        {
+            if(bag.Occupied){Say("빈 슬롯을 선택하세요");return;}
+            var delta=trayRack.Handle-transform.position;
+            delta.y=0;
+            if(delta.magnitude>.68f || Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)>-.38f)
+            {Say("청록색 손잡이 뒤로 가까이 오세요");return;}
+            if(!trayRack.Claim(this)){Say("직원이 사용 중입니다");return;}
+            StopHold();
+            Pushing=trayRack;
+            transform.rotation=trayRack.transform.rotation;
+        }
         DisplaySlot slot;
         WasteBin bin;
         TakeoutCounter counter;
@@ -45,13 +66,13 @@ namespace Oisiku.Boxes
             if(!view) view=Camera.main;
         }
         void StopHold(){active=null;source=null;elapsed=0;}
-        void OnDisable(){StopHold();EndDelivery();}
-        void OnApplicationFocus(bool focus){if(!focus) StopHold();}
+        void OnDisable(){LetGo();StopHold();EndDelivery();}
+        void OnApplicationFocus(bool focus){if(!focus){LetGo();StopHold();}}
         internal void Say(string text){message=text;until=Time.unscaledTime+1.1f;}
 
         void Update()
         {
-            if(blocked || atCounter || Time.timeScale==0){StopHold();Prompt="";return;}
+            if(blocked || atCounter || Time.timeScale==0){LetGo();StopHold();Prompt="";return;}
             int key=-1;
             bool lift,left,right,leftDown,rightDown,eDown,eHeld,drop,launch;
 #if ENABLE_INPUT_SYSTEM
@@ -74,6 +95,12 @@ namespace Oisiku.Boxes
             eDown=Input.GetKeyDown(KeyCode.E);eHeld=Input.GetKey(KeyCode.E);
             lift=Input.GetKeyDown(KeyCode.F);drop=Input.GetKeyDown(KeyCode.G);launch=Input.GetKeyDown(KeyCode.R);
 #endif
+            if(Pushing)
+            {
+                Prompt="운반대 · WASD 이동 · 마우스 조향 · E 놓기";
+                if(eDown) LetGo();
+                return;
+            }
             if(carriedMeal)
             {
                 Scan();
@@ -88,11 +115,17 @@ namespace Oisiku.Boxes
                 bag.SelectedFurniture.layout.Resume(this);
                 return;
             }
+            if(eDown)
+            {
+                Scan();
+                if(trayRack && trayRack.mobile){HoldCart();return;}
+            }
             if(lift)
             {
                 Scan();StopHold();
                 if(!layout) layout=FindFirstObjectByType<ShopLayout>();
-                if(layout && (slot || stand || table))
+                if(layout && trayRack) Say(layout.Lift(this,trayRack.transform));
+                else if(layout && (slot || stand || table))
                     Say(layout.Lift(this,slot?slot.transform:stand?stand.transform:table.transform));
                 return;
             }
@@ -111,6 +144,7 @@ namespace Oisiku.Boxes
             if((leftDown || rightDown) && Time.frameCount!=skipClickFrame)
             {
                 StopHold();until=0;
+                if(trayRack && trayRack.mobile && !trayRack.Driver) trayRack.PlayerHandled();
                 if(rack && leftDown && bag.Held && bag.Held.kind==BoxKind.Basket)
                 {
                     var basket=bag.Held;
@@ -203,10 +237,10 @@ namespace Oisiku.Boxes
                 if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
             return null;
         }
-        internal bool TargetsCrate()
+        internal bool TargetsCrateOrCart()
         {
             Scan();
-            return box && box.ingredients;
+            return (trayRack && trayRack.mobile) || (box && box.ingredients);
         }
         public bool Interact()
         {
@@ -255,7 +289,7 @@ namespace Oisiku.Boxes
                 float duration=Mathf.Max(.2f,discardSeconds);
                 Prompt="폐기   "+source.Label+"   "+Mathf.Min(100,(int)(100*elapsed/duration))+"%";
                 if(elapsed<duration) return;
-                Say(bin.Discard(source)?"상자를 폐기했습니다":"폐기할 수 없습니다");
+                Say(bin.Discard(source)?"폐기했습니다":"폐기할 수 없습니다");
                 StopHold();return;
             }
             float step=Mathf.Max(.03f,pieceSeconds);
@@ -267,10 +301,21 @@ namespace Oisiku.Boxes
         }
         void Scan()
         {
-            rawShelf=null;rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
+            trayRack=null;rawShelf=null;rack=false;Prompt="";shipment=null;table=null;piece=null;box=null;stand=null;slot=null;bin=null;counter=null;
             if(!view || !Physics.Raycast(view.transform.position,view.transform.forward,
                 out var hit,distance,targetMask,QueryTriggerInteraction.Ignore)) return;
             var c=hit.collider;
+            trayRack=c.GetComponentInParent<TrayRack>();
+            if(trayRack)
+            {
+                if(trayRack.Driver){Prompt="직원이 운반대를 사용 중입니다";return;}
+                stand=trayRack.Select(hit.point,bag.Held!=null);
+                box=stand?stand.Occupant:null;
+                string action=bag.Held ? bag.Held.tray==null?"쟁반 전용":stand?"좌클릭 넣기":"빈칸 없음" :
+                    box?"좌클릭 "+box.Label+" 꺼내기":"사용 가능한 쟁반 없음";
+                Prompt=(trayRack.mobile?"운반대":"쟁반 거치대")+" "+trayRack.Capacity+"칸 · "+action+(trayRack.mobile?" · 손잡이 뒤 E 밀기":" · F 이동");
+                return;
+            }
             if(shop && c.transform==shop.basketRack)
             {
                 rack=true;

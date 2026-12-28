@@ -14,6 +14,30 @@ namespace Oisiku.Boxes
         float pitch=15;
         void Start(){body=GetComponent<CharacterController>(); Lock(true);}
         void OnDisable()=>Lock(false);
+
+        void Push(BoxInput input,Vector2 move,float turn)
+        {
+            var cart=input.Pushing;
+            var offset=cart.Handle-transform.position;
+            offset.y=0;
+            if(offset.magnitude>.06f)
+            {
+                body.Move(Vector3.ClampMagnitude(offset,3f*Time.deltaTime));
+                return;
+            }
+            var rotation=Quaternion.Euler(0,Mathf.Clamp(turn,-5,5),0)*transform.rotation;
+            var step=rotation*new Vector3(move.x,0,move.y).normalized*Mathf.Min(.08f,Time.deltaTime*1.9f);
+            var point=transform.position+step+rotation*Vector3.forward*.77f;
+            point.y=cart.transform.position.y;
+            if(!cart.ClearAt(point,rotation)) return;
+            var start=transform.position;
+            body.Move(step);
+            point+=transform.position-start-step;
+            point.y=cart.transform.position.y;
+            if(!cart.ClearAt(point,rotation)){body.Move(start-transform.position);return;}
+            transform.rotation=rotation;
+            cart.transform.SetPositionAndRotation(point,rotation);
+        }
         void Lock(bool locked)
         {
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
@@ -44,6 +68,13 @@ namespace Oisiku.Boxes
             if(escape){if(!GetComponent<BoxInput>().blocked) Lock(false);return;}
             if(Cursor.lockState!=CursorLockMode.Locked){Lock(click);return;}
             pitch=Mathf.Clamp(pitch-look.y,-70,70);
+            var input=GetComponent<BoxInput>();
+            if(input.Pushing)
+            {
+                view.transform.localRotation=Quaternion.Euler(pitch,0,0);
+                Push(input,move,look.x);
+                return;
+            }
             transform.Rotate(0,look.x,0);
             view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             body.SimpleMove((transform.forward*move.y+transform.right*move.x).normalized*3.5f);

@@ -5,6 +5,7 @@ namespace Oisiku.Boxes
     public sealed class BoxStand : MonoBehaviour
     {
         public Transform anchor;
+        internal TrayRack rack;
         [SerializeField] CarryBox initialBox;
         public CarryBox Occupant {get; private set;}
         internal FiveBoxInventory reservedBy;
@@ -16,14 +17,14 @@ namespace Oisiku.Boxes
         internal void Clear(CarryBox box) { if(Occupant==box) Occupant=null; }
         public bool TryPlace(CarryBox box)
         {
-            if(reservedBy || !box || box.Disposed || !anchor || Occupant || box.Owner || box.Stand) return false;
+            if(reservedBy || !box || (rack && box.tray==null) || box.Disposed || !anchor || Occupant || box.Owner || box.Stand) return false;
             Occupant=box;
             box.Put(this);
             return true;
         }
         internal bool FromHand(CarryBox box,FiveBoxInventory inventory)
         {
-            if(!box || box.Disposed || !anchor || Occupant || box.Owner!=inventory || (reservedBy && reservedBy!=inventory)) return false;
+            if(!box || (rack && box.tray==null) || box.Disposed || !anchor || Occupant || box.Owner!=inventory || (reservedBy && reservedBy!=inventory)) return false;
             Occupant=box;
             box.Put(this);
             return true;

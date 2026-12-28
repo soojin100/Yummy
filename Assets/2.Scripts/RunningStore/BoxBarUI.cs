@@ -13,6 +13,7 @@ namespace Oisiku.Boxes
         readonly Dictionary<string,Text> labels=new Dictionary<string,Text>();
         readonly Dictionary<string,GameObject> controls=new Dictionary<string,GameObject>();
         readonly HashSet<string> visible=new HashSet<string>();
+        readonly HashSet<string> missing=new HashSet<string>();
         string clicked;
         FiveBoxInventory bag;
         BoxInput input;
@@ -42,8 +43,13 @@ namespace Oisiku.Boxes
         }
         internal void Label(string key,string value)
         {
+            if(!labels.TryGetValue(key,out var label) || !label)
+            {
+                if(missing.Add(key)) Debug.LogWarning($"Shop Canvas에서 {key} 텍스트 연결을 확인하세요.",canvas);
+                return;
+            }
             visible.Add(key);
-            labels[key].text=value;
+            label.text=value;
         }
         internal bool Button(string key,string title)
         {
@@ -81,6 +87,7 @@ namespace Oisiku.Boxes
             tablet.RefreshUI(this);
             foreach(var entry in controls)
             {
+                if(!entry.Value) continue;
                 bool show=visible.Contains(entry.Key);
                 if(entry.Value.activeSelf!=show) entry.Value.SetActive(show);
             }

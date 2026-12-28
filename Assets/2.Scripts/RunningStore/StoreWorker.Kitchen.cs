@@ -62,8 +62,8 @@ namespace Oisiku.Boxes
             foreach (var bin in Kitchen.Containers)
             {
                 if (!bin || !bin.isActiveAndEnabled || bin.worker || !bin.CanStock(crate.Item)) continue;
-                // Keep sales counters free while the kitchen has matching storage.
-                int priority = (bin.GetComponent<DisplaySlot>() ? 0 : 2) + (bin.Count > 0 ? 1 : 0);
+                if (bin.GetComponent<DisplaySlot>()) continue;
+                int priority = bin.Count > 0 ? 1 : 0;
                 if (priority <= score) continue;
                 best = bin;
                 score = priority;
@@ -137,7 +137,8 @@ namespace Oisiku.Boxes
                     destination.worker = this;
                     return;
                 }
-                if (stand && Go(Pickup(stand), Step.Return)) return;
+                // No matching wall bin remains. Leave the partial carton at the worker's feet.
+                if (stand) { stand.reservedBy=null; stand=null; }
             }
             Recall();
         }
@@ -152,23 +153,30 @@ namespace Oisiku.Boxes
                     Status = recipe.Name + " 재료 대기";
                     return;
                 }
-            foreach (var rack in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
+            foreach (var level in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
             {
-                if (rack.gameObject.scene != gameObject.scene || rack.reservedBy || !rack.anchor) continue;
-                var box = rack.Occupant;
-                if (box && (box.tray == null || box.Quantity != 0 || box.tray.Capacity != recipe.ProductionCount)) continue;
-                stand = rack;
+                if (level.gameObject.scene != gameObject.scene || level.reservedBy || !level.anchor) continue;
+                var box = level.Occupant;
+                if (!level.rack || level.rack.mobile || !box || box.tray == null || box.Quantity != 0 ||
+                    box.tray.Capacity < recipe.ProductionCount) continue;
+                stand = level;
                 stand.reservedBy = bag;
                 batch = recipe;
                 stage = 0;
                 StartStage();
                 return;
             }
-            Status = "빈 거치대 대기";
+            Status = "고정 거치대의 빈 쟁반 대기";
         }
 
         void StartStage()
         {
+            if (batch.Steps[stage]==RainbowBridge.SeolgiCooking.Step.Slice && !bag.Held)
+            {
+                Status = "빈 쟁반 수령 중";
+                if (!Go(Pickup(stand), Step.FetchTray)) Recall();
+                return;
+            }
             int index = StoreKitchen.Station(batch.Steps[stage]);
             Status = batch.Name + " · " + Kitchen.StationName(index);
             if (!Approach(Kitchen.stations[index], Step.Cook)) Recall();
@@ -177,6 +185,12 @@ namespace Oisiku.Boxes
         void Cook()
         {
             if (!stand || stand.reservedBy != bag || !Desk.open) { Recall(); return; }
+            if (step == Step.FetchTray)
+            {
+                if (!stand.Occupant || stand.Occupant.Quantity!=0 || !bag.TryPickUp(stand.Occupant)) Recall();
+                else StartStage();
+                return;
+            }
             if (step == Step.Cook)
             {
                 int index = StoreKitchen.Station(batch.Steps[stage]);
@@ -193,16 +207,17 @@ namespace Oisiku.Boxes
             }
             if (++stage < batch.Steps.Length) { StartStage(); return; }
             // Commit only at completion. A cancelled job or a competing cook never consumes a partial BOM.
+            if (!bag.Held || bag.Held.tray==null || bag.Held.Quantity!=0) { Recall(); return; }
             if (!Kitchen.Pantry.TryConsumeTray(batch, out var shortage))
             {
                 Status = shortage;
                 Recall();
                 return;
             }
-            var result = Kitchen.MakeTray(batch, BoxGrade.A, transform.position, stand.Occupant);
+            Kitchen.FillTray(batch, BoxGrade.A, bag.Held);
             credit();
             Status = batch.Name + " 완성 · 운반 중";
-            if (!bag.TryPickUp(result) || !Go(Pickup(stand), Step.Return)) Recall();
+            if (!Go(Pickup(stand), Step.Return)) Recall();
         }
     }
 }

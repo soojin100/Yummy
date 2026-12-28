@@ -11,10 +11,10 @@ namespace Oisiku.Boxes
         internal int Capacity => pieces.Length;
         internal Renderer this[int index] => pieces[index];
 
-        internal CakeTray(CarryBox box, StorePricing prices, Material material)
+        internal CakeTray(CarryBox box, StorePricing prices, Material material, int capacity)
         {
             pricing = prices;
-            pieces = new Renderer[box.Quantity];
+            pieces = new Renderer[capacity];
             int rows = Mathf.CeilToInt(Capacity / 6f);
             float depth = rows * .08f + .04f;
             var shape = box.GetComponent<BoxCollider>();

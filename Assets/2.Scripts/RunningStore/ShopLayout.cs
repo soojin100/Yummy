@@ -15,7 +15,20 @@ namespace Oisiku.Boxes
         public int[] requiredPieces={4,48};
         public int[] requiredReputation={0,20};
         public int Level {get;private set;}
-        readonly string[] names={"상온 진열대","냉장 진열대","냉동 진열대","상자 거치대","식탁 + 의자"};
+        readonly string[] names={"상온 진열대","냉장 진열대","냉동 진열대","상자 거치대","식탁 + 의자",
+            "쟁반 거치대 4칸","운반대 2칸","쟁반 거치대 8칸","운반대 4칸","쟁반 거치대 12칸","운반대 6칸","빈 쟁반"};
+        static readonly int[] rackUnlock={0,100,100,250,250,500,0};
+        static readonly int[] rackCost={3000,5000,6500,9500,11000,16000,500};
+        const int LooseTray=11;
+        static int Rank(int type)=>1+(type-5)/2;
+        static bool Mobile(int type)=>type%2==0;
+        static bool IsRack(int type)=>type>=5 && type<LooseTray;
+        int peak;
+        int Offer(int type)
+        {
+            while(type+2<LooseTray && peak>=rackUnlock[type+2-5]) type+=2;
+            return type;
+        }
         int kind=-1,heading;
         Transform moving;
         Vector3 target;
@@ -66,6 +79,7 @@ namespace Oisiku.Boxes
                 yield return (target-forward*1.12f,"손님 좌석");
                 yield return (target+forward*1.12f,"직원 서빙");
             }
+            else if(IsRack(kind)) yield return (target+forward*(Mobile(kind)?-.77f:.95f),"쟁반 수령");
             else if(kind==3) yield return (target+forward*1.05f,"직원 수령");
             else yield return (target-forward*1.1f,"손님·직원 진열대");
         }
@@ -130,7 +144,7 @@ namespace Oisiku.Boxes
             }
         }
         public void Cancel(){kind=-1;moving=null;picked=false;heading=0;message="";}
-        Vector3 Size=>kind==4?new Vector3(1.15f,1,1.84f):kind==3?new Vector3(1.15f,.92f,.86f):new Vector3(1.43f,1.1f,1.12f);
+        Vector3 Size=>IsRack(kind)?TrayRack.Size(Mobile(kind),Rank(kind)):kind==4?new Vector3(1.15f,1,1.84f):kind==3?new Vector3(1.15f,.92f,.86f):new Vector3(1.43f,1.1f,1.12f);
         Quaternion Rotation=>Quaternion.Euler(0,heading*90,0);
         static bool Route(Vector3 start,Vector3 end)
         {
@@ -141,6 +155,8 @@ namespace Oisiku.Boxes
         }
         IEnumerable<(Vector3 pos,string title)> AccessPoints(Transform root)
         {
+            var rack=root.GetComponent<TrayRack>();
+            if(rack) yield return (rack.mobile?rack.Handle:rack.Access,"쟁반 수령");
             var stand=root.GetComponent<BoxStand>();
             if(stand) yield return (root.position+root.forward*1.05f,"상자 거치대 앞");
             var slot=root.GetComponent<DisplaySlot>();
@@ -163,8 +179,11 @@ namespace Oisiku.Boxes
             for(int i=0;i<desk.maxGuests;i++)
                 yield return (desk.first.position-desk.first.forward*i*desk.spacing,"계산 대기열 "+(i+1));
             foreach(var stand in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
-                if(stand.transform!=moving && stand.gameObject.scene==gameObject.scene)
+                if(!stand.rack && stand.transform!=moving && stand.gameObject.scene==gameObject.scene)
                     foreach(var pt in AccessPoints(stand.transform)) yield return pt;
+            foreach(var rack in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
+                if(!rack.mobile && rack.transform!=moving && rack.gameObject.scene==gameObject.scene)
+                    yield return (rack.Access,"쟁반 수령");
             foreach(var s in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
                 if(s.transform!=moving) foreach(var pt in AccessPoints(s.transform)) yield return pt;
             foreach(var table in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
@@ -216,6 +235,14 @@ namespace Oisiku.Boxes
             }
             var delivery=desk.GetComponent<SupplyPhone>().Point;
             if(Mathf.Abs(center.x-delivery.x)<w+.46f && Mathf.Abs(center.z-delivery.z)<h+.4f) return false;
+            foreach(var cart in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
+            {
+                if(!cart.mobile || cart.gameObject.scene!=gameObject.scene) continue;
+                var parking=cart.Parking;
+                var handle=parking-cart.ParkRotation*Vector3.forward*.77f;
+                if(Mathf.Abs(center.x-parking.x)<w+.36f && Mathf.Abs(center.z-parking.z)<h+.36f) return false;
+                if(Mathf.Abs(center.x-handle.x)<w+.31f && Mathf.Abs(center.z-handle.z)<h+.31f) return false;
+            }
             var register=desk.GetComponent<ShopStaff>().RegisterPoint;
             if(Mathf.Abs(center.x-register.x)<w+.32f && Mathf.Abs(center.z-register.z)<h+.32f) return false;
             foreach(var c in Physics.OverlapBox(center+Vector3.up*(size.y/2+.03f),size/2-Vector3.one*.004f,Rotation,Physics.AllLayers,QueryTriggerInteraction.Ignore))
@@ -224,6 +251,14 @@ namespace Oisiku.Boxes
         }
         Transform Create()
         {
+            if(IsRack(kind))
+            {
+                var rack=new GameObject(names[kind]).AddComponent<TrayRack>();
+                rack.mobile=Mobile(kind);
+                rack.tier=Rank(kind);
+                rack.Build(desk.kitchen.Carton);
+                return rack.transform;
+            }
             if(kind==4) return DiningTable.Create(desk.GetComponent<SupplyPhone>().carton);
             if(kind==3)
             {
@@ -265,9 +300,14 @@ namespace Oisiku.Boxes
                 else t.SetPositionAndRotation(pos,rot);
                 Physics.SyncTransforms();return;
             }
-            var cells=t.GetComponent<FurnitureCells>();
-            if(!cells) cells=t.gameObject.AddComponent<FurnitureCells>();
-            cells.area=Reservation;
+            if(t.TryGetComponent<TrayRack>(out var cart) && cart.mobile)
+                cart.SetParking();
+            else
+            {
+                var cells=t.GetComponent<FurnitureCells>();
+                if(!cells) cells=t.gameObject.AddComponent<FurnitureCells>();
+                cells.area=Reservation;
+            }
             if(fresh)
             {
                 unpacking=false;
@@ -337,6 +377,20 @@ namespace Oisiku.Boxes
             if(!box || box!=dock || !box.gameObject.activeInHierarchy || !CanEdit || Carrying) return "지금은 설치할 수 없습니다";
             if(player.GetComponent<FiveBoxInventory>().Occupied) return "빈 슬롯을 먼저 선택하세요";
             if(!box.Opened){box.Open();return "상자 개봉 완료 · 다시 좌클릭해서 가구 꺼내기";}
+            if(box.kind==LooseTray)
+            {
+                var tray=desk.kitchen.EmptyTray(box.transform.position);
+                if(!player.GetComponent<FiveBoxInventory>().TryPickUp(tray))
+                {
+                    Destroy(tray.gameObject);
+                    return "빈 슬롯을 선택하세요";
+                }
+                box.gameObject.SetActive(false);
+                Destroy(box.gameObject);
+                dock=null;
+                desk.GetComponent<SupplyPhone>().dockReserved=false;
+                return "빈 쟁반 수령";
+            }
             unpacking=true;
             box.gameObject.SetActive(false);
             BeginCarry(player,box.kind,null);
@@ -346,14 +400,18 @@ namespace Oisiku.Boxes
         GameObject parcel,preview,marker;
         Vector3 Center=>target+Rotation*Vector3.back*(kind==4?.49f:0);
         public bool Carrying=>carrier;
-        int Cost(int i)=>i==4?diningPrice:prices[i];
+        int Cost(int i)=>i>=5?rackCost[i-5]:i==4?diningPrice:prices[i];
         public void DrawFurniture(BoxBarUI ui)
         {
             ui.Label("Delivery","재료 입고 구역으로 배송됩니다. 좌클릭으로 개봉 후 다시 클릭해 꺼내세요.");
-            for(int i=0;i<names.Length;i++)
+            for(int i=0;i<(desk.kitchen?8:5);i++)
             {
-                ui.Label("Name"+i,$"{names[i]}      {Cost(i):N0}원");
-                if(ui.Button("Buy"+i,"구매 및 배송 요청")) OrderFurniture(i);
+                int type=i==7?LooseTray:i>=5?Offer(i):i;
+                int need=type>=5?rackUnlock[type-5]:0;
+                string action=peak<need?$"평판 {need}에 해금":
+                    IsRack(type) && Rank(type)<3?$"구매  ·  다음 단계 평판 {rackUnlock[type-3]}":"구매 및 배송 요청";
+                ui.Label("Name"+i,$"{names[type]}      {Cost(type):N0}원");
+                if(ui.Button("Buy"+i,action)) OrderFurniture(type);
             }
             string info=dock?dock.label+" 도착 · 입고 구역에서 수령":shipments.Count==0?"배송 대기 없음":
                 names[shipments.Peek().type]+"  "+Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))+"초  "+deliveryStatus;
@@ -362,6 +420,8 @@ namespace Oisiku.Boxes
         internal void OrderFurniture(int i)
         {
             var supply=desk.GetComponent<SupplyPhone>();
+            if(i<0 || i>=names.Length || (i>=5 && (!desk.kitchen || peak<rackUnlock[i-5])))
+            {message="해금 평판을 확인하세요";return;}
             if(!CanEdit) message="영업 상태와 실시간 NavMesh 설정 확인";
             else if(!desk.day.Spend(Cost(i))) message="잔액 부족";
             else
@@ -373,6 +433,8 @@ namespace Oisiku.Boxes
         bool Busy(Transform t)
         {
             var s=t.GetComponent<DisplaySlot>();
+            var rack=t.GetComponent<TrayRack>();
+            if(rack && (rack.Driver || rack.Reserved || (!rack.mobile && rack.Loaded))) return true;
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
             if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
@@ -384,9 +446,16 @@ namespace Oisiku.Boxes
         {
             if(!CanEdit || Carrying || !t) return "지금은 옮길 수 없습니다";
             if(player.GetComponent<FiveBoxInventory>().Occupied) return "빈 슬롯을 선택하세요";
+            if(t.TryGetComponent<TrayRack>(out var holder))
+            {
+                if(holder.mobile) return "운반대는 빈손으로 E를 눌러 미세요";
+                if(holder.Reserved) return "직원이 쟁반을 사용 중입니다";
+                if(!holder.mobile && holder.Loaded) return "고정 거치대의 쟁반을 먼저 꺼내세요";
+            }
             if(Busy(t)) return "사용 중인 가구입니다. 상자와 식탁을 비워 주세요";
             var slot=t.GetComponent<DisplaySlot>();
-            BeginCarry(player,slot?(int)slot.storage:t.GetComponent<BoxStand>()?3:4,t);
+            var rack=t.GetComponent<TrayRack>();
+            BeginCarry(player,rack?5+2*(rack.tier-1)+(rack.mobile?1:0):slot?(int)slot.storage:t.GetComponent<BoxStand>()?3:4,t);
             return "";
         }
         GameObject grid;
@@ -418,7 +487,21 @@ namespace Oisiku.Boxes
             hand.SetParent(player.view.transform,false);
             hand.localPosition=new Vector3(.18f,-.30f,.78f);
             hand.localScale=Vector3.one*.24f;
-            if(type==4)
+            if(IsRack(type))
+            {
+                hand.localScale=Vector3.one*.16f;
+                TrayRack.Frame(hand,m,Mobile(type),Rank(type));
+                if(original)
+                    foreach(var stand in original.GetComponentsInChildren<BoxStand>(true))
+                        if(stand.Occupant)
+                        {
+                            var pos=stand.transform.localPosition;
+                            DiningTable.Part(hand,pos,new Vector3(.52f,.02f,.36f),m);
+                            if(stand.Occupant.Quantity>0)
+                                DiningTable.Part(hand,pos+Vector3.up*.04f,new Vector3(.48f,.05f,.32f),m);
+                        }
+            }
+            else if(type==4)
             {
                 DiningTable.Part(hand,new Vector3(0,.30f,0),new Vector3(1.15f,.10f,.86f),m);
                 DiningTable.Part(hand,new Vector3(0,-.10f,0),new Vector3(.24f,.7f,.24f),m);
@@ -485,6 +568,7 @@ namespace Oisiku.Boxes
         void OnDisable(){if(carrier) EndCarry();}
         void Update()
         {
+            if(desk && desk.day) peak=Mathf.Max(peak,desk.Reputation);
             Ship();
             if(!carrier) return;
             if(!CanEdit || carrier.atCounter){EndCarry();return;}
@@ -516,6 +600,8 @@ namespace Oisiku.Boxes
                 {
                     if(moving)
                     {
+                        var rack=moving.GetComponent<TrayRack>();
+                        if(rack && rack.Loaded){message="쟁반을 먼저 꺼내세요";return;}
                         var shelf=moving.GetComponent<DisplaySlot>();
                         if(shelf && shelf.Count>0){message="진열대를 먼저 비워 주세요";return;}
                         Destroy(moving.gameObject);
@@ -550,7 +636,7 @@ namespace Oisiku.Boxes
             preview.SetActive(picked);marker.SetActive(picked);zones.SetActive(picked);
             if(!picked) return;
             preview.transform.SetPositionAndRotation(Center+Vector3.up*.025f,Rotation);
-            marker.transform.position=target+Rotation*Vector3.forward*(kind==3?.57f:-.56f)+Vector3.up*.085f;
+            marker.transform.position=target+Rotation*Vector3.forward*(kind==3 || IsRack(kind) ? .57f : -.56f)+Vector3.up*.085f;
             bool fits=Valid(carrier);
             if((dirtyPreview && (Time.unscaledTime>=nextPreview || place)) || Time.unscaledTime>=nextPreview+.65f)
                 RefreshRoutes();

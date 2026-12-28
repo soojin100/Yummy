@@ -56,6 +56,7 @@ namespace Oisiku.Boxes
         internal void ReturnBasket(CarryBox basket,bool atTill)
         {
             var parent=atTill?returns:basketRack;
+            if(!parent || !basket) return;
             basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),atTill);
         }
         void Awake()

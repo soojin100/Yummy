@@ -179,6 +179,7 @@ namespace Oisiku.Boxes
                 string next = $"{Current.Name}  →  {stationNames[Required]}";
                 if (bag.Held && bag.Held.kind == BoxKind.Ingredient)
                     return bag.Held.ingredients && bag.Held.ingredients.Opened ? "벽면 재료칸 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   I 재고";
+                if (Required==2 && !ReadyTray) return next+" · 빈 쟁반을 들고 절단대에서 E";
                 int station = Focus();
                 string action = station < 0 ? "주방은 시작 위치 뒤편" :
                     stationNames[station] + (station == Required ? "  E 작업" : "");
@@ -241,17 +242,24 @@ namespace Oisiku.Boxes
                 pantryPanel.Refresh(pantry, Current, Started, false);
                 return;
             }
-            if (keys.eKey.wasPressedThisFrame && !bag.Held && !input.TargetsCrate())
+            if (keys.eKey.wasPressedThisFrame && !input.Pushing && (!bag.Held || ReadyTray) && !input.TargetsCrateOrCart())
             {
                 int station = Focus();
                 if (station >= 0) Work(station);
             }
         }
 
+        bool ReadyTray => bag.Held && bag.Held.tray!=null && bag.Held.Quantity==0 &&
+            bag.Held.tray.Capacity>=Current.ProductionCount;
+
         internal bool Work(int station)
         {
             if (Busy || input.blocked || bag.SelectedFurniture != null) return false;
-            if (bag.Held) return false;
+            if (station==2 && Required==2)
+            {
+                if (!ReadyTray) { input.Say("빈 쟁반을 들고 절단하세요"); return false; }
+            }
+            else if (bag.Held) return false;
             if (station == 6 && !Started)
             {
                 if (!cooking.Cabinet.TryOpen(Current,out string error))
@@ -276,14 +284,20 @@ namespace Oisiku.Boxes
         internal IEnumerable<IngredientContainer> Containers => containers;
         internal string StationName(int index) => stationNames[index];
 
-        internal CarryBox MakeTray(Recipe recipe, BoxGrade grade, Vector3 position, CarryBox result = null)
+        internal CarryBox EmptyTray(Vector3 position)
         {
-            if (!result) result = supplies.CreateCrate(recipe.Name, position, recipe.Tint, false);
+            var tray = supplies.CreateCrate("쟁반",position,Color.white,false);
+            tray.SetContents(Product(Current),Current.Name,BoxKind.Food,BoxStorage.Normal,BoxGrade.B,0);
+            tray.tray = new CakeTray(tray,counter.pricing,supplies.carton,24);
+            return tray;
+        }
+
+        internal void FillTray(Recipe recipe, BoxGrade grade, CarryBox result)
+        {
             var storage = recipe.MachineType == RiceCakeTable.Machine.Juicer ?
                 BoxStorage.Refrigerated : BoxStorage.Normal;
             result.SetContents(Product(recipe), recipe.Name, BoxKind.Food, storage, grade, recipe.ProductionCount);
-            result.tray ??= new CakeTray(result, counter.pricing, supplies.carton);
-            return result;
+
         }
 
         internal void FinishStep()
@@ -294,8 +308,8 @@ namespace Oisiku.Boxes
             if (cooking.HasBatch) return;
             cooking.ClearHands();
             var grade = (BoxGrade)Mathf.Clamp(cooking.Grade, 0, 4);
-            var result = MakeTray(Current, grade, input.view.transform.position);
-            if (!bag.TryPickUp(result)) result.transform.position = supplies.Point;
+            var result = bag.Held;
+            FillTray(Current, grade, result);
             input.Say(result.Label + (grade == BoxGrade.F ? "  폐기 필요" :
                 result.storage == BoxStorage.Refrigerated ? "  냉장 진열" : "  상온 진열"));
         }

@@ -16,7 +16,7 @@ namespace Oisiku.Boxes
         float next,deadline;
         DiningTable table;
         public bool Uses(Transform t)=> (destination && destination.transform==t) || (stand && stand.transform==t) || (shelf && shelf.transform==t) || (table && table.transform==t);
-        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve,GetBasket,ReturnBasket,GetRaw,StockRaw,Cook,FinishCook }
+        enum Step { Search,Pickup,Stock,Return,Register,Collect,Serve,GetBasket,ReturnBasket,GetRaw,StockRaw,Cook,FinishCook,FetchTray,CartHandle,CartLoad,CartStock,CartUnload,CartPark }
         Step step;
         TakeoutCounter Desk=>staff.desk;
         public void Init(ShopStaff owner,NavMeshAgent nav,StaffRole role,System.Action done)
@@ -28,6 +28,7 @@ namespace Oisiku.Boxes
         }
         public void Recall()
         {
+            ReleaseCart();
             ReleaseKitchenJob();
             if(staff && Desk && Desk.basketRunner==this)
             {
@@ -80,7 +81,7 @@ namespace Oisiku.Boxes
             if(!agent.SetPath(path)) return false;
             step=state;deadline=Time.time+20;return true;
         }
-        Vector3 Pickup(BoxStand s)=>s.transform.position+s.transform.forward*1.05f;
+        Vector3 Pickup(BoxStand s)=>s.rack?s.rack.Access:s.transform.position+s.transform.forward*1.05f;
         void FindJob()
         {
             next=Time.time+1;
@@ -111,9 +112,10 @@ namespace Oisiku.Boxes
                 return;
             }
             var slots=Desk.shelfRoot.GetComponentsInChildren<DisplaySlot>();
+            if(Desk.kitchen && TryCart(slots)) return;
             foreach(var s in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
             {
-                if(s.gameObject.scene!=gameObject.scene || s.reservedBy || !s.Occupant || !s.Occupant.CanDisplay) continue;
+                if((s.rack && s.rack.mobile) || s.gameObject.scene!=gameObject.scene || s.reservedBy || !s.Occupant || !s.Occupant.CanDisplay) continue;
                 foreach(var dest in slots)
                 {
                     if(!dest.visitPoint || dest.Error(s.Occupant,false)!=null || !Go(Pickup(s),Step.Pickup)) continue;
@@ -145,18 +147,21 @@ namespace Oisiku.Boxes
         }
         void Update()
         {
-            if(!staff || !agent || !agent.isOnNavMesh || Time.time<next) return;
+            if(!staff || !agent || !agent.isOnNavMesh) return;
+            if(driving) FollowCart();
+            if(Time.time<next) return;
             if(job==StaffRole.Cashier){WorkRegister();return;}
             if(job==StaffRole.Rest){Status="휴식";next=Time.time+.5f;WaitAwayFromDoor();return;}
             if(step==Step.Search){FindJob();if(step==Step.Search) WaitAwayFromDoor();return;}
-            if(agent.pathPending || agent.remainingDistance>.32f)
+            if(agent.pathPending || agent.remainingDistance>(driving ? .17f : .32f))
             {
-                if(Time.time>deadline) Recall();
+                if(Time.time>deadline) { if(cart) AbortTrip(); else Recall(); }
                 return;
             }
             agent.isStopped=true;agent.updateRotation=false;
+            if(cart){CartArrived();return;}
             if(step==Step.GetRaw || step==Step.StockRaw){StockIngredients();return;}
-            if(step==Step.Cook || step==Step.FinishCook){Cook();return;}
+            if(step==Step.Cook || step==Step.FinishCook || step==Step.FetchTray){Cook();return;}
             if(step==Step.Collect || step==Step.Serve)
             {
                 if(!table || table.Runner!=this){Recall();return;}

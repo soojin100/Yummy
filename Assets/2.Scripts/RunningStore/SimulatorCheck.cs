@@ -108,6 +108,9 @@ namespace Oisiku.Boxes
                 foreach (var step in recipe.Steps)
                 {
                     cooking.WaitForSteam(recipe.SteamTime + 1);
+                    if(step==SeolgiCooking.Step.Slice)
+                        bag.TryPickUp(Object.FindFirstObjectByType<TrayRack>().GetComponentsInChildren<BoxStand>()
+                            .First(s=>s.Occupant && s.Occupant.Quantity==0).Occupant);
                     Require(cooking.NextStep(recipe) == step && kitchen.Work(kitchen.Required), "begin " + step);
                     cooking.Tick(2, false);
                     // Exercise real stage setup, camera, completion and steam. Substitute only the minigame score.
@@ -146,8 +149,9 @@ namespace Oisiku.Boxes
                     yield return new WaitForSeconds(.35f);
                     Require(tray[23].transform.localPosition == home && product.Quantity == 24, "tray landing");
                 }
-                Require(bag.RemoveHeld(product), "clear product");
-                product.DisposeBox();
+                product.TryRemove(product.Quantity);
+                Require(bag.TryPlace(Object.FindFirstObjectByType<TrayRack>().GetComponentsInChildren<BoxStand>()
+                    .First(s=>!s.Occupant)), "clear product");
                 kitchen.Cycle();
                 Debug.Log("SIM menu OK " + recipe.ID);
                 yield return null;
@@ -237,7 +241,7 @@ namespace Oisiku.Boxes
             Require(counter.returns.position.y < .05f, "floor return");
             foreach (var crate in Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (crate.ingredients && crate != delivered) crate.DisposeBox();
-            var stands = Object.FindObjectsByType<BoxStand>(FindObjectsSortMode.None);
+            var stands = Object.FindObjectsByType<BoxStand>(FindObjectsSortMode.None).Where(s=>!s.rack).ToArray();
             var chosen = kitchen.Current;
             int rackIndex = 0;
             var expected = chosen.GramsPerTray.ToDictionary(p=>p.Key,p=>kitchen.Pantry.GetGrams(p.Key)-p.Value);

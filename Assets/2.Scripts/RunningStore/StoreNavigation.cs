@@ -49,6 +49,8 @@ namespace Oisiku.Boxes
             {
                 if(!c.gameObject.activeInHierarchy || !c.enabled || c.GetComponent<FurnitureParcel>() || c.GetComponent<CheckoutPiece>() || c.GetComponentInParent<NavMeshAgent>() || c.isTrigger || c.GetComponentInParent<CarryBox>() ||
                     c.GetComponentInParent<FiveBoxInventory>() || c.attachedRigidbody) continue;
+                // Carts move independently of the baked shop geometry.
+                if(c.TryGetComponent<TrayRack>(out var cart) && cart.mobile) continue;
                 bounds.Encapsulate(c.bounds);
                 list.Add(new NavMeshBuildSource{
                     shape=NavMeshBuildSourceShape.Box,
