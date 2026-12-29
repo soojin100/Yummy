@@ -42,9 +42,28 @@ namespace Oisiku.Boxes
             var existing=GetComponent<T>();
             return existing?existing:gameObject.AddComponent<T>();
         }
-        internal CarryBox Borrow(Transform guest)
+        internal Transform FindRack(Vector3 from,bool stocked)
         {
-            var baskets=basketRack.GetComponentsInChildren<CarryBox>();
+            Transform best=null;
+            float cost=float.PositiveInfinity;
+            foreach(var f in FindObjectsByType<ShopFixture>(FindObjectsSortMode.None))
+            {
+                if(!f.IsBasket || f.gameObject.scene!=gameObject.scene) continue;
+                int count=f.GetComponentsInChildren<CarryBox>().Length;
+                if(stocked && count==0) continue;
+                float score=(from-f.Access).sqrMagnitude+(stocked?0:count*12f);
+                if(score>=cost) continue;
+                best=f.transform;cost=score;
+            }
+            if(!best && basketRack && basketRack.gameObject.activeInHierarchy && !basketRack.GetComponent<ShopFixture>())
+                return basketRack;
+            return best;
+        }
+        internal CarryBox Borrow(Transform guest,Transform rack=null)
+        {
+            if(!rack) rack=FindRack(guest.position,true);
+            if(!rack || !rack.gameObject.activeInHierarchy) return null;
+            var baskets=rack.GetComponentsInChildren<CarryBox>();
             if(baskets.Length==0) return null;
             var basket=baskets[baskets.Length-1];
             if(basket) basket.MoveBasket(guest,new Vector3(0,.85f,.41f),false);
@@ -53,13 +72,17 @@ namespace Oisiku.Boxes
         internal StoreWorker basketRunner;
         internal Vector3 QueueStart => FurnitureAccess.Point(transform,first.position);
         internal Vector3 BasketPickup => FurnitureAccess.Point(transform,returns.position-returns.right*.65f,FurnitureAccess.Role.Pickup);
-        internal Vector3 BasketDrop => FurnitureAccess.Point(basketRack,basketRack.position + basketRack.forward*.83f - Vector3.up*.75f);
+        internal Vector3 BasketDrop => DropPoint(basketRack);
+        internal static Vector3 DropPoint(Transform rack)=>FurnitureAccess.Point(rack,rack.position+rack.forward*.83f-Vector3.up*.75f);
         internal bool NeedsPacking => Ready && !line[0].DineIn && !line[0].Order.Complete;
-        internal void ReturnBasket(CarryBox basket,bool atTill)
+        internal void ReturnBasket(CarryBox basket,bool atTill,Transform rack=null)
         {
-            var parent=atTill?returns:basketRack;
+            if(!atTill && (!rack || !rack.gameObject.activeInHierarchy))
+                rack=FindRack(basket.transform.position,false);
+            atTill|=!rack;
+            var parent=atTill?returns:rack;
             if(!parent || !basket) return;
-            basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),atTill);
+            basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),true);
         }
         void Awake()
         {

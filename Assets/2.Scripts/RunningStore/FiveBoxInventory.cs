@@ -32,6 +32,7 @@ namespace Oisiku.Boxes
         public bool TryPickUp(CarryBox box)
         {
             if(!handPoint || !box || box.Disposed || box.Owner || !box.gameObject.activeInHierarchy) return false;
+            if(box.Stand && box.Stand.Covered) return false;
             if(box.Stand && box.Stand.reservedBy && box.Stand.reservedBy!=this) return false;
             int index=Selected;
             if(Occupied) return false;
@@ -44,6 +45,10 @@ namespace Oisiku.Boxes
         [Min(.6f)] public float releaseDistance=.9f;
         [Min(1f)] public float throwSpeed=7f;
 
+        internal void ForgetSpoiled(CarryBox box)
+        {
+            for(int i=0;i<Capacity;i++) if(slots[i]==box) slots[i]=null;
+        }
         internal bool RemoveHeld(CarryBox box)
         {
             if(!box || Held!=box) return false;

@@ -12,6 +12,7 @@ namespace Oisiku.Boxes
         ShopStaff staff;
         CheckoutTray tray;
         CarryBox basket;
+        Transform pickupRack;
         TakeoutCounter desk;
         NavMeshAgent agent;
         DisplaySlot[] options;
@@ -87,7 +88,12 @@ namespace Oisiku.Boxes
             if(table && Walk(table.Seat)){State=VisitState.ToSeat;DineIn=true;return;}
             Vacate();
             State=VisitState.ToRack;
-            if(!desk.basketRack || !Walk(desk.BasketDrop)) Leave();
+            SeekBasket();
+        }
+        void SeekBasket()
+        {
+            pickupRack=desk.FindRack(transform.position,true);
+            if(!pickupRack || !Walk(TakeoutCounter.DropPoint(pickupRack))) Leave();
         }
         bool Walk(Vector3 point)
         {
@@ -137,9 +143,12 @@ namespace Oisiku.Boxes
             {
                 if(Time.time>=deadline){Leave();return;}
                 if(agent.pathPending || agent.remainingDistance>agent.stoppingDistance+.08f) return;
-                basket=desk.Borrow(transform);
+                if(!pickupRack || !pickupRack.gameObject.activeInHierarchy ||
+                    (TakeoutCounter.DropPoint(pickupRack)-transform.position).sqrMagnitude>1f)
+                { SeekBasket();return; }
+                basket=desk.Borrow(transform,pickupRack);
                 if(basket) Browse();
-                else Leave();
+                else SeekBasket();
                 return;
             }
             if(State==VisitState.ToSeat)

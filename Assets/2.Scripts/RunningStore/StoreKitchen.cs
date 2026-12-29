@@ -85,6 +85,8 @@ namespace Oisiku.Boxes
             return container;
         }
 
+        internal void TrackPack(IngredientContainer pack)=>containers.Add(pack);
+
         internal Transform Model(Row row, Transform parent)
         {
             var instance = Instantiate(models[row.ID],parent,false);
@@ -146,15 +148,33 @@ namespace Oisiku.Boxes
             _ => 1
         };
 
+        ShopFixture focus;
+        internal bool Linked(ShopFixture f)=>f.IsKitchen && stations[f.id-ShopFixture.FirstStation]==f.worktop;
+        internal bool StationBusy(ShopFixture f)
+        {
+            if(!Linked(f)) return false;
+            int index=f.id-ShopFixture.FirstStation;
+            return (index==6 && cooking.Cabinet.IsPicking) || (index==1 && cooking.IsSteaming) ||
+                ((Started || cooking.IsCooking) && index==Required);
+        }
+        internal ShopFixture AimedStation()=>Focus()>=0?focus:null;
+
         internal int Focus()
         {
+            focus=null;
             // Aim at the work surface, including the areas above the cabinet colliders.
             Transform eye = input.view.transform;
+            if(Physics.Raycast(eye.position,eye.forward,out var direct,2.45f,input.targetMask,QueryTriggerInteraction.Ignore))
+            {
+                var unit=direct.collider.GetComponentInParent<ShopFixture>();
+                if(unit && unit.IsKitchen){focus=unit;return unit.id-ShopFixture.FirstStation;}
+            }
             float best = .68f;
             int result = -1;
-            for (int i = 0; i < stations.Length; ++i)
+            foreach(var unit in ShopFixture.Stations)
             {
-                var station = stations[i];
+                int i=unit.id-ShopFixture.FirstStation;
+                var station = unit.worktop;
                 if (!station || !station.gameObject.activeInHierarchy) continue;
                 Vector3 delta = station.position - eye.position;
                 float along = Vector3.Dot(eye.forward, delta);
@@ -162,8 +182,8 @@ namespace Oisiku.Boxes
                 float distance = (delta - eye.forward * along).magnitude;
                 if (distance >= best) continue;
                 if (Physics.Raycast(eye.position, eye.forward, out var hit, along - .08f, input.targetMask,
-                    QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(station)
-                    && !((i == 3 || i == 5) && hit.transform.IsChildOf(station.parent))) continue;
+                    QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(unit.transform)) continue;
+                focus=unit;
                 result = i;
                 best = distance;
             }
@@ -259,6 +279,12 @@ namespace Oisiku.Boxes
                 if (!ReadyTray) { input.Say("빈 쟁반을 들고 절단대에서 작업하세요"); return false; }
             }
             else if (bag.Held) return false;
+            if (focus && focus.id==station+ShopFixture.FirstStation && (station==6 && !Started || station==Required && !cooking.IsSteaming))
+            {
+                if(focus.cook){input.Say("직원이 사용 중입니다");return false;}
+                var linked=stations[station].GetComponentInParent<ShopFixture>(true);
+                if(linked && linked!=focus) focus.ExchangeWorktop(linked);
+            }
             if (station == 6 && !Started)
             {
                 if (!cooking.Cabinet.TryOpen(Current,out string error))

@@ -187,7 +187,7 @@ namespace Oisiku.Boxes
                     var row=catalog[i];
                     ui.Label("Name"+i,row.Name);
                     ui.FurnitureArt("FurIcon"+i,row.Icon);
-                    if(ui.Button("Buy"+i,$"{row.Price:N0}원")){fixture=row.ID;feedback="";}
+                    if(ui.Button("Buy"+i,counter.Reputation<row.RequiredReputation ? $"평판 {row.RequiredReputation} 필요" : $"{row.Price:N0}원")){fixture=row.ID;feedback="";}
                 }
                 for(int i=0;i<layout.CatalogCount;i++) ui.Panel("FurMark"+i,i==fixture);
                 selected.type=fixture;

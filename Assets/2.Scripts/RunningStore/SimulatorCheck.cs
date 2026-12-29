@@ -246,7 +246,7 @@ namespace Oisiku.Boxes
             Require(counter.returns.position.y < .05f, "floor return");
             foreach (var crate in Object.FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (crate.ingredients && crate != delivered) crate.DisposeBox();
-            var stands = Object.FindObjectsByType<BoxStand>(FindObjectsSortMode.None).Where(s=>!s.rack).ToArray();
+            var stands = Object.FindObjectsByType<BoxStand>(FindObjectsSortMode.None).Where(s=>!s.rack && !s.below && !s.Occupant).ToArray();
             var chosen = kitchen.Current;
             int rackIndex = 0;
             var expected = chosen.GramsPerTray.ToDictionary(p=>p.Key,p=>kitchen.Pantry.GetGrams(p.Key)-p.Value);

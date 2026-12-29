@@ -8,7 +8,7 @@ namespace Oisiku.Boxes
         [System.Serializable]
         internal sealed class Row
         {
-            public int ID,Price;
+            public int ID,Price,RequiredReputation;
             public string Name,Prefab,Icon,Description;
             public GameObject Model=>Resources.Load<GameObject>(Prefab);
         }

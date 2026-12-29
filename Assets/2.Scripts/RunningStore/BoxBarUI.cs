@@ -696,6 +696,14 @@ namespace Oisiku.Boxes
             visible.Clear();
             Panel("Inventory",!input.blocked || layout.Carrying);
             Label("Aim","+");
+            string action=input.Message.Length>0?input.Message:input.FocusAction;
+            bool showFocus=!input.blocked && !layout.Carrying && (input.FocusName.Length>0 || action.Length>0);
+            Panel("FocusBackdrop",showFocus);
+            if(showFocus)
+            {
+                Label("FocusName",input.FocusName);
+                Label("FocusAction",action);
+            }
             Panel("PlacementHelpPanel",layout.Carrying);
             if(layout.Carrying) Label("PlacementHelp",layout.Hint);
             // 맥락 키 프롬프트만(오브젝트 볼 때만) — 상시 튜토리얼(kitchen.Guide)은 HUD에서 제거.

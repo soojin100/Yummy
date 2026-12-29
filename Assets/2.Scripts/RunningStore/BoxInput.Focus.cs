@@ -1,0 +1,137 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace Oisiku.Boxes
+{
+    public sealed partial class BoxInput
+    {
+        [Min(.2f)] public float eatSeconds=1.1f;
+        [Range(1f,5f)] public float outlinePixels=2f;
+        internal string FocusName {get;private set;}="";
+        internal string FocusAction {get;private set;}="";
+        Transform focusTarget;
+        int packIndex;
+        HoverOutline outline;
+        readonly List<MeshRenderer> focusParts=new();
+
+        void LateUpdate()
+        {
+            outline??=new HoverOutline();
+            outline.Draw(view,blocked || atCounter || Pushing || !hitValid ? null : focusTarget,outlinePixels);
+        }
+        BoxStand AimedCarton(ShopFixture shelf)
+        {
+            var ray=new Ray(view.transform.position,view.transform.forward);
+            BoxStand fallback=null;
+            float near=distance;
+            foreach(var level in shelf.slots)
+            {
+                if(!level.Occupant || level.Covered || level.reservedBy) continue;
+                if(level.Occupant.TryGetComponent<BoxCollider>(out var shape) &&
+                    shape.Raycast(ray,out var hit,near))
+                {near=hit.distance;fallback=level;}
+            }
+            return fallback;
+        }
+        // Item models have no gameplay colliders. Test their visible geometry only
+        // inside the storage unit hit by the interaction ray.
+        bool HitItem(Transform item,ref float nearest)
+        {
+            if(!item || !item.gameObject.activeInHierarchy) return false;
+            item.GetComponentsInChildren(false,focusParts);
+            var ray=new Ray(view.transform.position,view.transform.forward);
+            bool found=false;
+            foreach(var part in focusParts)
+            {
+                if(!part.enabled || !part.bounds.IntersectRay(ray,out float t) || t>=nearest) continue;
+                nearest=t;found=true;
+            }
+            return found;
+        }
+        void ResolveFocus()
+        {
+            focusTarget=null;FocusName="";FocusAction="";packIndex=-1;
+            if(blocked || atCounter || !view) return;
+            if(!hitValid)
+            {
+                if(bag.Held && bag.Held.single)
+                {
+                    FocusName=bag.Held.itemName;
+                    FocusAction=bag.Held.ingredients?"우클릭  한 팩 내려놓기":"E 꾹  떡 먹기";
+                }
+                return;
+            }
+            Transform target=null;
+            string name="", action="";
+            float nearest=distance;
+            var raw=rawShelf?rawShelf:box?box.ingredients:null;
+            if(raw && (raw.IsShelf || raw.Opened) && (!box || !box.single))
+            {
+                for(int i=0;i<raw.Count;i++)
+                    if(HitItem(raw.PackAt(i),ref nearest)) packIndex=i;
+                if(packIndex>=0)
+                {
+                    target=raw.PackAt(packIndex);
+                    name=raw.Item.Name;
+                    action="우클릭  한 팩 집기";
+                }
+            }
+            if(!target && slot && slot.pieces!=null)
+            {
+                for(int i=0;i<Mathf.Min(slot.Available,slot.pieces.Length);i++)
+                {
+                    var cake=slot.pieces[i];
+                    if(cake && HitItem(cake.transform,ref nearest))
+                    {
+                        target=cake.transform;
+                        name=slot.ProductName+"  "+slot.Grade+"급";
+                        action="우클릭  한 개 집기";
+                    }
+                }
+            }
+            if(!target && box && box.tray!=null)
+            {
+                for(int i=0;i<Mathf.Min(box.Quantity,box.tray.Capacity);i++)
+                {
+                    var cake=box.tray[i];
+                    if(cake && HitItem(cake.transform,ref nearest))
+                    {
+                        target=cake.transform;
+                        name=box.itemName+"  "+box.grade+"급";
+                        action="우클릭  한 개 집기";
+                    }
+                }
+            }
+            if(!target)
+            {
+                if(box)
+                {
+                    target=box.transform;
+                    name=box.kind==BoxKind.Basket?"장바구니":box.single?box.Label:
+                        box.ingredients?box.itemName+" 상자":box.tray!=null && box.Quantity==0?"빈 쟁반":box.Label;
+                    action=box.ingredients && !box.single?(box.ingredients.Opened?"좌클릭  상자 집기   ·   우클릭  한 팩 집기":"E  상자 열기   ·   좌클릭  집기"):"좌클릭  집기";
+                    if(box.Stand || fixture) action+="   ·   F  거치대 이동";
+                }
+                else if(fixture){target=fixture.transform;name=FurnitureTable.Data.Rows[fixture.id].Name;action=fixture.IsKitchen?"E  작업   ·   F  이동":"F  이동";}
+                else if(trayRack){target=trayRack.transform;name=trayRack.mobile?"쟁반 운반대":"쟁반 거치대";action="F  이동";}
+                else if(rawShelf){target=rawShelf.transform.parent;name=IngredientContainer.Temperature(rawShelf.storage)+" 재료 보관대";action=rawShelf.Count>0?"우클릭  "+rawShelf.Item.Name+" 한 팩 집기   ·   F  이동":"F  이동";}
+                else if(slot){target=slot.transform;name=FurnitureTable.Data.Rows[(int)slot.storage].Name;action=slot.Available>0?"우클릭  "+slot.ProductName+" 한 개 집기   ·   F  이동":"F  이동";}
+                else if(table){target=table.transform;name="식탁";action=Prompt;}
+                else if(bin){target=bin.transform;name="쓰레기통";action=Prompt;}
+                else if(counter){target=counter.transform;name="계산대";action=Prompt;}
+                else if(shipment){target=shipment.transform;name=shipment.label+" 배송 상자";action=Prompt;}
+                else if(piece){target=piece.transform;name="포장할 떡";action=Prompt;}
+                else if(stand){target=stand.transform;name="상자 거치대";action=Prompt;}
+            }
+            var held=bag.Held;
+            if(held && held.single)
+            {
+                if(!target) name=held.itemName;
+                action=bin?"E  "+held.itemName+" 버리기":held.ingredients?"우클릭  한 팩 내려놓기":(slot?"우클릭  진열   ·   ":"")+"E 꾹  떡 먹기";
+            }
+            else if(held && target) action=Prompt;
+            if(active==bin && bin && source) action=Prompt;
+            focusTarget=target;FocusName=name;FocusAction=action;
+        }
+    }
+}

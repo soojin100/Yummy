@@ -13,6 +13,7 @@ namespace Oisiku.Boxes
         NavMeshAgent agent;
         FiveBoxInventory bag;
         BoxStand stand;
+        Transform returnRack;
         DisplaySlot shelf;
         System.Action credit;
         float next,deadline;
@@ -112,7 +113,7 @@ namespace Oisiku.Boxes
             if(!agent.SetPath(path)) return false;
             step=state;deadline=Time.time+20;return true;
         }
-        Vector3 Pickup(BoxStand s)=>s.rack?s.rack.Access:FurnitureAccess.Point(s.transform,s.transform.position+s.transform.forward*1.05f);
+        Vector3 Pickup(BoxStand s)=>s.fixture?s.fixture.Access:s.rack?s.rack.Access:FurnitureAccess.Point(s.transform,s.transform.position+s.transform.forward*1.05f);
         void FindJob()
         {
             next=Time.time+1;
@@ -159,7 +160,7 @@ namespace Oisiku.Boxes
                 }
             }
             Status="서빙·진열 대기";
-            if(Handles(ServerDuty.Baskets) && !Desk.basketRunner && Desk.returns && Desk.returns.childCount>0 && Desk.basketRack &&
+            if(Handles(ServerDuty.Baskets) && !Desk.basketRunner && Desk.returns && Desk.returns.childCount>0 && Desk.FindRack(transform.position,false) &&
                 Go(Desk.BasketPickup,Step.GetBasket))
             {
                 Desk.basketRunner=this;
@@ -175,7 +176,7 @@ namespace Oisiku.Boxes
             if(Desk.kitchen && TryCart(slots)) return;
             foreach(var s in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
             {
-                if((s.rack && s.rack.mobile) || s.gameObject.scene!=gameObject.scene || s.reservedBy || !s.Occupant || !s.Occupant.CanDisplay) continue;
+                if((s.rack && s.rack.mobile) || s.gameObject.scene!=gameObject.scene || s.reservedBy || s.Covered || !s.Occupant || !s.Occupant.CanDisplay) continue;
                 foreach(var dest in slots)
                 {
                     if(!dest.visitPoint || dest.Error(s.Occupant,false)!=null || !Go(Pickup(s),Step.Pickup)) continue;
@@ -293,19 +294,27 @@ namespace Oisiku.Boxes
             }
             if(step==Step.GetBasket)
             {
+                returnRack=Desk.FindRack(transform.position,false);
                 var pile=Desk.returns;
                 var basket=pile.childCount>0 ? pile.GetChild(pile.childCount-1).GetComponent<CarryBox>() : null;
                 if(!basket || basket.kind!=BoxKind.Basket || !bag.TryPickUp(basket) ||
-                    !Go(Desk.BasketDrop,Step.ReturnBasket)) Recall();
+                    !returnRack || !Go(TakeoutCounter.DropPoint(returnRack),Step.ReturnBasket)) Recall();
                 else Status="장바구니 반납 중";
                 return;
             }
             if(step==Step.ReturnBasket)
             {
+                if(!returnRack || !returnRack.gameObject.activeInHierarchy ||
+                    (TakeoutCounter.DropPoint(returnRack)-transform.position).sqrMagnitude>1f)
+                {
+                    returnRack=Desk.FindRack(transform.position,false);
+                    if(!returnRack || !Go(TakeoutCounter.DropPoint(returnRack),Step.ReturnBasket)) Recall();
+                    return;
+                }
                 var basket=bag.Held;
                 if(basket && bag.RemoveHeld(basket))
                 {
-                    Desk.ReturnBasket(basket,false);
+                    Desk.ReturnBasket(basket,false,returnRack);
                     credit();
                 }
                 Recall();
