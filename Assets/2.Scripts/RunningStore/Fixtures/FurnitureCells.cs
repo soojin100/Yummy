@@ -5,6 +5,8 @@ namespace Oisiku.Boxes
     public sealed class FurnitureCells : MonoBehaviour
     {
         public Bounds area;
+        // Keep the original reservation size but snap to each visible square.
+        public static float Step(float unit)=>unit/Mathf.Max(1,Mathf.RoundToInt(unit/.25f));
         public static Vector3 RoundedSize(Vector3 size,float unit)
         {
             return new Vector3(Mathf.Ceil(size.x/unit)*unit,size.y,Mathf.Ceil(size.z/unit)*unit);
@@ -12,8 +14,9 @@ namespace Oisiku.Boxes
         public static Vector3 Align(Vector3 p,Vector3 size,Quaternion rotation,float unit)
         {
             var span=rotation*RoundedSize(size,unit);
+            float step=Step(unit);
             float dx=Mathf.Abs(span.x)*.5f,dz=Mathf.Abs(span.z)*.5f;
-            return new Vector3(Mathf.Round((p.x-dx)/unit)*unit+dx,0,Mathf.Round((p.z-dz)/unit)*unit+dz);
+            return new Vector3(Mathf.Round((p.x-dx)/step)*step+dx,0,Mathf.Round((p.z-dz)/step)*step+dz);
         }
     }
 }

@@ -307,7 +307,7 @@ namespace Oisiku.Boxes
             var row = ingTable?.GetData(id);
             return row!=null ? row.Name : "";
         }
-        static string StepName(SeolgiCooking.Step s) => s switch
+        internal static string StepName(SeolgiCooking.Step s) => s switch
         {
             SeolgiCooking.Step.GrindMugwort => "쑥 빻기",
             SeolgiCooking.Step.RemoveStems => "꼭지 떼기",

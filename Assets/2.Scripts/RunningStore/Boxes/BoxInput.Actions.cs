@@ -14,7 +14,8 @@ namespace Oisiku.Boxes
         {
             var delta=trayRack.Handle-transform.position;
             delta.y=0;
-            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)<=-.38f;
+            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,
+                trayRack.transform.rotation*trayRack.HandleOffset.normalized)>=Mathf.Min(.38f,trayRack.HandleOffset.magnitude*.5f);
         }
 
         void HoldCart()
@@ -84,6 +85,13 @@ namespace Oisiku.Boxes
             if(blocked || atCounter) return false;
             Scan();
             if(carriedMeal) return true;
+            if(bin && bag.Held && bag.Held.single)
+            {
+                StopHold();
+                Say(bin.Discard(bag.Held)?"폐기했습니다":"폐기할 수 없습니다");
+                return true;
+            }
+            if(bag.Held && bag.Held.single) return false;
             var openBox=bag.Held && bag.Held.ingredients?bag.Held:box;
             if(!bin && openBox && openBox.ingredients)
             {
@@ -113,6 +121,21 @@ namespace Oisiku.Boxes
         }
         public void TickHold(bool down)
         {
+            if(source && active==source && source.single && source.kind==BoxKind.Food)
+            {
+                if(!down || blocked || bin || source!=bag.Held){StopHold();return;}
+                elapsed+=Time.deltaTime;
+                float progress=Mathf.Clamp01(elapsed/Mathf.Max(.2f,eatSeconds));
+                FocusName=source.itemName;
+                FocusAction=$"먹는 중  {Mathf.RoundToInt(progress*100)}%";
+                if(progress<1) return;
+                if(bag.RemoveHeld(source))
+                {
+                    Say(source.itemName+"을 먹었습니다");
+                    source.DisposeBox();
+                }
+                StopHold();return;
+            }
             if(!(active is WasteBin)) return;
             Scan();Advance(down);
         }

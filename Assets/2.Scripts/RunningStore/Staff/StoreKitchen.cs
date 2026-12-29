@@ -68,11 +68,10 @@ namespace Oisiku.Boxes
             pantry.Consumed += Consume;
             foreach (var shelf in FindObjectsByType<IngredientContainer>(FindObjectsSortMode.None))
             {
+                if(shelf.GetComponent<DisplaySlot>()) continue;
                 shelf.Bind(this);
                 containers.Add(shelf);
             }
-            foreach (var display in counter.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-                AttachShelf(display);
             foreach (var box in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (box.kind == BoxKind.Ingredient && box.itemId.StartsWith("raw:"))
                     Fill(box,Ingredients.First(row => box.itemId == "raw:"+row.ID));
@@ -140,6 +139,19 @@ namespace Oisiku.Boxes
             }
         }
 
+        internal void RegisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>())
+            {
+                slot.Bind(this);
+                containers.Add(slot);
+            }
+        }
+        internal void UnregisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>(true))
+                containers.Remove(slot);
+        }
         internal IEnumerable<IngredientContainer> Containers => containers;
         internal string StationName(int index) => stationNames[index];
 

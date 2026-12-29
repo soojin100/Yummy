@@ -64,6 +64,8 @@ namespace Oisiku.Boxes
                 controls[key]=button?button.gameObject:text.gameObject;
                 if(button) button.onClick.AddListener(()=>clicked=key);
             }
+            if(panels.TryGetValue("Yummy Grid Eye",out var eye))
+                eye.GetComponent<Button>().onClick.AddListener(()=>layout.ToggleGrid(input));
             // 편집모드에서 미리 구워 둔 HUD가 있으면 그걸 bind, 없으면 런타임 생성(= 과거 동작).
             if(!BindSlotIcons()) BuildSlotIcons();
             if(panels.ContainsKey("Yummy Currency") && panels.ContainsKey("Yummy Dishes")) BindTopHud();
@@ -148,6 +150,33 @@ namespace Oisiku.Boxes
                 if(Button(prefix+i,(i==current?"• ":"")+names[i])) current=i;
             return current;
         }
+        internal bool AuthoredButton(string key)
+        {
+            visible.Add(key);
+            return clicked==key;
+        }
+        internal bool HasPanel(string key)=>panels.ContainsKey(key);
+
+        // Only bind existing scene Images. Keep the authored sprite as a fallback.
+        readonly Dictionary<string,Sprite> originalArt=new();
+        readonly Dictionary<string,Sprite> furnitureIcons=new();
+        internal void FurnitureArt(string key,string path)
+        {
+            if(!panels.TryGetValue(key,out var target) || !target.TryGetComponent<Image>(out var image)) return;
+            if(!furnitureIcons.TryGetValue(path,out var sprite)) furnitureIcons[path]=sprite=Resources.Load<Sprite>(path);
+            if(sprite && image.sprite!=sprite) image.sprite=sprite;
+        }
+        internal void TabletArt(string key,string source)
+        {
+            if(!panels.TryGetValue(key,out var target) || !target || !target.TryGetComponent<Image>(out var img)) return;
+            if(!originalArt.ContainsKey(key)) originalArt[key]=img.sprite;
+            if(!originalArt.TryGetValue(source,out var sprite))
+            {
+                if(!panels.TryGetValue(source,out var from) || !from || !from.TryGetComponent<Image>(out var image)) return;
+                originalArt[source]=sprite=image.sprite;
+            }
+            img.sprite=sprite;
+        }
         internal void Panel(string key,bool show)
         {
             if(panels.TryGetValue(key, out var go) && go && go.activeSelf!=show) go.SetActive(show);
@@ -156,6 +185,15 @@ namespace Oisiku.Boxes
         void LateUpdate()
         {
             if(Time.unscaledTime>=nextDish){ nextDish=Time.unscaledTime+0.4f; RefreshDishCards(); }
+#if ENABLE_INPUT_SYSTEM
+            bool gridKey=UnityEngine.InputSystem.Keyboard.current?.hKey.wasPressedThisFrame==true;
+#else
+            bool gridKey=Input.GetKeyDown(KeyCode.H);
+#endif
+            if(gridKey && !input.atCounter && Time.timeScale>0 && (!counter.kitchen || !counter.kitchen.Busy))
+                layout.ToggleGrid(input);
+            Panel("Grid Eye Open",layout.GridVisible);
+            Panel("Grid Eye Closed",!layout.GridVisible);
             AnimateCurrency();
             UpdateKeyHint();
             if(stepStrip && stepStrip.gameObject.activeSelf && stepsShown<stepStrip.childCount && Time.unscaledTime>=nextStep)
@@ -163,6 +201,16 @@ namespace Oisiku.Boxes
             visible.Clear();
             Panel("Inventory",!input.blocked || layout.Carrying);
             Label("Aim","+");
+            string action=input.Message.Length>0?input.Message:input.FocusAction;
+            bool showFocus=!input.blocked && !layout.Carrying && (input.FocusName.Length>0 || action.Length>0);
+            Panel("FocusBackdrop",showFocus);
+            if(showFocus)
+            {
+                Label("FocusName",input.FocusName);
+                Label("FocusAction",action);
+            }
+            Panel("PlacementHelpPanel",layout.Carrying);
+            if(layout.Carrying) Label("PlacementHelp",layout.Hint);
             // 맥락 키 프롬프트만(오브젝트 볼 때만) — 상시 튜토리얼(kitchen.Guide)은 HUD에서 제거.
             Panel("Hint Panel",false); // World-anchored keycap replaces the persistent bottom help strip.
             for(int i=0;i<FiveBoxInventory.Capacity;i++)

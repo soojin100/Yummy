@@ -6,16 +6,6 @@ namespace Oisiku.Boxes
 {
     public sealed partial class StoreKitchen
     {
-        internal IngredientContainer AttachShelf(DisplaySlot display)
-        {
-            if (display.ingredients) return display.ingredients;
-            var shelf = display.GetComponent<IngredientContainer>();
-            if (!shelf) shelf = display.gameObject.AddComponent<IngredientContainer>();
-            shelf.Bind(this);
-            containers.Add(shelf);
-            return display.ingredients = shelf;
-        }
-
         internal IngredientContainer Fill(CarryBox box, Row row)
         {
             var container = box.gameObject.AddComponent<IngredientContainer>();
@@ -23,6 +13,8 @@ namespace Oisiku.Boxes
             containers.Add(container);
             return container;
         }
+
+        internal void TrackPack(IngredientContainer pack)=>containers.Add(pack);
 
         internal Transform Model(Row row, Transform parent)
         {
@@ -61,7 +53,7 @@ namespace Oisiku.Boxes
 
         internal CarryBox EmptyTray(Vector3 position)
         {
-            var tray = supplies.CreateCrate("쟁반",position,Color.white,false);
+            var tray=Instantiate(FurnitureTable.Data.Rows[11].Model,position,Quaternion.identity).GetComponent<CarryBox>();
             tray.SetContents(Product(Current),Current.Name,BoxKind.Food,BoxStorage.Normal,BoxGrade.B,0);
             tray.tray = new CakeTray(tray,counter.pricing,supplies.carton,24);
             return tray;

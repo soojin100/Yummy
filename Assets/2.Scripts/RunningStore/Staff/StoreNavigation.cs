@@ -14,16 +14,15 @@ namespace Oisiku.Boxes
         public bool Build()
         {
             if(useExistingNavMesh || handle.valid) return true;
-            data=CreateMap(null);
+            data=CreateMap();
             if(!data) return false;
             handle=NavMesh.AddNavMeshData(data);
             return handle.valid;
         }
         // 미리보기는 매장과 분리된 위치에 임시 NavMesh를 만들어 실제 에이전트를 건드리지 않는다.
-        public bool Preview(Vector3 center,Vector3 size,Quaternion rotation,System.Action<Vector3> inspect)
+        internal bool Preview(Transform model,Vector3 position,Quaternion rotation,System.Action<Vector3> inspect)
         {
-            var map=CreateMap(new NavMeshBuildSource{
-                shape=NavMeshBuildSourceShape.Box,transform=Matrix4x4.TRS(center,rotation,Vector3.one),size=size,area=0});
+            var map=CreateMap(model,position,rotation);
             if(!map) return false;
             var offset=new Vector3(256,0,0);
             var instance=NavMesh.AddNavMeshData(map,offset,Quaternion.identity);
@@ -38,7 +37,7 @@ namespace Oisiku.Boxes
                 Destroy(map);
             }
         }
-        NavMeshData CreateMap(NavMeshBuildSource? extra)
+        NavMeshData CreateMap(Transform model=null,Vector3 position=default,Quaternion rotation=default)
         {
             if(NavMesh.GetSettingsCount()==0) return null;
             var list=new List<NavMeshBuildSource>();
@@ -47,6 +46,7 @@ namespace Oisiku.Boxes
             foreach(var root in roots)
             foreach(var c in root.GetComponentsInChildren<BoxCollider>())
             {
+                if(model && c.transform.IsChildOf(model)) continue;
                 if(!c.gameObject.activeInHierarchy || !c.enabled || c.GetComponent<FurnitureParcel>() || c.GetComponent<CheckoutPiece>() || c.GetComponentInParent<NavMeshAgent>() || c.isTrigger || c.GetComponentInParent<CarryBox>() ||
                     c.GetComponentInParent<FiveBoxInventory>() || c.attachedRigidbody) continue;
                 // Carts move independently of the baked shop geometry.
@@ -59,7 +59,36 @@ namespace Oisiku.Boxes
                 });
             }
             if(list.Count==0) return null;
-            if(extra.HasValue) list.Add(extra.Value);
+            // Project the actual colliders, including the chair, instead of a second
+            // approximate footprint. Mobile carts have no baked geometry.
+            if(model)
+            {
+                var rack=model.GetComponent<TrayRack>();
+                if(!rack || !rack.mobile)
+                {
+                    var turn=rotation*Quaternion.Inverse(model.rotation);
+                    foreach(var c in model.GetComponentsInChildren<BoxCollider>(true))
+                    {
+                        if(!c.enabled || c.isTrigger || c.attachedRigidbody || c.GetComponentInParent<CarryBox>(true)) continue;
+                        var center=position+turn*(c.transform.TransformPoint(c.center)-model.position);
+                        list.Add(new NavMeshBuildSource{
+                            shape=NavMeshBuildSourceShape.Box,
+                            transform=Matrix4x4.TRS(center,turn*c.transform.rotation,Vector3.one),
+                            size=Vector3.Scale(c.size,c.transform.lossyScale),area=0
+                        });
+                    }
+                    // Purchased racks receive their frame collider in TrayRack.Build.
+                    if(rack && !rack.GetComponent<BoxCollider>())
+                    {
+                        var size=TrayRack.Size(false,rack.tier);
+                        list.Add(new NavMeshBuildSource{
+                            shape=NavMeshBuildSourceShape.Box,
+                            transform=Matrix4x4.TRS(position+Vector3.up*(size.y*.5f),rotation,Vector3.one),
+                            size=size,area=0
+                        });
+                    }
+                }
+            }
             bounds.Expand(4);
             var settings=NavMesh.GetSettingsByIndex(0);
             settings.agentRadius=.30f;

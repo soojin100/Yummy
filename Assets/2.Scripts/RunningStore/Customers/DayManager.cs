@@ -40,6 +40,14 @@ namespace Oisiku.Boxes
             return true;
         }
         public long Balance=>startingCash+previousCash+CashFlow;
+        internal bool PayCart(long ingredients,long furniture)
+        {
+            if(ingredients<0 || furniture<0 || ingredients+furniture<=0 || ingredients+furniture>Balance ||
+               (Phase!=DayPhase.Preparation && Phase!=DayPhase.Open)) return false;
+            Purchases+=ingredients;
+            Investment+=furniture;
+            return true;
+        }
         public bool Buy(int price)
         {
             if(price<=0 || price>Balance || Phase==DayPhase.Report || Phase==DayPhase.Closing) return false;
@@ -83,6 +91,12 @@ namespace Oisiku.Boxes
             int points=Mathf.Max(0,(int)ticket.grade-1)*ticket.amount;
             Reputation+=points;TodayPoints+=points;
             return true;
+        }
+        internal void RecordDisturbance()
+        {
+            int loss=Mathf.Min(5,Reputation);
+            Reputation-=loss;
+            TodayPoints-=loss;
         }
         public void NextDay()
         {

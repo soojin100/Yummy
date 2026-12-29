@@ -20,7 +20,7 @@ namespace Oisiku.Boxes
         // 힌트 = 하단 텍스트 바가 아니라, 대상 위치에 띄울 "키 아이콘"용 데이터: 키 토큰 + 대상 월드좌표.
         public bool HasHint => !Pushing && hitValid && !blocked && !atCounter && !string.IsNullOrEmpty(Prompt) && HintKey.Length>0;
         public Vector3 HintPoint => hitPoint;
-        public string HintKey => trayRack && trayRack.mobile && !trayRack.Driver && !bag.Occupied && AtCartHandle() ? "E" : ParseKey(Prompt);
+        public string HintKey => targetingTrouble ? "X" : floorMess!=null ? "Z" : trayRack && trayRack.mobile && !trayRack.Driver && !bag.Occupied && AtCartHandle() ? "E" : ParseKey(FocusAction.Length>0 ? FocusAction : Prompt);
         bool hitValid; Vector3 hitPoint;
         static readonly (string tok,string key)[] HintToks =
             {("좌클릭","LMB"),("우클릭","RMB"),("E","E"),("F","F"),("G","G"),("R","R")};
@@ -52,7 +52,7 @@ namespace Oisiku.Boxes
         bool recover;
 
         TakeoutCounter shop;
-        bool rack;
+        ShopFixture fixture;
         IngredientContainer rawShelf;
         void Awake()
         {
@@ -62,12 +62,51 @@ namespace Oisiku.Boxes
             if(!view) view=Camera.main;
         }
         void StopHold(){active=null;source=null;elapsed=0;}
-        void OnDisable(){LetGo();StopHold();EndDelivery();}
+        void OnDisable(){LetGo();StopHold();EndDelivery();outline?.Dispose();outline=null;}
         void OnApplicationFocus(bool focus){if(!focus){LetGo();StopHold();}}
         internal void Say(string text){message=text;until=Time.unscaledTime+1.1f;}
 
+        ShopStaff.Mess floorMess;
+        bool targetingTrouble;
+        ShopStaff staff;
+        bool AimAtTroublemaker()
+        {
+            if(!view || !shop) return false;
+            if(!staff) staff=shop.GetComponent<ShopStaff>();
+            var guest=staff ? staff.Troublemaker : null;
+            if(!guest) return false;
+            var eye=view.transform;
+            var delta=guest.transform.position-eye.position;
+            var flat=new Vector2(delta.x,delta.z);
+            if(flat.sqrMagnitude>2.5f*2.5f) return false;
+            var target=guest.transform.position+Vector3.up*1.15f;
+            var offset=target-eye.position;
+            float along=Vector3.Dot(eye.forward,offset);
+            if(along<=0 || (offset-eye.forward*along).sqrMagnitude>.55f*.55f) return false;
+            if(Physics.Linecast(eye.position,target,out var hit,targetMask,QueryTriggerInteraction.Ignore)
+                && !hit.transform.IsChildOf(guest.transform) && !hit.transform.IsChildOf(transform)) return false;
+            StopHold();
+            targetingTrouble=hitValid=true;
+            hitPoint=target;
+            Prompt="X 진상 손님 내보내기";
+#if ENABLE_INPUT_SYSTEM
+            bool eject=Keyboard.current.xKey.wasPressedThisFrame;
+#else
+            bool eject=Input.GetKeyDown(KeyCode.X);
+#endif
+            if(eject)
+            {
+                guest.Leave();
+                targetingTrouble=hitValid=false;
+                Prompt="";
+            }
+            return true;
+        }
+
         void Update()
         {
+            targetingTrouble=false;
+            focusTarget=null;FocusName="";FocusAction="";
             if(blocked || atCounter || Time.timeScale==0){LetGo();StopHold();Prompt="";return;}
             int key=-1;
             bool lift,left,right,leftDown,rightDown,eDown,eHeld,drop,launch;
@@ -112,22 +151,56 @@ namespace Oisiku.Boxes
                 bag.SelectedFurniture.layout.Resume(this);
                 return;
             }
+            if(AimAtTroublemaker()) return;
             if(eDown)
             {
                 Scan();
-                if(trayRack && trayRack.mobile){HoldCart();return;}
+                if(trayRack && trayRack.mobile && !bag.Occupied){HoldCart();return;}
             }
             if(lift)
             {
                 Scan();StopHold();
                 if(!layout) layout=FindFirstObjectByType<ShopLayout>();
-                if(layout && trayRack) Say(layout.Lift(this,trayRack.transform));
+                // Many tools have a visible top above the counter collider. Use the
+                // cooking focus for F as well when the ray passes over the cabinet.
+                if(!fixture && !trayRack && !stand && !table && !bin && !slot && !rawShelf &&
+                    !counter && !box && !shipment && shop && shop.kitchen)
+                    fixture=shop.kitchen.AimedStation();
+                if(layout && fixture) Say(layout.Lift(this,fixture.transform));
+                else if(layout && trayRack) Say(layout.Lift(this,trayRack.transform));
+                else if(layout && counter) Say(layout.Lift(this,counter.transform));
+                else if(layout && bin) Say(layout.Lift(this,bin.transform));
+                else if(layout && rawShelf && rawShelf.IsShelf) Say(layout.Lift(this,rawShelf.transform.parent));
                 else if(layout && (slot || stand || table))
                     Say(layout.Lift(this,slot?slot.transform:stand?stand.transform:table.transform));
                 return;
             }
 
             Scan();
+#if ENABLE_INPUT_SYSTEM
+            bool sweep=k.zKey.wasPressedThisFrame;
+#else
+            bool sweep=Input.GetKeyDown(KeyCode.Z);
+#endif
+            if(sweep && floorMess!=null)
+            {
+                StopHold();
+                staff.Clean(floorMess);
+                floorMess=null;
+                hitValid=false;
+                return;
+            }
+            if(readE && bag.Held && bag.Held.single)
+            {
+                if(bin && eDown){Interact();return;}
+                if(bag.Held.kind==BoxKind.Food && !bin && (eDown || active==bag.Held))
+                {
+                    if(eDown){StopHold();until=0;active=source=bag.Held;}
+                    TickHold(eHeld);
+                    return;
+                }
+                if(active==bag.Held) StopHold();
+            }
             if(drop || launch)
             {
                 StopHold();
@@ -142,12 +215,24 @@ namespace Oisiku.Boxes
             {
                 StopHold();until=0;
                 if(trayRack && trayRack.mobile && !trayRack.Driver) trayRack.PlayerHandled();
-                if(rack && leftDown && bag.Held && bag.Held.kind==BoxKind.Basket)
+                if(fixture && fixture.IsBasket && leftDown && bag.Held && bag.Held.kind==BoxKind.Basket)
                 {
                     var basket=bag.Held;
                     bag.RemoveHeld(basket);
-                    shop.ReturnBasket(basket,false);
+                    shop.ReturnBasket(basket,false,fixture.transform);
                     Say("장바구니 반납 완료");return;
+                }
+                var raw=rawShelf?rawShelf:box?box.ingredients:null;
+                if(!bag.Occupied && raw && (rightDown || (rawShelf && leftDown)) && (!box || !box.single))
+                {
+                    Say(raw.TakePack(bag,packIndex));return;
+                }
+                if(bag.Held && bag.Held.single && bag.Held.ingredients)
+                {
+                    if(raw) Say(raw.PutPack(bag));
+                    else if(rightDown) Say(bag.TryRelease(view,false)?"재료를 내려놓았습니다":"앞쪽 공간을 확보하세요");
+                    else Say("재료 보관대나 열린 상자에 우클릭하세요");
+                    return;
                 }
                 if(shipment && leftDown){Say(shipment.shop.Receive(this,shipment));return;}
                 if(piece && leftDown) {piece.Pack(); Scan();}
@@ -162,7 +247,7 @@ namespace Oisiku.Boxes
                 else if(slot)
                 {
                     if(!bag.Occupied && rightDown){TakeOne(slot,null);return;}
-                    if(bag.Held && bag.Held.single && leftDown)
+                    if(bag.Held && bag.Held.single && (leftDown || rightDown))
                     {
                         var one=bag.Held;
                         if(slot.MoveOne(one,false)){bag.RemoveHeld(one);one.DisposeBox();}
