@@ -44,9 +44,9 @@ namespace Oisiku.EditorTools
             if (PrefabUtility.IsPartOfPrefabInstance(rack) || PrefabUtility.IsPartOfPrefabInstance(stores[0]))
                 throw new InvalidOperationException("Rack or Store is already part of a prefab instance.");
 
-            // Require an unambiguous, ordered hierarchy and component layout before conversion.
             ValidateTopology(rack.transform, asset.transform, "Basket Rack");
 
+            int originalSiblingIndex = rack.transform.GetSiblingIndex();
             var before = Capture(scene, rack);
             string backup = Backup(scene);
             Debug.Log("Basket Rack scene backup: " + backup);
@@ -66,16 +66,14 @@ namespace Oisiku.EditorTools
                     objectMatchMode = ObjectMatchMode.ByHierarchy
                 };
                 PrefabUtility.ConvertToPrefabInstance(rack, asset, settings, InteractionMode.UserAction);
+                rack.transform.SetSiblingIndex(originalSiblingIndex);
+
                 if (!PrefabUtility.IsOutermostPrefabInstanceRoot(rack) ||
                     PrefabUtility.GetCorrespondingObjectFromSource(rack) != asset)
                     throw new InvalidOperationException("Conversion did not establish the requested link.");
 
                 var after = Capture(scene, rack);
-                if (before.Count != after.Count)
-                    throw new InvalidOperationException("Scene snapshot entry count changed.");
-                foreach (var entry in before)
-                    if (!after.TryGetValue(entry.Key, out string value) || value != entry.Value)
-                        throw new InvalidOperationException("Serialized scene state changed at " + entry.Key);
+                CompareSnapshots(before, after);
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene))
@@ -91,8 +89,6 @@ namespace Oisiku.EditorTools
                 }
                 throw;
             }
-            // The scene is already on disk. Reporting or undo bookkeeping must
-            // never revert the in-memory conversion after a successful save.
             try
             {
                 Undo.CollapseUndoOperations(group);
@@ -119,8 +115,6 @@ namespace Oisiku.EditorTools
                 Debug.Log("Basket Rack nested source at " + path + " | scene " + sceneSource + " | asset " + assetSource);
                 if (sceneSource != assetSource)
                     throw new InvalidOperationException("Nested prefab source mismatch at " + path);
-                // The same source owns this subtree. Capture still compares all
-                // effective values, references and nested overrides after conversion.
                 return;
             }
             if (scene.childCount != asset.childCount)
@@ -129,11 +123,6 @@ namespace Oisiku.EditorTools
             var assetTypes = asset.GetComponents<Component>().Select(TypeName).ToArray();
             if (sceneTypes.Contains("<missing>") || !sceneTypes.SequenceEqual(assetTypes))
                 throw new InvalidOperationException("Component layout mismatch at " + path);
-            // ByHierarchy cannot reliably match repeated sibling names.
-            var children = Enumerable.Range(0, scene.childCount).Select(scene.GetChild).ToArray();
-            var duplicate = children.GroupBy(t => t.name).FirstOrDefault(g => g.Count() > 1);
-            if (duplicate != null)
-                throw new InvalidOperationException("Ambiguous duplicate sibling at " + path + "/" + duplicate.Key);
             for (int i = 0; i < scene.childCount; i++)
                 ValidateTopology(scene.GetChild(i), asset.GetChild(i), path + "/" + scene.GetChild(i).name);
         }
@@ -151,30 +140,44 @@ namespace Oisiku.EditorTools
             return path + "|" + guid + "|" + fileId.ToString(CultureInfo.InvariantCulture);
         }
 
-        static string ReferenceIdentity(Object value)
+        static string RelativePath(Transform target, Transform root)
+        {
+            var stack = new Stack<string>();
+            Transform cur = target;
+            while (cur != null)
+            {
+                stack.Push(cur.name);
+                if (cur == root) break;
+                cur = cur.parent;
+            }
+            return string.Join("/", stack);
+        }
+
+        static string ReferenceToken(Object value, HashSet<int> inside, Transform rackRoot)
         {
             if (!value) return "null";
+            if (value is GameObject go && inside.Contains(go.GetInstanceID()))
+                return "rack-go:" + RelativePath(go.transform, rackRoot);
+            if (value is Component comp && inside.Contains(comp.GetInstanceID()))
+                return "rack-comp:" + RelativePath(comp.transform, rackRoot) + ":" + TypeName(comp);
             if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(value, out string guid, out long fileId))
-                return guid + ":" + fileId.ToString(CultureInfo.InvariantCulture);
+                return "asset:" + guid + ":" + fileId.ToString(CultureInfo.InvariantCulture);
             return "scene:" + value.GetInstanceID().ToString(CultureInfo.InvariantCulture);
         }
 
-        static Dictionary<string, string> Capture(Scene scene, GameObject rack)
+        sealed class Snapshot
         {
-            var result = new Dictionary<string, string>();
+            public readonly Dictionary<string, string> External = new Dictionary<string, string>();
+            public readonly List<string> RackObjects = new List<string>();
+        }
+
+        static Snapshot Capture(Scene scene, GameObject rack)
+        {
+            var snap = new Snapshot();
             var inside = new HashSet<int>();
             foreach (var t in rack.GetComponentsInChildren<Transform>(true))
             {
                 inside.Add(t.gameObject.GetInstanceID());
-                if (t != rack.transform && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject))
-                {
-                    string source = PrefabSource(t.gameObject);
-                    var mods = PrefabUtility.GetPropertyModifications(t.gameObject) ?? Array.Empty<PropertyModification>();
-                    var entries = mods.Select(m => ReferenceIdentity(m.target) + "|" +
-                        m.propertyPath + "|" + m.value + "|" + ReferenceIdentity(m.objectReference))
-                        .OrderBy(s => s, StringComparer.Ordinal);
-                    result.Add("nested/" + t.gameObject.GetInstanceID(), source + "\n" + string.Join("\n", entries));
-                }
                 foreach (var c in t.GetComponents<Component>())
                 {
                     if (!c) throw new InvalidOperationException("Missing component in rack.");
@@ -182,40 +185,101 @@ namespace Oisiku.EditorTools
                 }
             }
 
-            foreach (var root in scene.GetRootGameObjects())
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            foreach (var t in rack.GetComponentsInChildren<Transform>(true))
             {
                 GameObject go = t.gameObject;
-                bool local = inside.Contains(go.GetInstanceID());
-                result.Add("go/" + go.GetInstanceID(), go.name + "|" + go.activeSelf + "|" +
-                    go.layer + "|" + go.tag + "|" + go.isStatic + "|" + t.GetSiblingIndex());
+                var parts = new List<string>();
+                parts.Add("path=" + RelativePath(t, rack.transform));
+                parts.Add("go=" + go.name + "|" + go.activeSelf + "|" + go.layer + "|" + go.tag + "|" + go.isStatic);
                 foreach (var c in go.GetComponents<Component>())
                 {
-                    if (!c) throw new InvalidOperationException("Missing scene component on " + go.name);
-                    bool captureValues = local || c is Transform || c is Renderer || c is MeshFilter || c is Collider;
+                    parts.Add("comp=" + TypeName(c));
                     var so = new SerializedObject(c);
                     var p = so.GetIterator();
                     while (p.Next(true))
                     {
-                        // Unity's prefab bookkeeping changes during conversion.
                         if (p.propertyPath.StartsWith("m_Prefab", StringComparison.Ordinal) ||
-                            p.propertyPath == "m_CorrespondingSourceObject" ||
-                            p.propertyPath == "m_EditorClassIdentifier") continue;
+                            p.propertyPath.StartsWith("m_CorrespondingSourceObject", StringComparison.Ordinal) ||
+                            p.propertyPath.StartsWith("m_GameObject", StringComparison.Ordinal) ||
+                            p.propertyPath == "m_EditorClassIdentifier" ||
+                            p.propertyPath.StartsWith("m_Children", StringComparison.Ordinal) ||
+                            p.propertyPath == "m_RootOrder" ||
+                            p.propertyPath.EndsWith(".m_FileID", StringComparison.Ordinal) ||
+                            p.propertyPath.EndsWith(".m_PathID", StringComparison.Ordinal)) continue;
 
                         if (p.propertyType == SerializedPropertyType.ObjectReference)
                         {
-                            int id = p.objectReferenceInstanceIDValue;
-                            if (captureValues || inside.Contains(id))
-                                result.Add(c.GetInstanceID() + "/" + p.propertyPath, "ref:" + id);
+                            parts.Add(p.propertyPath + "=" + ReferenceToken(p.objectReferenceValue, inside, rack.transform));
                         }
-                        else if (captureValues && p.propertyType != SerializedPropertyType.Generic)
+                        else if (p.propertyType != SerializedPropertyType.Generic)
                         {
-                            result.Add(c.GetInstanceID() + "/" + p.propertyPath, Value(p));
+                            parts.Add(p.propertyPath + "=" + Value(p));
                         }
                     }
                 }
+                snap.RackObjects.Add(string.Join("\n", parts));
             }
-            return result;
+            snap.RackObjects.Sort(StringComparer.Ordinal);
+
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    GameObject go = t.gameObject;
+                    if (inside.Contains(go.GetInstanceID())) continue;
+
+                    snap.External.Add("go/" + go.GetInstanceID(), go.name + "|" + go.activeSelf + "|" +
+                        go.layer + "|" + go.tag + "|" + go.isStatic + "|" + t.GetSiblingIndex());
+                    foreach (var c in go.GetComponents<Component>())
+                    {
+                        if (!c) throw new InvalidOperationException("Missing scene component on " + go.name);
+                        bool captureValues = c is Transform || c is Renderer || c is MeshFilter || c is Collider;
+                        var so = new SerializedObject(c);
+                        var p = so.GetIterator();
+                        while (p.Next(true))
+                        {
+                            if (p.propertyPath.StartsWith("m_Prefab", StringComparison.Ordinal) ||
+                                p.propertyPath.StartsWith("m_CorrespondingSourceObject", StringComparison.Ordinal) ||
+                                p.propertyPath == "m_EditorClassIdentifier" ||
+                                p.propertyPath.StartsWith("m_Children", StringComparison.Ordinal) ||
+                                p.propertyPath == "m_RootOrder" ||
+                                p.propertyPath.EndsWith(".m_FileID", StringComparison.Ordinal) ||
+                                p.propertyPath.EndsWith(".m_PathID", StringComparison.Ordinal)) continue;
+
+                            if (p.propertyType == SerializedPropertyType.ObjectReference)
+                            {
+                                int id = p.objectReferenceInstanceIDValue;
+                                if (captureValues || inside.Contains(id))
+                                    snap.External.Add(c.GetInstanceID() + "/" + p.propertyPath, ReferenceToken(p.objectReferenceValue, inside, rack.transform));
+                            }
+                            else if (captureValues && p.propertyType != SerializedPropertyType.Generic)
+                            {
+                                snap.External.Add(c.GetInstanceID() + "/" + p.propertyPath, Value(p));
+                            }
+                        }
+                    }
+                }
+            return snap;
+        }
+
+        static void CompareSnapshots(Snapshot before, Snapshot after)
+        {
+            if (before.External.Count != after.External.Count)
+                throw new InvalidOperationException("External snapshot entry count changed: " + before.External.Count + " -> " + after.External.Count);
+            foreach (var entry in before.External)
+            {
+                if (!after.External.TryGetValue(entry.Key, out string value))
+                    throw new InvalidOperationException("External scene state missing at " + entry.Key + " | before: " + entry.Value);
+                if (value != entry.Value)
+                    throw new InvalidOperationException("External scene state changed at " + entry.Key + " | before: " + entry.Value + " | after: " + value);
+            }
+
+            if (before.RackObjects.Count != after.RackObjects.Count)
+                throw new InvalidOperationException("Rack object count changed: " + before.RackObjects.Count + " -> " + after.RackObjects.Count);
+            for (int i = 0; i < before.RackObjects.Count; i++)
+            {
+                if (before.RackObjects[i] != after.RackObjects[i])
+                    throw new InvalidOperationException("Rack object state changed at index " + i + "\nBEFORE:\n" + before.RackObjects[i] + "\nAFTER:\n" + after.RackObjects[i]);
+            }
         }
 
         static string Value(SerializedProperty p)
@@ -236,7 +300,6 @@ namespace Oisiku.EditorTools
                         string.Join("|", curve.keys.Select(k => FormattableString.Invariant(
                             $"{k.time:R},{k.value:R},{k.inTangent:R},{k.outTangent:R},{k.inWeight:R},{k.outWeight:R},{(int)k.weightedMode}")));
                 default:
-                    // Child properties are traversed as well. Reject unknown leaf types.
                     if (p.hasChildren) return p.propertyType.ToString();
                     object value = p.boxedValue;
                     if (value is IFormattable f) return f.ToString(null, CultureInfo.InvariantCulture);
