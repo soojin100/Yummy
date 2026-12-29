@@ -67,7 +67,8 @@ namespace Oisiku.Boxes
             var rotation=cart.transform.rotation;
             if(!agent.isStopped && delta.sqrMagnitude>.01f)
                 rotation=Quaternion.RotateTowards(rotation,Quaternion.LookRotation(delta),360f*Time.deltaTime);
-            var handle=point-rotation*Vector3.forward*.77f;
+            var offset=cart.HandleOffset;
+            var handle=point+rotation*offset;
             if(NavMesh.Raycast(point,handle,out var hit,NavMesh.AllAreas))
             {
                 // Turn the handle into the aisle when a tight corner blocks the worker.
@@ -75,7 +76,7 @@ namespace Oisiku.Boxes
                 for(int n=1;n<=8;n++)
                 {
                     var direction=Quaternion.Euler(0,(n%2==0 ? -1 : 1)*((n+1)/2)*45,0)*rotation*Vector3.forward;
-                    var alternative=point-direction*.77f;
+                    var alternative=point+Quaternion.LookRotation(direction)*offset;
                     if(NavMesh.Raycast(point,alternative,out _,NavMesh.AllAreas)) continue;
                     handle=alternative;
                     rotation=Quaternion.LookRotation(direction);
@@ -206,7 +207,7 @@ namespace Oisiku.Boxes
                 foreach(var display in displays)
                 {
                     if(!display.visitPoint || skipped.Contains(display) || display.Error(slot.Occupant,false)!=null) continue;
-                    if(!Drive(display.visitPoint.position,Step.CartStock)){skipped.Add(display);continue;}
+                    if(!Drive(display.Visit,Step.CartStock)){skipped.Add(display);continue;}
                     shelf=display;
                     loading=slot;
                     Status="운반대에서 떡 진열 중";

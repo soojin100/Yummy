@@ -26,6 +26,7 @@ namespace Oisiku.Boxes
         public int Sales=>day.Sales;
         public int Reputation=>day.Reputation;
         public long Balance=>day.Balance;
+        internal bool InUse=>cashier || line.Count>0 || basketRunner;
         public bool Serving=>cashier && day.Phase!=DayPhase.Report;
         public bool open=>day && day.Phase==DayPhase.Open;
         readonly List<CustomerController> line=new List<CustomerController>();
@@ -50,8 +51,9 @@ namespace Oisiku.Boxes
             return basket;
         }
         internal StoreWorker basketRunner;
-        internal Vector3 BasketPickup => returns.position - returns.right*.65f;
-        internal Vector3 BasketDrop => basketRack.position + basketRack.forward*.83f - Vector3.up*.75f;
+        internal Vector3 QueueStart => FurnitureAccess.Point(transform,first.position);
+        internal Vector3 BasketPickup => FurnitureAccess.Point(transform,returns.position-returns.right*.65f,FurnitureAccess.Role.Pickup);
+        internal Vector3 BasketDrop => FurnitureAccess.Point(basketRack,basketRack.position + basketRack.forward*.83f - Vector3.up*.75f);
         internal bool NeedsPacking => Ready && !line[0].DineIn && !line[0].Order.Complete;
         internal void ReturnBasket(CarryBox basket,bool atTill)
         {
@@ -89,6 +91,12 @@ namespace Oisiku.Boxes
                 transform.position=new Vector3(3.8f,0,2.1f);
                 first.position=new Vector3(2.6f,0,2.1f);
             }
+            // Preserve the authored offsets when the register is repositioned or rotated.
+            if(first && !first.IsChildOf(transform)) first.SetParent(transform,true);
+            if(returns && !returns.IsChildOf(transform)) returns.SetParent(transform,true);
+            var staff=GetComponent<ShopStaff>();
+            if(staff && staff.cashierPoint && !staff.cashierPoint.IsChildOf(transform))
+                staff.cashierPoint.SetParent(transform,true);
             if(!entrance || !exit || !first || !shelfRoot || !customerModel) problem="계산대의 위치 및 손님 모델 연결 필요";
             else if(!navigation.Build()) problem="NavMesh 생성 실패";
             else if(!UnityEngine.AI.NavMesh.SamplePosition(entrance.position,out var hit,.7f,UnityEngine.AI.NavMesh.AllAreas))

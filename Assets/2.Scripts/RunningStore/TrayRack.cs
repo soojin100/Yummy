@@ -15,7 +15,8 @@ namespace Oisiku.Boxes
         internal Component Driver { get; private set; }
         internal float StaffAvailableAt { get; private set; }
         internal void PlayerHandled() => StaffAvailableAt=Time.time+4;
-        internal Vector3 Handle => targetPoint-targetRotation*Vector3.forward*.77f;
+        internal Vector3 HandleOffset => FurnitureAccess.Offset(transform,Vector3.back*.77f);
+        internal Vector3 Handle => targetPoint+targetRotation*HandleOffset;
         internal Vector3 Parking { get; private set; }
         internal Quaternion ParkRotation { get; private set; }
         NavMeshObstacle obstacle;
@@ -161,7 +162,7 @@ namespace Oisiku.Boxes
             new Vector3(.68f, .36f + (wheels ? .38f : .45f)*rank,.52f);
         public bool Loaded => System.Array.Exists(levels,s=>s.Occupant);
         public bool Reserved => System.Array.Exists(levels,s=>s.reservedBy);
-        public Vector3 Access => transform.position+transform.forward*.95f;
+        public Vector3 Access => FurnitureAccess.Point(transform,transform.position+transform.forward*.95f);
 
         void Start()
         {
@@ -192,7 +193,7 @@ namespace Oisiku.Boxes
                 obstacle.center=collider.center;
                 obstacle.size=size;
             }
-            Frame(transform,metal,mobile,tier);
+            if(!transform.Find("Frame")) Frame(transform,metal,mobile,tier);
             levels=new BoxStand[Capacity];
             for(int i=0;i<Capacity;i++)
             {

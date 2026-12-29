@@ -21,7 +21,6 @@ namespace Oisiku.Boxes
         CarryBox box;
         StoreKitchen kitchen;
         Transform lid;
-        DisplaySlot display;
         public Row Item { get; private set; }
         public bool Opened { get; private set; }
         public int Count => packs.Count;
@@ -34,7 +33,7 @@ namespace Oisiku.Boxes
         internal CarryBox Crate => box;
         internal bool IsShelf => !box;
         internal bool CanStock(Row row) => !box && storage == Needs(row) && Count < Capacity &&
-            (!display || (display.Count == 0 && display.Reserved == 0)) && (Item == null || Item.ID == row.ID);
+            !GetComponent<DisplaySlot>() && (Item == null || Item.ID == row.ID);
         internal static string Temperature(BoxStorage type) =>
             type == BoxStorage.Frozen ? "냉동" : type == BoxStorage.Refrigerated ? "냉장" : "실온";
         internal static BoxStorage Needs(Row row) => (BoxStorage)row.Storage;
@@ -45,7 +44,7 @@ namespace Oisiku.Boxes
         {
             get
             {
-                if (Item == null) return Temperature(storage) + " · 빈 재료칸";
+                if (Item == null) return Temperature(storage) + " 재료 보관대 · 비어 있음";
                 string warning = "";
                 if (Count > 0 && UnsafeSeconds > 0)
                 {
@@ -53,7 +52,7 @@ namespace Oisiku.Boxes
                     foreach (var p in packs) worst = Mathf.Max(worst, p.damage);
                     warning = $" · 변질 {Mathf.CeilToInt((1 - worst) * UnsafeSeconds)}초";
                 }
-                return (box ? (Opened ? "열림 " : "닫힘 ") : Temperature(storage) + " ") +
+                return (box ? (Opened ? "열림 " : "닫힘 ") : Temperature(storage) + " 재료 보관대 · ") +
                     $"{Item.Name} · {Temperature(Needs(Item))} 보관" + warning;
             }
         }
@@ -62,8 +61,6 @@ namespace Oisiku.Boxes
         {
             kitchen = owner;
             box = crate;
-            display = GetComponent<DisplaySlot>();
-            if (display) storage = display.storage;
             if (!box) return;
             Item = row;
             box.ingredients = this;
@@ -124,7 +121,7 @@ namespace Oisiku.Boxes
         {
             if (!crate || !crate.box) return "재료 상자를 선택하세요";
             if (!crate.Opened) return "E로 상자를 먼저 여세요";
-            if (display && (display.Count > 0 || display.Reserved > 0)) return "판매 상품을 먼저 비우세요";
+            if (GetComponent<DisplaySlot>()) return "떡 전용 진열대입니다";
             if (Item != null && Item.ID != crate.Item.ID) return "같은 재료만 옮길 수 있습니다";
             if (recover ? Count == 0 : crate.Count == 0) return "옮길 재료가 없습니다";
             if (recover ? crate.Count >= Capacity : Count >= Capacity) return "공간이 가득 찼습니다";
@@ -152,7 +149,6 @@ namespace Oisiku.Boxes
         Vector3 Position(int i)
         {
             if (box) return new Vector3((i%4-1.5f)*.115f,-.077f,(i/4-.5f)*.157f);
-            if (display) return new Vector3((i%4-1.5f)*.24f,1.13f,(i/4-.5f)*.23f);
             return new Vector3((i%4-1.5f)*.169f,.005f,(i/4-.5f)*.234f);
         }
 
@@ -161,7 +157,7 @@ namespace Oisiku.Boxes
             pack.origin = pack.model.position;
             pack.model.SetParent(transform,false);
             pack.model.localRotation = Quaternion.identity;
-            pack.model.localScale = Vector3.one * (box ? .48f : display ? .94f : .72f);
+            pack.model.localScale = Vector3.one * (box ? .48f : .72f);
             pack.flight = animate ? .24f : 0;
             if (animate) pack.model.position = pack.origin;
             else pack.model.localPosition = Position(i);

@@ -109,7 +109,7 @@ namespace Oisiku.Boxes
                 target.pricing=desk.pricing;
                 if(rejected.Contains((target.ItemId,target.Grade))) continue;
                 if(target.Available<4 && remaining>0) continue;
-                if(Walk(target.visitPoint.position)) return;
+                if(Walk(target.Visit)) return;
             }
             if(rejected.Count>0) desk.day.RecordPriceExit();
             Leave();
@@ -206,7 +206,7 @@ namespace Oisiku.Boxes
                 {
                     queueIndex=position;
                     State=VisitState.Queuing;
-                    if(!Walk(desk.first.position-desk.first.forward*desk.spacing*position)){Leave();return;}
+                    if(!Walk(desk.QueueStart-desk.first.forward*desk.spacing*position)){Leave();return;}
                 }
                 if(State==VisitState.Waiting) return;
             }

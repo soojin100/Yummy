@@ -20,6 +20,13 @@ namespace Oisiku.Boxes
             var shape = box.GetComponent<BoxCollider>();
             shape.size = new Vector3(.52f, .07f, depth);
             shape.center = Vector3.up * .035f;
+            if(box.transform.Find("Tray"))
+            {
+                for(int i=0;i<Capacity;i++)
+                    pieces[i]=box.transform.Find("Cake "+(i+1)).GetComponent<Renderer>();
+                Refresh(box);
+                return;
+            }
             var rim = new Color(.43f, .21f, .09f);
             GameObject Part(Vector3 pos, Vector3 size, Color tint) =>
                 CheckoutTray.Block(box.transform, pos, size, material, tint);

@@ -86,11 +86,12 @@ namespace Oisiku.Boxes
         }
         string[] Roles => desk.kitchen ? kitchenJobs : jobs;
         public int Count=>team.Count;
-        public Vector3 RegisterPoint=>cashierPoint?cashierPoint.position:desk.transform.position+(desk.transform.position-desk.first.position);
+        public Vector3 RegisterPoint=>FurnitureAccess.Point(transform,
+            cashierPoint?cashierPoint.position:desk.transform.position+(desk.transform.position-desk.first.position),FurnitureAccess.Role.Service);
         public bool TryRegister(out Vector3 position)
         {
             position=RegisterPoint;
-            Vector3 away=desk.transform.position-desk.first.position;
+            Vector3 away=desk.transform.position-desk.QueueStart;
             away.y=0;
             if(away.sqrMagnitude<.01f) return false;
             away.Normalize();

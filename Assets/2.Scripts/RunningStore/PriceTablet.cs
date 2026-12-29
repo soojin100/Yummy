@@ -141,11 +141,6 @@ namespace Oisiku.Boxes
             }
         }
 
-        static readonly string[] uses={
-            "완성한 떡을 상온에 진열합니다.","냉장 떡을 보관하고 판매합니다.","냉동 떡을 보관하고 판매합니다.",
-            "상품 상자를 올려놓습니다.","식사 손님에게 좌석을 제공합니다.","빈 쟁반과 완성된 떡을 보관합니다.",
-            "여러 쟁반을 실어 밀고 이동합니다.","한 판 분량의 떡을 담습니다."
-        };
         void DrawShop(BoxBarUI ui)
         {
             bool raw=tab==1;
@@ -186,19 +181,20 @@ namespace Oisiku.Boxes
             }
             else
             {
-                for(int i=0;i<(kitchen?8:5);i++)
+                var catalog=FurnitureTable.Data.Rows;
+                for(int i=0;i<layout.CatalogCount;i++)
                 {
-                    int type=layout.CatalogType(i);
-                    ui.Label("Name"+i,layout.FurnitureName(type));
-                    string reason=layout.PurchaseBlock(type);
-                    if(ui.Button("Buy"+i,reason.Length>0?reason:$"{layout.Cost(type):N0}원")){fixture=i;feedback="";}
+                    var row=catalog[i];
+                    ui.Label("Name"+i,row.Name);
+                    ui.FurnitureArt("FurIcon"+i,row.Icon);
+                    if(ui.Button("Buy"+i,$"{row.Price:N0}원")){fixture=row.ID;feedback="";}
                 }
-                for(int i=0;i<8;i++) ui.Panel("FurMark"+i,i==fixture);
-                selected.type=layout.CatalogType(fixture);
-                ui.TabletArt("FurPreview","FurIcon"+fixture);
-                block=layout.PurchaseBlock(selected.type);
-                info=uses[fixture]+"\n"+(block.Length>0?block:layout.NextTier(selected.type));
-                ui.Label("Delivery","입고 구역에서 좌클릭으로 개봉하고 꺼내세요.");
+                for(int i=0;i<layout.CatalogCount;i++) ui.Panel("FurMark"+i,i==fixture);
+                selected.type=fixture;
+                ui.FurnitureArt("FurPreview",catalog[fixture].Icon);
+                block=layout.PurchaseBlock(fixture);
+                info=catalog[fixture].Description+"\n"+block;
+                ui.Label("Delivery",$"가구 {layout.CatalogCount}종  ·  입고 구역 배송");
                 ui.Label("Shipment",layout.DeliveryInfo+"\n"+feedback);
             }
             if(ui.Button(raw?"Minus":"FurMinus","−")) quantity=Mathf.Max(1,quantity-1);

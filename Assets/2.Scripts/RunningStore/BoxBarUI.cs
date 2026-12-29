@@ -63,6 +63,8 @@ namespace Oisiku.Boxes
                 if(button) button.onClick.AddListener(()=>clicked=key);
             }
             // 편집모드에서 미리 구워 둔 HUD가 있으면 그걸 bind, 없으면 런타임 생성(= 과거 동작).
+            if(panels.TryGetValue("Yummy Grid Eye",out var eye))
+                eye.GetComponent<Button>().onClick.AddListener(()=>layout.ToggleGrid(input));
             if(!BindSlotIcons()) BuildSlotIcons();
             if(panels.ContainsKey("Yummy Currency") && panels.ContainsKey("Yummy Dishes")) BindTopHud();
             else BuildTopHud();
@@ -237,6 +239,13 @@ namespace Oisiku.Boxes
 
         // Only bind existing scene Images. Keep the authored sprite as a fallback.
         readonly Dictionary<string,Sprite> originalArt=new();
+        readonly Dictionary<string,Sprite> furnitureIcons=new();
+        internal void FurnitureArt(string key,string path)
+        {
+            if(!panels.TryGetValue(key,out var target) || !target.TryGetComponent<Image>(out var image)) return;
+            if(!furnitureIcons.TryGetValue(path,out var sprite)) furnitureIcons[path]=sprite=Resources.Load<Sprite>(path);
+            if(sprite && image.sprite!=sprite) image.sprite=sprite;
+        }
         internal void TabletArt(string key,string source)
         {
             if(!panels.TryGetValue(key,out var target) || !target || !target.TryGetComponent<Image>(out var img)) return;
@@ -671,6 +680,15 @@ namespace Oisiku.Boxes
         void LateUpdate()
         {
             if(Time.unscaledTime>=nextDish){ nextDish=Time.unscaledTime+0.4f; RefreshDishCards(); }
+#if ENABLE_INPUT_SYSTEM
+            bool gridKey=UnityEngine.InputSystem.Keyboard.current?.hKey.wasPressedThisFrame==true;
+#else
+            bool gridKey=Input.GetKeyDown(KeyCode.H);
+#endif
+            if(gridKey && !input.atCounter && Time.timeScale>0 && (!counter.kitchen || !counter.kitchen.Busy))
+                layout.ToggleGrid(input);
+            Panel("Grid Eye Open",layout.GridVisible);
+            Panel("Grid Eye Closed",!layout.GridVisible);
             AnimateCurrency();
             UpdateKeyHint();
             if(stepStrip && stepStrip.gameObject.activeSelf && stepsShown<stepStrip.childCount && Time.unscaledTime>=nextStep)

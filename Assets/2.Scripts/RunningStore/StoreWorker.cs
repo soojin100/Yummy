@@ -112,7 +112,7 @@ namespace Oisiku.Boxes
             if(!agent.SetPath(path)) return false;
             step=state;deadline=Time.time+20;return true;
         }
-        Vector3 Pickup(BoxStand s)=>s.rack?s.rack.Access:s.transform.position+s.transform.forward*1.05f;
+        Vector3 Pickup(BoxStand s)=>s.rack?s.rack.Access:FurnitureAccess.Point(s.transform,s.transform.position+s.transform.forward*1.05f);
         void FindJob()
         {
             next=Time.time+1;
@@ -141,7 +141,7 @@ namespace Oisiku.Boxes
                     if(t.Waiting)
                     {
                         shelf=t.Guest.Order.shelf;
-                        if(shelf && shelf.visitPoint && Go(shelf.visitPoint.position,Step.Collect)){Status="주문 수령";return;}
+                        if(shelf && shelf.visitPoint && Go(shelf.Visit,Step.Collect)){Status="주문 수령";return;}
                     }
                     Recall();
                 }
@@ -198,7 +198,7 @@ namespace Oisiku.Boxes
             }
             agent.isStopped=true;
             agent.updateRotation=false;
-            var dir=Desk.first.position-transform.position;
+            var dir=Desk.QueueStart-transform.position;
             dir.y=0;
             if(dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
             Status=Desk.Serving?"직접 결제 중":Desk.NeedsPacking?"떡 포장 중":"계산대 근무";
@@ -314,7 +314,7 @@ namespace Oisiku.Boxes
             if(!stand || !shelf){Recall();return;}
             if(step==Step.Pickup)
             {
-                if(!stand.Occupant || !stand.Occupant.CanDisplay || !bag.TryPickUp(stand.Occupant) || !Go(shelf.visitPoint.position,Step.Stock)) Recall();
+                if(!stand.Occupant || !stand.Occupant.CanDisplay || !bag.TryPickUp(stand.Occupant) || !Go(shelf.Visit,Step.Stock)) Recall();
                 else Status="상품 운반 중";
                 return;
             }

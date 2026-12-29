@@ -15,20 +15,6 @@ namespace Oisiku.Boxes
                 new Vector3(width*z+depth*x,.9f,width*x+depth*z));
         }
 
-        public static Bounds Queue(Vector3 first,Vector3 forward,int count,float spacing)
-        {
-            float span=Mathf.Max(0,count-1)*spacing;
-            return Front(first-forward*(span*.5f),forward,1f,span+.9f);
-        }
-
-        public static Bounds Shelf(Vector3 visit,Vector3 forward)
-            =>Front(visit,forward,1.5f,1f);
-
-        public static Bounds Chair(Vector3 seat,Vector3 forward)
-            =>Front(seat-forward*.18f,forward,1.5f,1.15f);
-
-        public static Bounds Service(Vector3 point,Vector3 forward)
-            =>Front(point,forward,1.5f,1f);
     }
 
     // Visual only. The preview never registers as furniture or a navigation obstacle.
@@ -129,6 +115,8 @@ namespace Oisiku.Boxes
             }
         }
 
+        public void SetGridVisible(bool visible)=>grid.SetActive(visible);
+
         public void HideModel(bool showGrid)
         {
             root.SetActive(false);
@@ -197,8 +185,8 @@ namespace Oisiku.Boxes
 
         public void Dispose()
         {
-            root.SetActive(false);
-            grid.SetActive(false);
+            if(root) root.SetActive(false);
+            if(grid) grid.SetActive(false);
             Object.Destroy(grid);
             Object.Destroy(root);
             Object.Destroy(mesh);

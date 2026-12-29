@@ -8,6 +8,20 @@ namespace Oisiku.Boxes
         [Tooltip("폐기함 윗면 위로 상자를 감지하는 높이 (m)")]
         [Range(.01f,.08f)] public float openingHeight=.03f;
         BoxCollider shell;
+        internal WasteBin account;
+        // The counter reads one cumulative ledger even when several bins are installed.
+        internal void TransferAccount(WasteBin next,TakeoutCounter counter)
+        {
+            if(counter.waste!=this) return;
+            next.account=null;
+            next.Ingredients+=Ingredients;
+            next.Discarded+=Discarded;
+            next.BoxesDiscarded+=BoxesDiscarded;
+            next.Loss+=Loss;
+            counter.waste=next;
+            foreach(var bin in FindObjectsByType<WasteBin>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                if(bin.account==this) bin.account=next;
+        }
 
         void Awake()
         {
@@ -61,6 +75,7 @@ namespace Oisiku.Boxes
         public bool Accepts(CarryBox b)=>b && b.kind!=BoxKind.Basket && !b.Disposed && (b.tray==null || b.Quantity>0);
         public bool Discard(CarryBox b)
         {
+            if(account) return account.Discard(b);
             if(!Accepts(b)) return false;
             if(b.tray==null && b.Owner && !b.Owner.RemoveHeld(b)) return false;
             if(b.kind==BoxKind.Ingredient) Ingredients+=b.Quantity;

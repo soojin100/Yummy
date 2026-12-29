@@ -68,24 +68,13 @@ namespace Oisiku.Boxes
             pantry.Consumed += Consume;
             foreach (var shelf in FindObjectsByType<IngredientContainer>(FindObjectsSortMode.None))
             {
+                if(shelf.GetComponent<DisplaySlot>()) continue;
                 shelf.Bind(this);
                 containers.Add(shelf);
             }
-            foreach (var display in counter.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-                AttachShelf(display);
             foreach (var box in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (box.kind == BoxKind.Ingredient && box.itemId.StartsWith("raw:"))
                     Fill(box,Ingredients.First(row => box.itemId == "raw:"+row.ID));
-        }
-
-        internal IngredientContainer AttachShelf(DisplaySlot display)
-        {
-            if (display.ingredients) return display.ingredients;
-            var shelf = display.GetComponent<IngredientContainer>();
-            if (!shelf) shelf = display.gameObject.AddComponent<IngredientContainer>();
-            shelf.Bind(this);
-            containers.Add(shelf);
-            return display.ingredients = shelf;
         }
 
         internal IngredientContainer Fill(CarryBox box, Row row)
@@ -188,7 +177,7 @@ namespace Oisiku.Boxes
                 if (cooking.IsSteaming) return $"{Current.Name}  찌는 중 {cooking.SecondsLeft}초";
                 string next = $"{Current.Name}  →  {stationNames[Required]}";
                 if (bag.Held && bag.Held.kind == BoxKind.Ingredient)
-                    return bag.Held.ingredients && bag.Held.ingredients.Opened ? "벽면 재료칸 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   I 재고";
+                    return bag.Held.ingredients && bag.Held.ingredients.Opened ? "재료 보관대 · 좌클릭 꾹 적재 / 우클릭 꾹 회수" : "E 상자 열기   ·   I 재고";
                 if (Required==2 && !ReadyTray) return next+" · 빈 쟁반을 들고 절단대에서 E";
                 int station = Focus();
                 string action = station < 0 ? "주방은 시작 위치 뒤편" :
@@ -291,12 +280,25 @@ namespace Oisiku.Boxes
             return true;
         }
 
+        internal void RegisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>())
+            {
+                slot.Bind(this);
+                containers.Add(slot);
+            }
+        }
+        internal void UnregisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>(true))
+                containers.Remove(slot);
+        }
         internal IEnumerable<IngredientContainer> Containers => containers;
         internal string StationName(int index) => stationNames[index];
 
         internal CarryBox EmptyTray(Vector3 position)
         {
-            var tray = supplies.CreateCrate("쟁반",position,Color.white,false);
+            var tray=Instantiate(FurnitureTable.Data.Rows[11].Model,position,Quaternion.identity).GetComponent<CarryBox>();
             tray.SetContents(Product(Current),Current.Name,BoxKind.Food,BoxStorage.Normal,BoxGrade.B,0);
             tray.tray = new CakeTray(tray,counter.pricing,supplies.carton,24);
             return tray;

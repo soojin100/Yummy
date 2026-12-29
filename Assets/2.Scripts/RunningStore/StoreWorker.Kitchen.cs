@@ -31,6 +31,9 @@ namespace Oisiku.Boxes
 
         bool Approach(Transform target, Step action)
         {
+            if(target.TryGetComponent<IngredientContainer>(out var slot) && slot.IsShelf &&
+                target.parent && target.parent.TryGetComponent<FurnitureAccess>(out _))
+                return Go(FurnitureAccess.Point(target.parent,target.position),action);
             var point = target.position;
             point.y = 0;
             // Sampling directly inside a counter can select an isolated worktop.

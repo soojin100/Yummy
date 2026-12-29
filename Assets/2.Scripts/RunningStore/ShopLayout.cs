@@ -10,25 +10,18 @@ namespace Oisiku.Boxes
     {
         public TakeoutCounter desk;
         public Transform floor,backWall,leftWall,rightWall;
-        public int[] prices={2500,4500,6000,1200};
         public int[] expansionCosts={9000,16000};
         public int[] requiredPieces={4,48};
         public int[] requiredReputation={0,20};
         public int Level {get;private set;}
-        readonly string[] names={"상온 진열대","냉장 진열대","냉동 진열대","상자 거치대","식탁 + 의자",
-            "쟁반 거치대 4칸","운반대 2칸","쟁반 거치대 8칸","운반대 4칸","쟁반 거치대 12칸","운반대 6칸","빈 쟁반"};
-        static readonly int[] rackUnlock={0,100,100,250,250,500,0};
-        static readonly int[] rackCost={3000,5000,6500,9500,11000,16000,500};
-        const int LooseTray=11;
+        const int LooseTray=11, Bin=12, FirstStorage=13, Register=100;
+        bool MovingRegister=>kind==Register;
+        static FurnitureTable.Row[] Catalog=>FurnitureTable.Data.Rows;
+        internal int CatalogCount=>desk.kitchen?Catalog.Length:5;
+        static bool IsStorage(int type)=>type>=FirstStorage && type<=15;
         static int Rank(int type)=>1+(type-5)/2;
         static bool Mobile(int type)=>type%2==0;
         static bool IsRack(int type)=>type>=5 && type<LooseTray;
-        int peak;
-        int Offer(int type)
-        {
-            while(type+2<LooseTray && peak>=rackUnlock[type+2-5]) type+=2;
-            return type;
-        }
         int kind=-1,heading;
         Transform moving;
         Vector3 target;
@@ -54,17 +47,65 @@ namespace Oisiku.Boxes
             }
         }
         readonly List<Bounds> conflicts=new List<Bounds>();
-        IEnumerable<(Vector3 pos,string title)> Proposed()
+        struct Space
         {
-            var forward=Rotation*Vector3.forward;
-            if(kind==4)
+            public Bounds area;
+            public string name;
+            public Vector3 point, step;
+            public int count;
+            public bool exclusive;
+        }
+        readonly List<Space> fixedAccess=new();
+        readonly List<Space> proposedAccess=new();
+        readonly List<Bounds> blockedAccess=new();
+        string clearanceHint;
+        int accessRevision;
+        FurnitureAccess selectedAccess;
+
+        void AddSpaces(List<Space> list,FurnitureAccess settings,Vector3 origin,Quaternion rotation)
+        {
+            if(!settings) return;
+            bool register=settings.transform==desk.transform;
+            bool basket=settings.transform==desk.basketRack;
+            bool table=settings.TryGetComponent<DiningTable>(out _);
+            bool bin=settings.TryGetComponent<WasteBin>(out _);
+            foreach(var zone in settings.zones)
             {
-                yield return (target-forward*1.12f,"손님 좌석");
-                yield return (target+forward*1.12f,"직원 서빙");
+                bool queue=register && zone.role==FurnitureAccess.Role.Main;
+                if(queue && (!desk.first || desk.maxGuests<=0)) continue;
+                if(register && zone.role==FurnitureAccess.Role.Pickup && !desk.returns) continue;
+                var forward=queue?rotation*desk.transform.InverseTransformDirection(desk.first.forward):rotation*Vector3.forward;
+                var point=zone.Point(origin,rotation);
+                int count=queue?desk.maxGuests:1;
+                list.Add(new Space{
+                    point=point, count=bin?0:count, step=queue?-forward*desk.spacing:Vector3.zero,
+                    area=zone.Area(point,forward,(count-1)*desk.spacing),
+                    name=zone.name, exclusive=register || basket || table
+                });
             }
-            else if(IsRack(kind)) yield return (target+forward*(Mobile(kind)?-.77f:.95f),"쟁반 수령");
-            else if(kind==3) yield return (target+forward*1.05f,"직원 수령");
-            else yield return (target-forward*1.1f,"손님·직원 진열대");
+        }
+        static IEnumerable<(Vector3 pos,string title)> Points(List<Space> spaces)
+        {
+            foreach(var space in spaces)
+                for(int i=0;i<space.count;i++)
+                    yield return (space.point+space.step*i,space.name);
+        }
+        void CollectAccess()
+        {
+            accessRevision=FurnitureAccess.Revision;
+            fixedAccess.Clear();
+            foreach(var item in FindObjectsByType<FurnitureAccess>(FindObjectsSortMode.None))
+            {
+                if(item.transform==moving || item.gameObject.scene!=gameObject.scene) continue;
+                if(item.TryGetComponent<TrayRack>(out var cart) && cart.mobile)
+                    AddSpaces(fixedAccess,item,cart.Parking,cart.ParkRotation);
+                else AddSpaces(fixedAccess,item,item.transform.position,item.transform.rotation);
+            }
+        }
+        void CollectProposed()
+        {
+            proposedAccess.Clear();
+            AddSpaces(proposedAccess,selectedAccess,target,Rotation);
         }
         void Inspect(Vector3 offset)
         {
@@ -74,45 +115,11 @@ namespace Oisiku.Boxes
                 alerts.Add((start,"출입구"));
             }
             var path=new NavMeshPath();
-            foreach(var point in Proposed())
+            foreach(var point in Points(proposedAccess))
                 if(!Route(start+offset,point.pos+offset,path)) alerts.Add(point);
             foreach(var point in Existing())
                 if(Route(start,point.pos,path) && !Route(start+offset,point.pos+offset,path))
                     alerts.Add(point);
-        }
-
-        readonly List<(Bounds area,string name)> fixedAccess=new List<(Bounds,string)>();
-        readonly List<Bounds> proposedAccess=new List<Bounds>();
-        readonly List<Bounds> blockedAccess=new List<Bounds>();
-        string clearanceHint;
-
-        readonly List<Bounds> equipmentAccess=new List<Bounds>();
-
-        void CollectAccess()
-        {
-            fixedAccess.Clear();
-            equipmentAccess.Clear();
-            foreach(var stand in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
-                if(!stand.rack && stand.transform!=moving && stand.gameObject.scene==gameObject.scene)
-                    equipmentAccess.Add(PlacementSpace.Front(stand.transform.position+stand.transform.forward*1.05f,
-                        stand.transform.forward,1.15f,.8f));
-            foreach(var rack in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
-                if(!rack.mobile && rack.transform!=moving && rack.gameObject.scene==gameObject.scene)
-                    equipmentAccess.Add(PlacementSpace.Front(rack.Access,rack.transform.forward,.8f,.8f));
-            if(desk.first && desk.maxGuests>0)
-                fixedAccess.Add((PlacementSpace.Queue(desk.first.position,desk.first.forward,
-                    desk.maxGuests,desk.spacing),"계산 대기줄"));
-            if(desk.basketRack)
-                fixedAccess.Add((PlacementSpace.Front(desk.BasketDrop,desk.basketRack.forward,1.25f,.9f),"장바구니 거치대 앞"));
-            foreach(var shelf in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-                if(shelf.transform!=moving && shelf.visitPoint)
-                    fixedAccess.Add((PlacementSpace.Shelf(shelf.visitPoint.position,shelf.transform.forward),"진열대 앞"));
-            foreach(var table in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
-            {
-                if(table.transform==moving || table.gameObject.scene!=gameObject.scene) continue;
-                fixedAccess.Add((PlacementSpace.Chair(table.Seat,table.transform.forward),"의자 앞"));
-                fixedAccess.Add((PlacementSpace.Service(table.Service,table.transform.forward),"식탁 서빙"));
-            }
         }
 
         // Keep non-physical reservations in one list for validation and display.
@@ -136,12 +143,14 @@ namespace Oisiku.Boxes
             var staff=desk.GetComponent<ShopStaff>();
             foreach(var spot in staff.messes) Reserve(spot.Position,.2f,.2f);
             Reserve(desk.GetComponent<SupplyPhone>().Point,.46f,.4f);
-            Reserve(staff.RegisterPoint,.32f,.32f);
+            if(!MovingRegister)
+            {
+                if(desk.returns) Reserve(desk.returns.position,.32f,.32f);
+            }
             foreach(var cart in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
             {
-                if(!cart.mobile || cart.gameObject.scene!=gameObject.scene) continue;
+                if(!cart.mobile || cart.transform==moving || cart.gameObject.scene!=gameObject.scene) continue;
                 Reserve(cart.Parking,.36f,.36f);
-                Reserve(cart.Parking-cart.ParkRotation*Vector3.forward*.77f,.31f,.31f);
             }
         }
 
@@ -150,7 +159,7 @@ namespace Oisiku.Boxes
             // Same height, layers and trigger policy as the final placement overlap.
             // Include child colliders even for scene furniture without FurnitureCells.
             obstacles.Clear();
-            float height=Footprint.y;
+            float height=carrier?Footprint.y:1.1f;
             var center=new Vector3(0,height*.5f+.03f,5-Depth*.5f);
             var half=new Vector3(6,height*.5f-.004f,Depth*.5f);
             foreach(var c in Physics.OverlapBox(center,half,Quaternion.identity,Physics.AllLayers,QueryTriggerInteraction.Ignore))
@@ -163,57 +172,51 @@ namespace Oisiku.Boxes
 
         void ShowAccess(bool includeProposed)
         {
+            var grid=carrier?preview:inspection;
             if(Time.unscaledTime>=nextObstacleScan) ScanObstacles();
-            preview.ClearAccess();
-            foreach(var area in obstacles) preview.MarkAccess(area,false,false);
-            foreach(var area in reservations) preview.MarkAccess(area,false,false);
-            foreach(var area in equipmentAccess) preview.MarkAccess(area,false,false);
-            foreach(var entry in fixedAccess) preview.MarkAccess(entry.area,false,false);
+            grid.ClearAccess();
+            foreach(var area in obstacles) grid.MarkAccess(area,false,false);
+            foreach(var area in reservations) grid.MarkAccess(area,false,false);
+            foreach(var entry in fixedAccess) grid.MarkAccess(entry.area,false,false);
             if(!includeProposed) return;
-            foreach(var area in proposedAccess) preview.MarkAccess(area,false);
-            foreach(var area in blockedAccess) preview.MarkAccess(area,true);
+            foreach(var space in proposedAccess) grid.MarkAccess(space.area,false);
+            foreach(var area in blockedAccess) grid.MarkAccess(area,true);
             if(dirtyPreview) return;
             foreach(var alert in alerts)
             {
                 var point=new Vector3(alert.pos.x,.5f,alert.pos.z);
-                foreach(var area in equipmentAccess)
-                    if(area.Contains(point)) preview.MarkAccess(area,true);
+                // Highlight the actual destination, even for an entrance or an agent.
+                grid.MarkAccess(new Bounds(point,new Vector3(.4f,1,.4f)),true);
                 foreach(var entry in fixedAccess)
-                    if(entry.area.Contains(point)) preview.MarkAccess(entry.area,true);
-                foreach(var area in proposedAccess)
-                    if(area.Contains(point)) preview.MarkAccess(area,true);
+                    if(entry.area.Contains(point)) grid.MarkAccess(entry.area,true);
+                foreach(var entry in proposedAccess)
+                    if(entry.area.Contains(point)) grid.MarkAccess(entry.area,true);
             }
         }
 
         void RefreshRoutes()
         {
+            CollectProposed();
             alerts.Clear();
-            var size=kind==4?new Vector3(1.15f,.8f,.86f):Size;
-            bool built=desk.navigation.Preview(target+Vector3.up*(size.y*.5f),size,Rotation,Inspect);
+            var model=moving?moving:Catalog[kind].Model.transform;
+            bool built=desk.navigation.Preview(model,ModelPosition,Rotation,Inspect);
             routesOK=built && alerts.Count==0;
             routeHint=!built?"보행 영역을 생성하지 못했습니다":alerts.Count==0?"설치 가능":
-                alerts[0].title+" 접근 불가 · 통로를 비워 주세요";
+                alerts[0].title+" 진입로 막힘 · 빨간 곳까지 통로를 남겨 주세요";
             dirtyPreview=false;
             nextPreview=Time.unscaledTime+.14f;
         }
         void TogglePlacement()
         {
             aiming=!aiming;
+            hideDuringPlacement=false;
             picked=false;dirtyPreview=true;nextPreview=0;
-            preview.HideModel(aiming);parcel.SetActive(!aiming);
+            ShowAccess(false);preview.HideModel(GridVisible);parcel.SetActive(!aiming);
         }
         bool CanEdit=>(desk.day.Phase==DayPhase.Preparation || desk.day.Phase==DayPhase.Open) && !desk.navigation.useExistingNavMesh;
         public void RotatePreview(){if(kind>=0) heading=(heading+1)%4;}
-        readonly Dictionary<BoxStorage,DisplaySlot> templates=new Dictionary<BoxStorage,DisplaySlot>();
         void Start()
         {
-            foreach(var shelf in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-            {
-                if(templates.ContainsKey(shelf.storage)) continue;
-                var template=Instantiate(shelf,transform);
-                template.gameObject.SetActive(false);
-                templates.Add(shelf.storage,template);
-            }
             // 이전 버전의 데모 씬은 기본 블록 위치로 참조를 찾는다.
             foreach(var go in gameObject.scene.GetRootGameObjects())
             {
@@ -226,7 +229,8 @@ namespace Oisiku.Boxes
             }
         }
         public void Cancel(){kind=-1;moving=null;picked=false;heading=0;message="";}
-        Vector3 Size=>IsRack(kind)?TrayRack.Size(Mobile(kind),Rank(kind)):kind==4?new Vector3(1.15f,1,1.84f):kind==3?new Vector3(1.15f,.92f,.86f):new Vector3(1.43f,1.1f,1.12f);
+        Vector3 ModelPosition=>target+(kind==Bin?Vector3.up*.5f:Vector3.zero);
+        Vector3 Size=>MovingRegister?new Vector3(1.2f,1.22f,1.55f):kind==Bin?new Vector3(.8f,1,.8f):IsStorage(kind)?new Vector3(.73f,2,.54f):IsRack(kind)?TrayRack.Size(Mobile(kind),Rank(kind)):kind==4?new Vector3(1.15f,1,1.84f):kind==3?new Vector3(1.15f,.92f,.86f):new Vector3(1.43f,1.1f,1.12f);
         Quaternion Rotation=>Quaternion.Euler(0,heading*90,0);
         static bool Route(Vector3 start,Vector3 end,NavMeshPath path=null)
         {
@@ -235,42 +239,11 @@ namespace Oisiku.Boxes
             path??=new NavMeshPath();
             return NavMesh.CalculatePath(a.position,b.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
         }
-        IEnumerable<(Vector3 pos,string title)> AccessPoints(Transform root)
-        {
-            var rack=root.GetComponent<TrayRack>();
-            if(rack) yield return (rack.mobile?rack.Handle:rack.Access,"쟁반 수령");
-            var stand=root.GetComponent<BoxStand>();
-            if(stand) yield return (root.position+root.forward*1.05f,"상자 거치대 앞");
-            var slot=root.GetComponent<DisplaySlot>();
-            if(slot && slot.visitPoint) yield return (slot.visitPoint.position,"진열대 앞");
-            var table=root.GetComponent<DiningTable>();
-            if(table)
-            {
-                yield return (table.Seat,"식탁 의자 쪽");
-                yield return (table.Service,"식탁 서빙 쪽");
-            }
-        }
         IEnumerable<(Vector3 pos,string title)> Existing()
         {
             yield return (desk.entrance.position,"입구");
             yield return (desk.exit.position,"출구");
-            if(desk.basketRack) yield return (desk.BasketDrop,"장바구니 거치대");
-            var staff=desk.GetComponent<ShopStaff>();
-            Vector3 register;
-            if(staff.TryRegister(out register)) yield return (register,"계산 직원 자리");
-            for(int i=0;i<desk.maxGuests;i++)
-                yield return (desk.first.position-desk.first.forward*i*desk.spacing,"계산 대기열 "+(i+1));
-            foreach(var stand in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
-                if(!stand.rack && stand.transform!=moving && stand.gameObject.scene==gameObject.scene)
-                    foreach(var pt in AccessPoints(stand.transform)) yield return pt;
-            foreach(var rack in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
-                if(!rack.mobile && rack.transform!=moving && rack.gameObject.scene==gameObject.scene)
-                    yield return (rack.Access,"쟁반 수령");
-            foreach(var s in desk.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-                if(s.transform!=moving) foreach(var pt in AccessPoints(s.transform)) yield return pt;
-            foreach(var table in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
-                if(table.transform!=moving && table.gameObject.scene==gameObject.scene)
-                    foreach(var pt in AccessPoints(table.transform)) yield return pt;
+            foreach(var point in Points(fixedAccess)) yield return point;
             foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if(a.gameObject.scene==gameObject.scene && a.enabled && a.isOnNavMesh)
                     yield return (a.transform.position,"손님 또는 직원 위치");
@@ -305,27 +278,22 @@ namespace Oisiku.Boxes
             foreach(var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 if(a.gameObject.scene==gameObject.scene && (a.transform.position-center).sqrMagnitude<2.4f) Block(a.transform.position,.4f,.4f);
             clearanceHint=null;
+            blockedAccess.Clear();
             foreach(var entry in fixedAccess)
             {
                 if(!area.Intersects(entry.area)) continue;
                 conflicts.Add(entry.area);
+                blockedAccess.Add(entry.area);
                 clearanceHint??=entry.name+" 공간을 비워 주세요";
             }
-            proposedAccess.Clear();
-            blockedAccess.Clear();
-            var forward=Rotation*Vector3.forward;
-            if(kind==4)
+            CollectProposed();
+            foreach(var space in proposedAccess)
             {
-                proposedAccess.Add(PlacementSpace.Chair(target-forward*1.12f,forward));
-                proposedAccess.Add(PlacementSpace.Service(target+forward*1.12f,forward));
-            }
-            else if(kind<3) proposedAccess.Add(PlacementSpace.Shelf(target-forward*1.1f,forward));
-            foreach(var use in proposedAccess)
-            {
-                // Leave the queue and basket pickup clear even of the new interaction area.
+                var use=space.area;
+                // Aisles can be shared. A chair, queue or basket station needs its own space.
                 foreach(var entry in fixedAccess)
                 {
-                    if(!use.Intersects(entry.area)) continue;
+                    if((!space.exclusive && !entry.exclusive) || !use.Intersects(entry.area)) continue;
                     var overlap=new Bounds();
                     overlap.SetMinMax(Vector3.Max(use.min,entry.area.min),Vector3.Min(use.max,entry.area.max));
                     if(overlap.size.x<.001f || overlap.size.z<.001f) continue;
@@ -338,7 +306,7 @@ namespace Oisiku.Boxes
                     if(moving && c.transform.IsChildOf(moving)) continue;
                     blockedAccess.Add(use);
                     conflicts.Add(use);
-                    clearanceHint??="가구 앞 이용 공간이 막혀 있습니다";
+                    clearanceHint??=space.name+" 이용 공간이 막혀 있습니다";
                     break;
                 }
             }
@@ -348,34 +316,14 @@ namespace Oisiku.Boxes
         }
         Transform Create()
         {
-            if(IsRack(kind))
-            {
-                var rack=new GameObject(names[kind]).AddComponent<TrayRack>();
-                rack.mobile=Mobile(kind);
-                rack.tier=Rank(kind);
-                rack.Build(desk.kitchen.Carton);
-                return rack.transform;
-            }
-            if(kind==4) return DiningTable.Create(desk.GetComponent<SupplyPhone>().carton);
-            if(kind==3)
-            {
-                var t=new GameObject(names[kind]).transform;
-                var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                cube.transform.SetParent(t,false);cube.transform.localScale=Size;cube.transform.localPosition=Vector3.up*.46f;
-                var mat=desk.GetComponent<SupplyPhone>().carton;
-                if(mat) cube.GetComponent<Renderer>().sharedMaterial=mat;
-                var stand=t.gameObject.AddComponent<BoxStand>();
-                stand.anchor=new GameObject("Anchor").transform;
-                stand.anchor.SetParent(t,false);stand.anchor.localPosition=Vector3.up*1.02f;
-                return t;
-            }
-            if(templates.TryGetValue((BoxStorage)kind,out var s))
-            {
-                var copy=Instantiate(s,desk.shelfRoot);
-                copy.gameObject.SetActive(true);copy.name=names[kind];copy.ResetForPurchase(desk.pricing);
-                return copy.transform;
-            }
-            return null;
+            var row=Catalog[kind];
+            var prefab=row.Model;
+            if(!prefab) return null;
+            var obj=Instantiate(prefab,kind<3?desk.shelfRoot:null,false);
+            obj.name=row.Name;
+            if(obj.TryGetComponent<DisplaySlot>(out var shelf)) shelf.ResetForPurchase(desk.pricing);
+            if(obj.TryGetComponent<TrayRack>(out var rack)) rack.Build(desk.kitchen.Carton);
+            return obj.transform;
         }
         void Install(BoxInput player)
         {
@@ -386,10 +334,10 @@ namespace Oisiku.Boxes
             foreach(var pt in Existing())
                 if(Route(desk.entrance.position,pt.pos)) required.Add(pt);
             var t=fresh?Create():moving;
-            if(!t){message="같은 유형의 기준 진열대가 필요합니다";return;}
+            if(!t){message="가구 프리팹을 확인하세요";return;}
             var pos=t.position;var rot=t.rotation;
-            t.SetPositionAndRotation(target,Rotation);
-            required.AddRange(AccessPoints(t));
+            required.AddRange(Points(proposedAccess));
+            t.SetPositionAndRotation(ModelPosition,Rotation);
             message="바닥 보행 영역을 갱신하지 못했습니다";
             if(!desk.navigation.Rebuild(()=>CheckRoutes(required)))
             {
@@ -397,6 +345,8 @@ namespace Oisiku.Boxes
                 else t.SetPositionAndRotation(pos,rot);
                 Physics.SyncTransforms();return;
             }
+            if(fresh && IsStorage(kind)) desk.kitchen.RegisterStorage(t);
+            if(fresh && kind==Bin) t.GetComponent<WasteBin>().account=desk.waste;
             if(t.TryGetComponent<TrayRack>(out var cart) && cart.mobile)
                 cart.SetParking();
             else
@@ -448,7 +398,6 @@ namespace Oisiku.Boxes
                 else {Resize(Level);Physics.SyncTransforms();message="바닥 보행 영역 갱신 실패 · 기존 매장 유지";}
             }
         }
-        [Min(1)] public int diningPrice=3800;
         [Min(.1f)] public float gridSize=.5f;
         struct Delivery { public int type; public float due; }
         readonly System.Collections.Generic.Queue<Delivery> shipments=new System.Collections.Generic.Queue<Delivery>();
@@ -464,7 +413,7 @@ namespace Oisiku.Boxes
             Vector3 point=supply.Point+Vector3.up*.34f;
             if(Physics.CheckBox(point,new Vector3(.43f,.33f,.38f),Quaternion.identity,Physics.AllLayers,QueryTriggerInteraction.Ignore))
             {deliveryStatus="입고 구역을 비워 주세요";return;}
-            dock=FurnitureParcel.Deliver(this,next.type,names[next.type],point,supply.carton);
+            dock=FurnitureParcel.Deliver(this,next.type,Catalog[next.type].Name,point,supply.carton);
             supply.dockReserved=true;
             shipments.Dequeue();
             deliveryStatus="";
@@ -495,23 +444,66 @@ namespace Oisiku.Boxes
         }
         BoxInput carrier;
         GameObject parcel;
-        FurniturePreview preview;
+        FurniturePreview preview,inspection;
+        bool pinned,hideDuringPlacement;
+        float inspectionDepth;
+        BoxInput observer;
+        internal bool GridVisible=>carrier?(aiming?!hideDuringPlacement:pinned):pinned;
+        Bounds FloorArea=>new Bounds(new Vector3(0,0,5-Depth*.5f),new Vector3(12,0,Depth));
+
+        internal void ToggleGrid(BoxInput player)
+        {
+            if(!player || !isActiveAndEnabled) return;
+            observer=player;
+            if(Placing)
+            {
+                hideDuringPlacement=!hideDuringPlacement;
+                preview.SetGridVisible(!hideDuringPlacement);
+                return;
+            }
+            pinned=!pinned;
+            if(carrier)
+            {
+                ShowAccess(false);
+                preview.HideModel(pinned);
+            }
+            else UpdateInspection();
+        }
+
+        void UpdateInspection()
+        {
+            if(!pinned || !observer)
+            {
+                inspection?.Dispose();inspection=null;
+                return;
+            }
+            if(inspection==null || inspectionDepth!=Depth)
+            {
+                inspection?.Dispose();
+                inspectionDepth=Depth;
+                inspection=new FurniturePreview(FloorArea,Unit);
+                CollectAccess();
+                nextObstacleScan=0;
+            }
+            if(Time.unscaledTime<nextObstacleScan) return;
+            CollectReservations(observer);
+            ShowAccess(false);
+            inspection.HideModel(true);
+        }
         Vector3 Center=>target+Rotation*Vector3.back*(kind==4?.49f:0);
         public bool Carrying=>carrier;
-        internal int Cost(int i)=>i>=5?rackCost[i-5]:i==4?diningPrice:prices[i];
-        internal int CatalogType(int slot)=>slot==7?LooseTray:slot>=5?Offer(slot):slot;
-        internal string FurnitureName(int type)=>names[type];
+        internal int Cost(int i)=>Catalog[i].Price;
+        internal string FurnitureName(int type)=>Catalog[type].Name;
         internal string PurchaseBlock(int type)
         {
-            if(type<0 || type>=names.Length || (type>=5 && !desk.kitchen)) return "취급하지 않는 상품";
-            if(type>=5 && peak<rackUnlock[type-5]) return $"평판 {rackUnlock[type-5]}에 해금";
+            if(type<0 || type>=CatalogCount) return "취급하지 않는 상품";
+            if(!Catalog[type].Model) return "프리팹 누락";
             return CanEdit ? "" : "영업 상태와 매장 이동 설정 확인";
         }
-        internal string NextTier(int type)=>IsRack(type) && Rank(type)<3 ? $"다음 단계 평판 {rackUnlock[type-3]}" : "";
         internal int DeliveryCount=>shipments.Count+(dock?1:0);
         internal string DeliveryInfo=>dock ? dock.label+" 도착 · 입고 구역에서 수령" :
             shipments.Count==0 ? "가구 배송 대기 없음" :
-            $"{names[shipments.Peek().type]}  {Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))}초  ·  대기 {shipments.Count}건  {deliveryStatus}";
+            $"{Catalog[shipments.Peek().type].Name}  {Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))}초  ·  대기 {shipments.Count}건  {deliveryStatus}";
         internal void QueuePaid(int type,int count)
         {
             var due=Time.time+desk.GetComponent<SupplyPhone>().delay;
@@ -520,39 +512,37 @@ namespace Oisiku.Boxes
         public void DrawFurniture(BoxBarUI ui)
         {
             ui.Label("Delivery","재료 입고 구역으로 배송됩니다. 좌클릭으로 개봉 후 다시 클릭해 꺼내세요.");
-            for(int i=0;i<(desk.kitchen?8:5);i++)
+            for(int i=0;i<Mathf.Min(8,CatalogCount);i++)
             {
-                int type=CatalogType(i);
-                int need=type>=5?rackUnlock[type-5]:0;
-                string action=peak<need?$"평판 {need}에 해금":
-                    IsRack(type) && Rank(type)<3?$"구매  ·  다음 단계 평판 {rackUnlock[type-3]}":"구매 및 배송 요청";
-                ui.Label("Name"+i,$"{names[type]}      {Cost(type):N0}원");
-                if(ui.Button("Buy"+i,action)) OrderFurniture(type);
+                ui.Label("Name"+i,$"{Catalog[i].Name}      {Cost(i):N0}원");
+                if(ui.Button("Buy"+i,"구매 및 배송 요청")) OrderFurniture(i);
             }
             string info=dock?dock.label+" 도착 · 입고 구역에서 수령":shipments.Count==0?"배송 대기 없음":
-                names[shipments.Peek().type]+"  "+Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))+"초  "+deliveryStatus;
+                Catalog[shipments.Peek().type].Name+"  "+Mathf.Max(0,Mathf.CeilToInt(shipments.Peek().due-Time.time))+"초  "+deliveryStatus;
             ui.Label("Shipment",message+"\n"+info+"    대기 "+shipments.Count+"건");
         }
         internal void OrderFurniture(int i)
         {
-            if(i<0 || i>=names.Length || (i>=5 && (!desk.kitchen || peak<rackUnlock[i-5])))
-            {message="해금 평판을 확인하세요";return;}
-            if(!CanEdit) message="영업 상태와 실시간 NavMesh 설정 확인";
-            else if(!desk.day.Spend(Cost(i))) message="잔액 부족";
+            message=PurchaseBlock(i);
+            if(message.Length>0) return;
+            if(!desk.day.Spend(Cost(i))) message="잔액 부족";
             else
             {
                 QueuePaid(i,1);
-                message=names[i]+" 주문 완료";
+                message=Catalog[i].Name+" 주문 완료";
             }
         }
         bool Busy(Transform t)
         {
+            if(t==desk.transform) return desk.InUse;
+            foreach(var slot in t.GetComponentsInChildren<IngredientContainer>(true))
+                if(slot.Count>0 || slot.worker) return true;
             var s=t.GetComponent<DisplaySlot>();
             var rack=t.GetComponent<TrayRack>();
-            if(rack && (rack.Driver || rack.Reserved || (!rack.mobile && rack.Loaded))) return true;
+            if(rack && (rack.Driver || rack.Reserved)) return true;
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && (s.Reserved>0 || (s.ingredients && s.ingredients.Count>0))) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
+            if((s && s.Reserved>0) || (b && (b.reservedBy || b.Occupant)) || (table && !table.Free)) return true;
             foreach(var a in FindObjectsByType<CustomerController>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             foreach(var a in FindObjectsByType<StoreWorker>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             return false;
@@ -561,28 +551,37 @@ namespace Oisiku.Boxes
         {
             if(!CanEdit || Carrying || !t) return "지금은 옮길 수 없습니다";
             if(player.GetComponent<FiveBoxInventory>().Occupied) return "빈 슬롯을 선택하세요";
+            if(t==desk.transform)
+            {
+                if(desk.InUse) return "계산과 대기줄 처리가 끝나면 옮길 수 있습니다";
+                BeginCarry(player,Register,t);
+                return "";
+            }
             if(t.TryGetComponent<TrayRack>(out var holder))
             {
-                if(holder.mobile) return "운반대는 빈손으로 E를 눌러 미세요";
+                if(holder.Driver) return "운반대 손잡이를 먼저 놓아 주세요";
                 if(holder.Reserved) return "직원이 쟁반을 사용 중입니다";
-                if(!holder.mobile && holder.Loaded) return "고정 거치대의 쟁반을 먼저 꺼내세요";
             }
-            if(Busy(t)) return "사용 중인 가구입니다. 상자와 식탁을 비워 주세요";
+            if(Busy(t)) return "사용 중인 가구입니다. 내용물을 먼저 비워 주세요";
             var slot=t.GetComponent<DisplaySlot>();
             var rack=t.GetComponent<TrayRack>();
-            BeginCarry(player,rack?5+2*(rack.tier-1)+(rack.mobile?1:0):slot?(int)slot.storage:t.GetComponent<BoxStand>()?3:4,t);
+            var storage=t.GetComponentInChildren<IngredientContainer>();
+            int type=t.GetComponent<WasteBin>()?Bin:storage?FirstStorage+(int)storage.storage:
+                rack?5+2*(rack.tier-1)+(rack.mobile?1:0):slot?(int)slot.storage:t.GetComponent<BoxStand>()?3:4;
+            BeginCarry(player,type,t);
             return "";
         }
         void BeginCarry(BoxInput player,int type,Transform original)
         {
             var bag=player.GetComponent<FiveBoxInventory>();
+            string label=type==Register?"계산대":Catalog[type].Name;
             bag.furniture[bag.Selected]=new FiveBoxInventory.Furniture{
-                layout=this,type=type,label=names[type],original=original};
+                layout=this,type=type,label=label,original=original};
             Cancel();kind=type;carrier=player;moving=original;
             player.blocked=true;
             aiming=true;dirtyPreview=true;nextPreview=0;
             var m=desk.GetComponent<SupplyPhone>().carton;
-            parcel=new GameObject(names[type]);
+            parcel=new GameObject(label);
             var hand=parcel.transform;
             hand.SetParent(player.view.transform,false);
             hand.localPosition=new Vector3(.18f,-.30f,.78f);
@@ -614,13 +613,13 @@ namespace Oisiku.Boxes
                 DiningTable.Part(hand,Vector3.up*.45f,new Vector3(Size.x+.05f,.08f,Size.z+.05f),m);
             }
             parcel.SetActive(false);
-            var floorArea=new Bounds(new Vector3(0,0,5-Depth*.5f),new Vector3(12,0,Depth));
-            preview=new FurniturePreview(floorArea,Unit);
+            inspection?.Dispose();inspection=null;
+            hideDuringPlacement=false;
+            preview=new FurniturePreview(FloorArea,Unit);
             var model=preview.root.transform;
-            if(original) preview.CopyModel(original);
-            else if(IsRack(type)) TrayRack.Frame(model,preview.Material,Mobile(type),Rank(type));
-            else if(type==4) DiningTable.Frame(model,preview.Material);
-            else if(templates.TryGetValue((BoxStorage)type,out var shelf) && type<3) preview.CopyModel(shelf.transform);
+            var source=original?original:Catalog[type].Model.transform;
+            selectedAccess=source.GetComponent<FurnitureAccess>();
+            preview.CopyModel(source);
             if(model.childCount==0) DiningTable.Part(model,Vector3.up*(Size.y*.5f),Size,preview.Material);
             preview.FinishModel();
             CollectAccess();
@@ -631,9 +630,18 @@ namespace Oisiku.Boxes
             if(moving)
             {
                 heading=Mathf.RoundToInt(moving.eulerAngles.y/90)%4;
-                moving.gameObject.SetActive(false);
+                ShowOriginal(false);
             }
             startFrame=Time.frameCount;
+        }
+        // The register also hosts the shop managers. Hide only its physical parts.
+        void ShowOriginal(bool visible)
+        {
+            if(!moving) return;
+            if(!MovingRegister){moving.gameObject.SetActive(visible);return;}
+            foreach(Transform child in moving)
+                if(child.GetComponent<MeshRenderer>() && child.GetComponent<BoxCollider>())
+                    child.gameObject.SetActive(visible);
         }
         int startFrame;
         
@@ -642,6 +650,40 @@ namespace Oisiku.Boxes
             var item=player.GetComponent<FiveBoxInventory>().SelectedFurniture;
             unpacking=!item.original;
             BeginCarry(player,item.type,item.original);
+        }
+        WasteBin TargetBin()
+        {
+            var eye=carrier.view.transform;
+            if(!Physics.Raycast(eye.position,eye.forward,out var hit,Mathf.Max(5.5f,carrier.distance),
+                carrier.targetMask,QueryTriggerInteraction.Ignore)) return null;
+            return hit.collider.GetComponentInParent<WasteBin>();
+        }
+
+        void DiscardFurniture(WasteBin bin)
+        {
+            if(moving)
+            {
+                if(Busy(moving) || (moving.TryGetComponent<TrayRack>(out var rack) && rack.Loaded)
+                    || (moving.TryGetComponent<DisplaySlot>(out var shelf) && shelf.Count>0))
+                {
+                    message="사용 중인 가구입니다. 먼저 비워 주세요";
+                    discardTime=0;
+                    return;
+                }
+                if(moving.TryGetComponent<WasteBin>(out var old)) old.TransferAccount(bin,desk);
+                if(IsStorage(kind)) desk.kitchen.UnregisterStorage(moving);
+                Destroy(moving.gameObject);
+                moving=null;
+                desk.navigation.Rebuild();
+            }
+            else if(unpacking && dock)
+            {
+                Destroy(dock.gameObject);dock=null;unpacking=false;
+                desk.GetComponent<SupplyPhone>().dockReserved=false;
+            }
+            var player=carrier;
+            EndCarry();
+            player.Say("가구를 폐기했습니다");
         }
         float discardTime;
         internal void SwitchSlot(int index)
@@ -657,7 +699,7 @@ namespace Oisiku.Boxes
         }
         void EndCarry(bool storing=false)
         {
-            if(moving) moving.gameObject.SetActive(true);
+            ShowOriginal(true);
             if(unpacking && dock) dock.gameObject.SetActive(true);
             unpacking=false;
             alerts.Clear();aiming=false;
@@ -673,12 +715,17 @@ namespace Oisiku.Boxes
             }
             carrier=null;Cancel();
         }
-        void OnDisable(){if(carrier) EndCarry();}
+        void OnDisable(){if(carrier) EndCarry();inspection?.Dispose();inspection=null;}
         void Update()
         {
-            if(desk && desk.day) peak=Mathf.Max(peak,desk.Reputation);
             Ship();
-            if(!carrier) return;
+            if((carrier || inspection!=null) && accessRevision!=FurnitureAccess.Revision)
+            {
+                CollectAccess();
+                dirtyPreview=true;
+                nextPreview=nextObstacleScan=0;
+            }
+            if(!carrier){UpdateInspection();return;}
             if(!CanEdit || carrier.atCounter){EndCarry();return;}
             if(startFrame==Time.frameCount) return;
 #if ENABLE_INPUT_SYSTEM
@@ -698,32 +745,21 @@ namespace Oisiku.Boxes
             bool cancel=Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape);
             bool rotate=Input.GetKeyDown(KeyCode.R),place=Input.GetMouseButtonDown(0);
 #endif
-            if(slotIndex>=0){SwitchSlot(slotIndex);return;}
-            if(discard && Physics.Raycast(carrier.view.transform.position,carrier.view.transform.forward,
-                out var binHit,carrier.distance,carrier.targetMask,QueryTriggerInteraction.Ignore)
-                && binHit.collider.GetComponentInParent<WasteBin>())
+            if(MovingRegister && (cancel || restore || desk.InUse)){EndCarry();return;}
+            if(!MovingRegister && slotIndex>=0){SwitchSlot(slotIndex);return;}
+            var disposal=MovingRegister?null:TargetBin();
+            if(disposal)
             {
-                discardTime+=Time.deltaTime;
-                if(discardTime>=carrier.discardSeconds)
+                if(discard)
                 {
-                    if(moving)
-                    {
-                        var rack=moving.GetComponent<TrayRack>();
-                        if(rack && rack.Loaded){message="쟁반을 먼저 꺼내세요";return;}
-                        var shelf=moving.GetComponent<DisplaySlot>();
-                        if(shelf && shelf.Count>0){message="진열대를 먼저 비워 주세요";return;}
-                        Destroy(moving.gameObject);
-                        moving=null;
-                        desk.navigation.Rebuild();
-                    }
-                    else if(unpacking && dock)
-                    {
-                        Destroy(dock.gameObject);dock=null;unpacking=false;
-                        desk.GetComponent<SupplyPhone>().dockReserved=false;
-                    }
-                    EndCarry();
+                    discardTime+=Time.deltaTime;
+                    if(discardTime>=carrier.discardSeconds) DiscardFurniture(disposal);
+                    return;
                 }
-                return;
+                discardTime=0;
+                message="쓰레기통 · E를 길게 눌러 폐기";
+                if(aiming){picked=false;ShowAccess(false);preview.HideModel(GridVisible);}
+                if(!restore && !cancel) return;
             }
             discardTime=0;
             if(restore){EndCarry();return;}
@@ -746,7 +782,7 @@ namespace Oisiku.Boxes
             if(!picked)
             {
                 if(Time.unscaledTime>=nextObstacleScan) CollectReservations(carrier);
-                ShowAccess(false);preview.HideModel(true);return;
+                ShowAccess(false);preview.HideModel(GridVisible);return;
             }
             bool obscured=Physics.Raycast(ray,out var hit,range-.04f,Physics.AllLayers,QueryTriggerInteraction.Ignore);
             bool fits=Valid(carrier);
@@ -756,14 +792,14 @@ namespace Oisiku.Boxes
             bool blocked=!fits || obscured || (!dirtyPreview && !routesOK);
             bool ok=!blocked && !dirtyPreview;
             ShowAccess(true);
-            preview.Draw(target,Rotation,Reservation,blocked,conflicts);
+            preview.Draw(ModelPosition,Rotation,Reservation,blocked,conflicts);
             message=!fits?(clearanceHint??"다른 가구, 사람 또는 입고 구역과 겹칩니다"):obscured?"시야가 막혀 있습니다":dirtyPreview?"동선 확인 중":routeHint;
             if(place && ok)
             {
-                if(moving) moving.gameObject.SetActive(true);
+                ShowOriginal(true);
                 Physics.SyncTransforms();
                 Install(carrier);
-                if(carrier && moving) moving.gameObject.SetActive(false);
+                if(carrier && moving) ShowOriginal(false);
             }
         }
 #if UNITY_EDITOR
@@ -777,17 +813,21 @@ namespace Oisiku.Boxes
             target=RootAt(at);picked=true;
             RefreshRoutes();
             if(!routesOK) throw new System.Exception(routeHint);
+            ShowOriginal(true);
+            Physics.SyncTransforms();
             Install(carrier);
-            if(carrier) throw new System.Exception(message);
+            if(carrier){ShowOriginal(false);throw new System.Exception(message);}
         }
         internal void TestCancel()=>TogglePlacement();
         internal void TestReturn()=>EndCarry();
 #endif
-        internal string Hint=>discardTime>0?
+        internal string Hint=>MovingRegister?
+            "계산대 이동   ·   좌클릭 설치   R 회전\n우클릭 / Esc / G 원위치\n"+
+            (picked?message:"가까운 빈 바닥을 바라보세요"):discardTime>0?
             (moving && moving.GetComponent<DisplaySlot>()?.Count>0?"진열대를 먼저 비워 주세요":
                 $"가구 폐기   {Mathf.Min(100,(int)(100*discardTime/carrier.discardSeconds))}%"):
-            names[kind]+"   ·   1~5 전환   G 원위치\n폐기함에서 E 꾹   ·   폐기\n"+
-            (aiming?"좌클릭 설치   R 회전   우클릭 / Esc 취소\n<color=#FFCD42>가구 자리</color>   <color=#52EEFF>배치 금지</color>   <color=#FF7878>막힘</color>\n"+(picked?message:"가까운 빈 바닥을 바라보세요"):
+            Catalog[kind].Name+"   ·   1~5 전환   G 원위치\n폐기함에서 E 꾹   ·   폐기\n"+
+            (aiming?"좌클릭 설치   R 회전   우클릭 / Esc 취소\n<color=#FFCD42>가구 자리</color>   <color=#52EEFF>배치 금지</color>   <color=#FF7878>막힘</color>\n"+(picked || TargetBin()?message:"가까운 빈 바닥을 바라보세요"):
                 "좌클릭 배치 재개");
     }
 }

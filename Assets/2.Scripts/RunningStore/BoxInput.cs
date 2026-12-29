@@ -55,7 +55,8 @@ namespace Oisiku.Boxes
         {
             var delta=trayRack.Handle-transform.position;
             delta.y=0;
-            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)<=-.38f;
+            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,
+                trayRack.transform.rotation*trayRack.HandleOffset.normalized)>=Mathf.Min(.38f,trayRack.HandleOffset.magnitude*.5f);
         }
 
         void HoldCart()
@@ -184,6 +185,9 @@ namespace Oisiku.Boxes
                 Scan();StopHold();
                 if(!layout) layout=FindFirstObjectByType<ShopLayout>();
                 if(layout && trayRack) Say(layout.Lift(this,trayRack.transform));
+                else if(layout && counter) Say(layout.Lift(this,counter.transform));
+                else if(layout && bin) Say(layout.Lift(this,bin.transform));
+                else if(layout && rawShelf && rawShelf.IsShelf) Say(layout.Lift(this,rawShelf.transform.parent));
                 else if(layout && (slot || stand || table))
                     Say(layout.Lift(this,slot?slot.transform:stand?stand.transform:table.transform));
                 return;
@@ -398,7 +402,7 @@ namespace Oisiku.Boxes
                 box=stand?stand.Occupant:null;
                 string action=bag.Held ? bag.Held.tray==null?"쟁반 전용":stand?"좌클릭 넣기":"빈칸 없음" :
                     box?"좌클릭 "+box.Label+" 꺼내기":"사용 가능한 쟁반 없음";
-                Prompt=(trayRack.mobile?"운반대":"쟁반 거치대")+" "+trayRack.Capacity+"칸 · "+action+(trayRack.mobile?" · 손잡이 뒤 E 밀기":" · F 이동");
+                Prompt=(trayRack.mobile?"운반대":"쟁반 거치대")+" "+trayRack.Capacity+"칸 · "+action+(trayRack.mobile?" · 손잡이 뒤 E 밀기 / F 이동":" · F 이동");
                 return;
             }
             if(shop && c.transform==shop.basketRack)
@@ -423,15 +427,15 @@ namespace Oisiku.Boxes
             if(box && box.ingredients){Prompt=box.Label+"  ·  E 열기 / 좌클릭 집기";return;}
             if(box){Prompt=bag.Held?"빈 슬롯을 먼저 선택하세요":"좌클릭   "+box.Label+"  가져오기"+(!box.single && box.CanDisplay?"   우클릭  한 개":"");return;}
             slot=c.GetComponentInParent<DisplaySlot>();
-            rawShelf=c.GetComponentInParent<IngredientContainer>();
-            if(slot && shop && shop.kitchen)
+            rawShelf=slot?null:c.GetComponentInParent<IngredientContainer>();
+            if(slot && bag.Held && bag.Held.kind==BoxKind.Ingredient)
             {
-                if(bag.Held && bag.Held.ingredients) rawShelf=shop.kitchen.AttachShelf(slot);
-                else if(!rawShelf || rawShelf.Count==0) rawShelf=null;
+                Prompt="떡 전용 진열대 · 재료는 재료 보관대에 놓으세요";
+                return;
             }
             if(rawShelf)
             {
-                Prompt=rawShelf.Label+"   좌클릭 꾹 적재 / 우클릭 꾹 회수";
+                Prompt=rawShelf.Label+"   좌클릭 꾹 적재 / 우클릭 꾹 회수 · 빈 보관대 F 이동";
                 return;
             }
             bin=c.GetComponentInParent<WasteBin>();
@@ -440,8 +444,8 @@ namespace Oisiku.Boxes
             if(slot && !bag.Occupied && !Pending()) Prompt=slot.Label+"   우클릭  떡 하나 집기";
             else if(slot && bag.Held && bag.Held.single) Prompt=slot.Label+"   좌클릭  떡 한 개 진열";
             else if(slot) Prompt=!bag.Held && Pending()?"E  매장 주문 수령   "+slot.Label:slot.Label+"   좌클릭 꾹  진열   우클릭 꾹  회수";
-            else if(bin) Prompt=bin.Accepts(bag.Held)?"E 꾹   "+bag.Held.Label+"  폐기"+(bag.Held.IsCarton?" · R 던져서 폐기":""):"버릴 상자를 선택하세요";
-            else if(counter) Prompt=counter.Hint;
+            else if(bin) Prompt=bin.Accepts(bag.Held)?"E 꾹   "+bag.Held.Label+"  폐기"+(bag.Held.IsCarton?" · R 던져서 폐기":""):"쓰레기통 · F 이동";
+            else if(counter) Prompt=counter.Hint+"  ·  F 계산대 이동";
             else if(stand)
             {
                 box=stand.Occupant;

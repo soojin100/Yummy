@@ -1,0 +1,132 @@
+{
+    "Rows": [
+        {
+            "ID": 0,
+            "Name": "상온 떡 진열대",
+            "Price": 2500,
+            "Prefab": "Prefabs/Furniture/AmbientDisplay",
+            "Icon": "FurnitureIcons/AmbientDisplay",
+            "Description": "상온 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 1,
+            "Name": "냉장 떡 진열대",
+            "Price": 4500,
+            "Prefab": "Prefabs/Furniture/ChilledDisplay",
+            "Icon": "FurnitureIcons/ChilledDisplay",
+            "Description": "냉장 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 2,
+            "Name": "냉동 떡 진열대",
+            "Price": 6000,
+            "Prefab": "Prefabs/Furniture/FrozenDisplay",
+            "Icon": "FurnitureIcons/FrozenDisplay",
+            "Description": "냉동 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 3,
+            "Name": "상자 거치대",
+            "Price": 1200,
+            "Prefab": "Prefabs/Furniture/BoxStand",
+            "Icon": "FurnitureIcons/BoxStand",
+            "Description": "배송 상자 한 개를 올려놓습니다."
+        },
+        {
+            "ID": 4,
+            "Name": "1인 식탁 세트",
+            "Price": 3800,
+            "Prefab": "Prefabs/Furniture/DiningSet",
+            "Icon": "FurnitureIcons/DiningSet",
+            "Description": "식탁과 의자 한 세트입니다."
+        },
+        {
+            "ID": 5,
+            "Name": "쟁반 거치대 4칸",
+            "Price": 3000,
+            "Prefab": "Prefabs/Furniture/TrayRack4",
+            "Icon": "FurnitureIcons/TrayRack4",
+            "Description": "빈 쟁반과 완성된 떡을 4판까지 보관합니다."
+        },
+        {
+            "ID": 6,
+            "Name": "쟁반 운반대 2칸",
+            "Price": 5000,
+            "Prefab": "Prefabs/Furniture/TrayCart2",
+            "Icon": "FurnitureIcons/TrayCart2",
+            "Description": "쟁반 2판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 7,
+            "Name": "쟁반 거치대 8칸",
+            "Price": 6500,
+            "Prefab": "Prefabs/Furniture/TrayRack8",
+            "Icon": "FurnitureIcons/TrayRack8",
+            "Description": "빈 쟁반과 완성된 떡을 8판까지 보관합니다."
+        },
+        {
+            "ID": 8,
+            "Name": "쟁반 운반대 4칸",
+            "Price": 9500,
+            "Prefab": "Prefabs/Furniture/TrayCart4",
+            "Icon": "FurnitureIcons/TrayCart4",
+            "Description": "쟁반 4판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 9,
+            "Name": "쟁반 거치대 12칸",
+            "Price": 11000,
+            "Prefab": "Prefabs/Furniture/TrayRack12",
+            "Icon": "FurnitureIcons/TrayRack12",
+            "Description": "빈 쟁반과 완성된 떡을 12판까지 보관합니다."
+        },
+        {
+            "ID": 10,
+            "Name": "쟁반 운반대 6칸",
+            "Price": 16000,
+            "Prefab": "Prefabs/Furniture/TrayCart6",
+            "Icon": "FurnitureIcons/TrayCart6",
+            "Description": "쟁반 6판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 11,
+            "Name": "빈 쟁반",
+            "Price": 500,
+            "Prefab": "Prefabs/Furniture/EmptyTray",
+            "Icon": "FurnitureIcons/EmptyTray",
+            "Description": "완성된 떡 24조각을 담습니다."
+        },
+        {
+            "ID": 12,
+            "Name": "매장 쓰레기통",
+            "Price": 1500,
+            "Prefab": "Prefabs/Furniture/WasteBin",
+            "Icon": "FurnitureIcons/WasteBin",
+            "Description": "상자와 가구를 폐기합니다. 빈손으로 F를 눌러 옮깁니다."
+        },
+        {
+            "ID": 13,
+            "Name": "실온 재료 보관대",
+            "Price": 3000,
+            "Prefab": "Prefabs/Furniture/AmbientStorage",
+            "Icon": "FurnitureIcons/AmbientStorage",
+            "Description": "실온 재료 전용 4칸입니다. 한 칸에 8팩씩 보관합니다."
+        },
+        {
+            "ID": 14,
+            "Name": "냉장 재료 보관대",
+            "Price": 5500,
+            "Prefab": "Prefabs/Furniture/ChilledStorage",
+            "Icon": "FurnitureIcons/ChilledStorage",
+            "Description": "냉장 재료를 보관하는 4칸 냉장고입니다."
+        },
+        {
+            "ID": 15,
+            "Name": "냉동 재료 보관대",
+            "Price": 7500,
+            "Prefab": "Prefabs/Furniture/FrozenStorage",
+            "Icon": "FurnitureIcons/FrozenStorage",
+            "Description": "냉동 재료를 보관하는 4칸 냉동고입니다."
+        }
+    ]
+}

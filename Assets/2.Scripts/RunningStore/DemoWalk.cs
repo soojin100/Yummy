@@ -62,7 +62,7 @@ namespace Oisiku.Boxes
             var step=rotation*new Vector3(move.x,0,move.y).normalized*Mathf.Min(.08f,Time.deltaTime*1.9f);
             var start=transform.position;
             body.Move(step);
-            var point=transform.position+rotation*Vector3.forward*.77f;
+            var point=transform.position-rotation*cart.HandleOffset;
             point.y=cart.transform.position.y;
             if(!cart.TryMove(point,rotation)){body.Move(start-transform.position);return;}
             transform.rotation=rotation;

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Oisiku.Boxes
 {
@@ -7,10 +8,37 @@ namespace Oisiku.Boxes
     public sealed class DisplaySlot : MonoBehaviour
     {
         public BoxStorage storage;
-        internal IngredientContainer ingredients;
+        [SerializeField] Image cakeIcon;
+        [SerializeField] Text cakeName, cakeGrade, cakePrice;
+        int shownPrice=-1;
+        string shownIcon;
+        void Start()=>UpdateTag();
+        void LateUpdate()
+        {
+            if(cakePrice && count>0 && shownPrice!=Price) UpdateTag();
+        }
+        void UpdateTag()
+        {
+            if(!cakeName) return;
+            bool stocked=count>0;
+            shownPrice=stocked?Price:-1;
+            cakeName.text=stocked?productName:IngredientContainer.Temperature(storage)+" 떡 진열대";
+            cakeGrade.text=stocked?grade+"급":"";
+            cakePrice.text=stocked?shownPrice.ToString("N0")+"냥":"비어 있음";
+            var icon=stocked && pricing?pricing.Recipe(itemId)?.Icon:null;
+            if(stocked && string.IsNullOrEmpty(icon))
+                icon=itemId=="mugwort"?"MenuArt/1002":itemId=="berry"?"MenuArt/1003":"MenuArt/1001";
+            if(icon!=shownIcon)
+            {
+                shownIcon=icon;
+                cakeIcon.sprite=string.IsNullOrEmpty(icon)?null:Resources.Load<Sprite>(icon);
+            }
+            cakeIcon.enabled=stocked && cakeIcon.sprite;
+        }
         [Min(1)] public int capacity=24;
         public Renderer[] pieces;
         public Transform visitPoint;
+        internal Vector3 Visit=>FurnitureAccess.Point(transform,visitPoint.position);
         [SerializeField] int count;
         [SerializeField] string itemId, productName;
         [SerializeField] BoxGrade grade;
@@ -23,14 +51,14 @@ namespace Oisiku.Boxes
         [System.NonSerialized] public StorePricing pricing;
         public int Price=>pricing?pricing.GetPrice(itemId,grade):StorePricing.Recommended(grade);
         public string Label=>(storage==BoxStorage.Normal?"상온":storage==BoxStorage.Frozen?"냉동":"냉장")+
-            (count>0?"  "+productName+" "+grade+"급 "+Price+"원":"")+"  "+count+"/"+capacity+
+            " 떡 진열대"+(count>0?"  "+productName+" "+grade+"급 "+Price+"냥":"")+"  "+count+"/"+capacity+
             (Reserved>0?"  예약 "+Reserved:"");
         void OnEnable()=>Refresh();
         internal void ResetForPurchase(StorePricing p){pricing=p;count=0;Reserved=0;Refresh();}
         public string Error(CarryBox box,bool recover)
         {
             if(!box) return "상자를 선택하세요";
-            if(ingredients && ingredients.Count>0) return "재료가 있는 진열대입니다";
+            if(box.kind==BoxKind.Ingredient || box.ingredients) return "떡 전용입니다 · 재료 보관대를 이용하세요";
             if(box.kind==BoxKind.Basket || (recover && box.single)) return "빈 슬롯을 선택하세요";
             if(recover)
             {
@@ -128,6 +156,7 @@ namespace Oisiku.Boxes
         void Refresh()
         {
             if(count==0 && Reserved==0) {itemId="";productName="";}
+            UpdateTag();
             if(pieces==null) return;
             var block=new MaterialPropertyBlock();
             Color color=itemId=="mugwort"?new Color(.44f,.7f,.32f):itemId=="berry"?new Color(1,.55f,.65f):

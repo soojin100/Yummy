@@ -5,8 +5,8 @@ namespace Oisiku.Boxes
     {
         public Transform chair;
         public Material wood;
-        public Vector3 Seat=>transform.position-transform.forward*1.12f;
-        public Vector3 Service=>transform.position+transform.forward*1.12f;
+        public Vector3 Seat=>FurnitureAccess.Point(transform,transform.position-transform.forward*1.12f);
+        public Vector3 Service=>FurnitureAccess.Point(transform,transform.position+transform.forward*1.12f,FurnitureAccess.Role.Service);
         public CustomerController Guest {get;private set;}
         public Component Runner {get;private set;}
         public bool Dirty {get;private set;}
