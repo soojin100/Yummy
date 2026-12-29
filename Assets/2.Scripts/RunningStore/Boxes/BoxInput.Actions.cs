@@ -1,0 +1,140 @@
+using UnityEngine;
+
+namespace Oisiku.Boxes
+{
+    public sealed partial class BoxInput
+    {
+        internal void LetGo()
+        {
+            if(Pushing) Pushing.ReleaseDriver(this);
+            Pushing=null;
+        }
+
+        bool AtCartHandle()
+        {
+            var delta=trayRack.Handle-transform.position;
+            delta.y=0;
+            return delta.magnitude<=.68f && Vector3.Dot(transform.position-trayRack.transform.position,trayRack.transform.forward)<=-.38f;
+        }
+
+        void HoldCart()
+        {
+            if(bag.Occupied){Say("빈 슬롯을 선택하세요");return;}
+            if(!AtCartHandle())
+            {Say("청록색 손잡이 뒤로 가까이 오세요");return;}
+            if(!trayRack.Claim(this)){Say("직원이 사용 중입니다");return;}
+            StopHold();
+            Pushing=trayRack;
+            transform.rotation=trayRack.transform.rotation;
+        }
+        internal void TakeOne(DisplaySlot shelf,CarryBox carton)
+        {
+            if(bag.Occupied || (!shelf && (!carton || carton.single || !carton.CanDisplay))) return;
+            if(!bag.handPoint || (shelf && shelf.Available==0) ||
+                (carton && carton.Stand && carton.Stand.reservedBy)) return;
+            var obj=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.transform.localScale=new Vector3(.17f,.095f,.16f);
+            var one=obj.AddComponent<CarryBox>();
+            one.SetContents("","",BoxKind.Food,BoxStorage.Normal,BoxGrade.B,0);
+            if(!bag.TryPickUp(one)){Destroy(obj);return;}
+            if(shelf)
+            {
+                if(!shelf.MoveOne(one,true)){bag.RemoveHeld(one);one.DisposeBox();return;}
+                if(shelf.pieces!=null && shelf.pieces.Length>0 && shelf.pieces[0])
+                    obj.GetComponent<Renderer>().sharedMaterial=shelf.pieces[0].sharedMaterial;
+            }
+            else
+            {
+                carton.TryRemove(1);
+                one.SetContents(carton.itemId,carton.itemName,carton.kind,carton.storage,carton.grade,1);
+            }
+            if(shop && shop.pricing && shop.pricing.Recipe(one.itemId) is { } recipe)
+            {
+                var tint=new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor",recipe.Tint);
+                tint.SetColor("_Color",recipe.Tint);
+                if(shop.GetComponent<SupplyPhone>().carton)
+                    obj.GetComponent<Renderer>().sharedMaterial=shop.GetComponent<SupplyPhone>().carton;
+                obj.GetComponent<Renderer>().SetPropertyBlock(tint);
+                if(recipe.IsLayered && shop.pricing.cooking)
+                    shop.pricing.cooking.ApplyLayers(obj.GetComponent<Renderer>(),recipe);
+            }
+            one.single=true;
+            obj.name=one.Label;
+        }
+        void EndDelivery()
+        {
+            if(delivery) delivery.Release(this);
+            if(carriedMeal) carriedMeal.Clear();
+            carriedMeal=null;delivery=null;
+        }
+        DiningTable Pending()
+        {
+            foreach(var t in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
+                if(t.Waiting && !t.Runner && t.Guest.Order.shelf==slot) return t;
+            return null;
+        }
+        internal bool TargetsCrateOrCart()
+        {
+            Scan();
+            return (trayRack && trayRack.mobile) || (box && box.ingredients);
+        }
+        public bool Interact()
+        {
+            if(blocked || atCounter) return false;
+            Scan();
+            if(carriedMeal) return true;
+            var openBox=bag.Held && bag.Held.ingredients?bag.Held:box;
+            if(!bin && openBox && openBox.ingredients)
+            {
+                StopHold();
+                openBox.ingredients.Open();
+                Say(openBox.Label);
+                return true;
+            }
+            if(table && table.Dirty && table.Assign(this)){table.Finish(this);Say("식탁 정리 완료");return true;}
+            if(slot && !bag.Held)
+            {
+                var t=Pending();
+                if(t && t.Assign(this))
+                {
+                    StopHold();delivery=t;
+                    carriedMeal=view.GetComponent<CheckoutTray>();
+                    if(!carriedMeal) carriedMeal=view.gameObject.AddComponent<CheckoutTray>();
+                    carriedMeal.handOffset=new Vector3(0,-.29f,.76f);
+                    carriedMeal.Carry(t.Guest.Order);return true;
+                }
+            }
+            if(counter){StopHold();counter.Use(this);return true;}
+            if(!bin) return false;
+            StopHold();until=0;
+            if(bin.Accepts(bag.Held)){active=bin;source=bag.Held;}
+            return true;
+        }
+        public void TickHold(bool down)
+        {
+            if(!(active is WasteBin)) return;
+            Scan();Advance(down);
+        }
+        void Advance(bool down)
+        {
+            if(!down || blocked || !active || !source || source!=bag.Held ||
+                (active!=slot && active!=bin && active!=rawShelf)){StopHold();return;}
+            elapsed+=Time.deltaTime;
+            if(bin)
+            {
+                float duration=Mathf.Max(.2f,discardSeconds);
+                Prompt="폐기   "+source.Label+"   "+Mathf.Min(100,(int)(100*elapsed/duration))+"%";
+                if(elapsed<duration) return;
+                Say(bin.Discard(source)?"폐기했습니다":"폐기할 수 없습니다");
+                StopHold();return;
+            }
+            float step=Mathf.Max(.03f,pieceSeconds);
+            while(elapsed>=step)
+            {
+                elapsed-=step;
+                if(active is IngredientContainer rackSlot ? !rackSlot.Transfer(source.ingredients,recover) : !slot.MoveOne(source,recover)){StopHold();break;}
+            }
+        }
+    }
+}

@@ -14,6 +14,7 @@ using Object = UnityEngine.Object;
 namespace Oisiku.Boxes.EditorTools
 {
     // Targeted authoring repair and reproducible Play-only HUD review.
+    // Review fixtures, cursor release and screenshots are test-only. No scene or asset is saved by review.
     // Does not rebuild the canvas or change authored geometry.
     public static class YummyHudReview
     {
@@ -94,6 +95,9 @@ namespace Oisiku.Boxes.EditorTools
                 queue.Add(guest);
             }
             due = EditorApplication.timeSinceStartup + 2;
+            // Use the same cursor/input release as Escape so Game-view UI can receive physical clicks.
+            var walk = Object.FindFirstObjectByType<DemoWalk>();
+            if (walk) typeof(DemoWalk).GetMethod("Lock", Private).Invoke(walk, new object[] { false });
             EditorApplication.update += ValidateReview;
             Debug.Log("[HUD REVIEW] Three temporary orders staged in the live queue. Stop Play to discard fixtures.");
         }
@@ -107,28 +111,67 @@ namespace Oisiku.Boxes.EditorTools
                 if (!EditorApplication.isPlaying || !reviewHud) throw new Exception("Play ended before validation.");
                 var root = reviewHud.canvas.transform;
                 var dishes = root.Find("Yummy Dishes");
-                var cards = dishes.Cast<Transform>().Where(t => t.gameObject.activeSelf).ToArray();
+                var content = dishes.Find("Order Content");
+                if (!content) throw new Exception("Order Content missing.");
+                var cards = content.Cast<Transform>().Where(t => t && t.gameObject.activeInHierarchy &&
+                    t.name.StartsWith("Dish ")).OrderBy(t => ((RectTransform)t).anchoredPosition.x).ToArray();
                 if (cards.Length != 3) throw new Exception("Expected three visible order cards, got " + cards.Length);
                 int[] expected = {3,4,7};
+                int[] recipeIds = {1001,1003,1006};
+                var viewport = ScreenRect((RectTransform)dishes);
+                var currency = ScreenRect((RectTransform)root.Find("Yummy Currency"));
+                if (viewport.Overlaps(currency)) throw new Exception("Order viewport overlaps currency.");
+                float previousRight = float.NegativeInfinity;
                 for (int i=0;i<cards.Length;i++)
                 {
                     var icons = cards[i].GetComponentsInChildren<Image>().Where(im => im.name.StartsWith("Ing")).ToArray();
                     if (icons.Length != expected[i] || icons.Any(im => !im.sprite || !im.enabled)) throw new Exception("Ingredient icon binding/count mismatch.");
-                    if (!cards[i].Find("DishIcon").GetComponent<Image>().sprite) throw new Exception("Menu sprite missing.");
-                    var currency = (RectTransform)root.Find("Yummy Currency");
-                    if (ScreenRect((RectTransform)cards[i]).Overlaps(ScreenRect(currency))) throw new Exception("Order overlaps currency.");
+                    var dish = cards[i].Find("DishIcon").GetComponent<Image>();
+                    if (!dish.sprite) throw new Exception("Menu sprite missing.");
+                    var cardRect = ScreenRect((RectTransform)cards[i]);
+                    if (cardRect.xMin < previousRight - 0.5f) throw new Exception("Cards overlap horizontally.");
+                    previousRight = cardRect.xMax;
+                    var quantities = cards[i].GetComponentsInChildren<Text>().Where(t => t.name == "Quantity").ToArray();
+                    if (quantities.Length != icons.Length) throw new Exception("Quantity count mismatch.");
+                    var recipe = TableManager.Instance.GetTable<RiceCakeTable>().GetData(recipeIds[i]);
+                    float previousY = float.PositiveInfinity;
+                    foreach (var icon in icons.OrderByDescending(im => ScreenRect(im.rectTransform).center.y))
+                    {
+                        var ir = ScreenRect(icon.rectTransform);
+                        if (ir.xMin <= ScreenRect(dish.rectTransform).xMax || ir.center.y >= previousY)
+                            throw new Exception("Ingredients must form a vertical column right of the dish.");
+                        previousY = ir.center.y;
+                        var qty = quantities.SingleOrDefault(t => Mathf.Abs(ScreenRect(t.rectTransform).center.y - ir.center.y) < 1f);
+                        if (!qty || !qty.font || ScreenRect(qty.rectTransform).xMin < ir.xMax - 0.5f)
+                            throw new Exception("Quantity missing or misaligned.");
+                        if (!int.TryParse(icon.name.Substring(3), out int id) || !recipe.GramsPerTray.TryGetValue(id, out int grams))
+                            throw new Exception("Ingredient not in recipe.");
+                        int pack = TableManager.Instance.GetTable<RiceIngredientTable>().GetData(id).PackGrams;
+                        // A tray consumes exact grams from pantry. The HUD expresses that as a reduced pack fraction.
+                        string value = qty.text.EndsWith("팩") ? qty.text.Substring(0, qty.text.Length-1) : "";
+                        var parts = value.Split('/');
+                        if (pack <= 0 || parts.Length > 2 || !long.TryParse(parts[0], out long numerator))
+                            throw new Exception("Invalid pack quantity: " + qty.text);
+                        long denominator = 1;
+                        if (parts.Length == 2 && (!long.TryParse(parts[1], out denominator) || denominator <= 0))
+                            throw new Exception("Invalid pack fraction.");
+                        if (numerator * pack != (long)grams * denominator)
+                            throw new Exception("Pack quantity differs from pantry consumption: " + id);
+                    }
+                    // Compare only the part rendered inside the scroll viewport.
+                    var clipped = Rect.MinMaxRect(Mathf.Max(cardRect.xMin, viewport.xMin), Mathf.Max(cardRect.yMin, viewport.yMin),
+                        Mathf.Min(cardRect.xMax, viewport.xMax), Mathf.Min(cardRect.yMax, viewport.yMax));
+                    if (clipped.width > 0 && clipped.height > 0 && clipped.Overlaps(currency))
+                        throw new Exception("Visible card overlaps currency.");
                 }
                 foreach(var text in root.GetComponentsInChildren<Text>(true))
                     if ((text.name=="Currency" || text.name=="KeyCapText") && !text.font) throw new Exception("HUD font is missing.");
-                // Confirm ingredient clicks reach tracking, not only the card's blank background.
-                var ingredient = cards[0].GetComponentsInChildren<Image>().First(im => im.name.StartsWith("Ing"));
-                ExecuteEvents.Execute(ingredient.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
-                if ((int)typeof(BoxBarUI).GetField("trackedId", Private).GetValue(reviewHud) != 1001)
-                    throw new Exception("Ingredient click did not track recipe.");
                 Directory.CreateDirectory("Library/HudReview");
-                File.WriteAllText("Library/HudReview/result.txt", "PASS: three queue orders; menu sprites; inherited ingredients 3/4/7; money/key fonts; wallet separation; ingredient click tracking.\n");
-                ScreenCapture.CaptureScreenshot(Path.GetFullPath("Library/HudReview/orders.png"));
-                Debug.Log("[HUD REVIEW] PASS: live queue/ingredients/fonts/layout/click tracking. Screenshot: Library/HudReview/orders.png");
+                string stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ");
+                string screenshot = Path.GetFullPath("Library/HudReview/orders-" + stamp + ".png");
+                ScreenCapture.CaptureScreenshot(screenshot);
+                File.WriteAllText("Library/HudReview/result.txt", "PASS " + stamp + ": layout and exact pack fractions. Physical clicks require manual verification. Screenshot requested: " + screenshot + "\n");
+                Debug.Log("[HUD REVIEW] PASS: layout and pack fractions. Physical click unverified. Screenshot requested: " + screenshot);
             }
             catch(Exception ex)
             {

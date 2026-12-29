@@ -62,7 +62,9 @@ namespace Oisiku.Boxes.EditorTools
 
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 inst.transform.position = new Vector3(far, far, far);
-                inst.transform.rotation = Quaternion.Euler(15f, 25f, 0f);
+                // 모델은 프리팹 고유(업라이트) 방향 그대로 둔다. 강제 기울임(15,25,0)은 상자/그릇을
+                // 뒤로 눕혀 시점을 망가뜨렸음. 보는 각도는 아래 카메라 dir 로만 만든다.
+                inst.transform.rotation = Quaternion.identity;
 
                 var rends = inst.GetComponentsInChildren<Renderer>();
                 if (rends.Length == 0) { Object.DestroyImmediate(inst); missing++; continue; }
