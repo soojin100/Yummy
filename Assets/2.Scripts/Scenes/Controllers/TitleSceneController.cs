@@ -7,9 +7,6 @@ using TMPro;
 
 namespace Oisiku
 {
-    // 가로형 타이틀 메뉴의 "동작"을 담당한다. 정적 UI(버튼/타이틀)는 에디터 빌더
-    // (Tools/Yummy/Build Title Screen)가 씬에 구성한다. 이 컨트롤러는 런타임에
-    // 버튼을 찾아 onClick을 연결하고, 언어 전환/설정 패널을 처리한다.
     public sealed class TitleSceneController : MonoBehaviour
     {
         enum Lang { EN, KO }
@@ -28,6 +25,7 @@ namespace Oisiku
         Transform _root;
         GameObject _settings;
         Text _volumeText;
+        Font _fallbackFont;
 
         void Start()
         {
@@ -38,7 +36,7 @@ namespace Oisiku
                 return;
             }
             _root = canvas.transform;
-            _lang = (Lang)PlayerPrefs.GetInt("title_lang", 1); // 기본 한글(게임 콘텐츠와 일치)
+            _lang = (Lang)PlayerPrefs.GetInt("title_lang", 1);
             AudioListener.volume = PlayerPrefs.GetFloat("master_volume", 1f);
 
             Bind("NewGameButton", NewGame);
@@ -47,7 +45,6 @@ namespace Oisiku
             Bind("LanguageButton", ToggleLanguage);
             Bind("ExitButton", Quit);
 
-            // 저장된 게임이 없으면 '이어하기'는 비활성(눌리지 않음) → 정직한 어포던스.
             var cont = FindDeep(_root, "ContinueButton")?.GetComponent<Button>();
             if (cont != null) cont.interactable = PlayerPrefs.GetInt("has_save", 0) == 1;
 
@@ -66,8 +63,6 @@ namespace Oisiku
             SceneCtrlManager.Instance.StartLoadScene(SceneName.RiceShopScene);
         }
 
-        // 클릭을 EventTrigger(PointerClick)로 건다. Button.onClick과 중복 발화를 피하려고
-        // onClick은 비우고, 시각 상태(호버/누름/비활성)는 Button(Selectable)이 담당한다.
         void Bind(string name, Action action)
         {
             var t = FindDeep(_root, name);
@@ -83,14 +78,12 @@ namespace Oisiku
             var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
             entry.callback.AddListener(_ =>
             {
-                // 비활성 버튼은 무시(이어하기 등).
                 if (btn != null && !btn.interactable) return;
                 action();
             });
             trig.triggers.Add(entry);
         }
 
-        // Transform.Find는 직계 자식만 찾는다. 버튼은 카드 안에 중첩되므로 재귀 탐색.
         static Transform FindDeep(Transform parent, string name)
         {
             if (parent.name == name) return parent;
@@ -126,27 +119,86 @@ namespace Oisiku
             _settings.SetActive(!_settings.activeSelf);
         }
 
-        // 설정 패널은 플레이 시에만 필요하므로 런타임에 구성한다(영문 라벨: 런타임 폰트 안전).
+        Font GetFont()
+        {
+            if (_fallbackFont == null)
+                _fallbackFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return _fallbackFont;
+        }
+
         GameObject BuildSettings()
         {
-            var panel = UIHelper.Panel(_root, "SettingsPanel", new Color(0.14f, 0.11f, 0.09f, 0.94f));
+            var panel = new GameObject("SettingsPanel", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(_root, false);
+            panel.GetComponent<Image>().color = new Color(0.14f, 0.11f, 0.09f, 0.94f);
             Place(panel.GetComponent<RectTransform>(), Vector2.zero, new Vector2(520f, 320f));
 
-            Place(UIHelper.Label(panel.transform, "Settings", 30, UIColor.White, TextAnchor.MiddleCenter)
-                .GetComponent<RectTransform>(), new Vector2(0f, 118f), new Vector2(480f, 50f));
+            var title = MakeLabel(panel.transform, "Settings", 30, new Color32(255, 252, 245, 255));
+            Place(title.rectTransform, new Vector2(0f, 118f), new Vector2(480f, 50f));
 
-            _volumeText = UIHelper.Label(panel.transform, VolumeLabel(), 22, UIColor.White, TextAnchor.MiddleCenter);
-            Place(_volumeText.GetComponent<RectTransform>(), new Vector2(0f, 34f), new Vector2(480f, 40f));
+            _volumeText = MakeLabel(panel.transform, VolumeLabel(), 22, new Color32(255, 252, 245, 255));
+            Place(_volumeText.rectTransform, new Vector2(0f, 34f), new Vector2(480f, 40f));
 
-            Place(UIHelper.Button(panel.transform, "−", () => ChangeVolume(-0.1f), UIColor.Card, UIColor.ButtonText, 30, 56f)
-                .GetComponent<RectTransform>(), new Vector2(-120f, -26f), new Vector2(90f, 56f));
-            Place(UIHelper.Button(panel.transform, "+", () => ChangeVolume(0.1f), UIColor.Card, UIColor.ButtonText, 30, 56f)
-                .GetComponent<RectTransform>(), new Vector2(120f, -26f), new Vector2(90f, 56f));
+            var minus = MakeButton(panel.transform, "−", () => ChangeVolume(-0.1f),
+                new Color32(255, 248, 235, 255), new Color32(74, 55, 40, 255), 30);
+            Place(minus.GetComponent<RectTransform>(), new Vector2(-120f, -26f), new Vector2(90f, 56f));
 
-            Place(UIHelper.Button(panel.transform, "Close", () => _settings.SetActive(false), UIColor.Primary, UIColor.ButtonText, 22, 52f)
-                .GetComponent<RectTransform>(), new Vector2(0f, -118f), new Vector2(200f, 52f));
+            var plus = MakeButton(panel.transform, "+", () => ChangeVolume(0.1f),
+                new Color32(255, 248, 235, 255), new Color32(74, 55, 40, 255), 30);
+            Place(plus.GetComponent<RectTransform>(), new Vector2(120f, -26f), new Vector2(90f, 56f));
+
+            var close = MakeButton(panel.transform, "Close", () => _settings.SetActive(false),
+                new Color32(245, 197, 67, 255), new Color32(74, 55, 40, 255), 22);
+            Place(close.GetComponent<RectTransform>(), new Vector2(0f, -118f), new Vector2(200f, 52f));
 
             return panel;
+        }
+
+        Text MakeLabel(Transform parent, string text, int size, Color color)
+        {
+            var go = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var t = go.GetComponent<Text>();
+            t.text = text;
+            t.font = GetFont();
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        GameObject MakeButton(Transform parent, string label, Action onClick, Color bg, Color textColor, int fontSize)
+        {
+            var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<Image>().color = bg;
+
+            var btn = go.GetComponent<Button>();
+            btn.onClick.AddListener(() => onClick?.Invoke());
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.9f);
+            btn.colors = colors;
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            textGo.transform.SetParent(go.transform, false);
+            var t = textGo.GetComponent<Text>();
+            t.text = label;
+            t.font = GetFont();
+            t.fontSize = fontSize;
+            t.color = textColor;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
+
+            var rt = textGo.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            return go;
         }
 
         void ChangeVolume(float delta)
