@@ -1,0 +1,77 @@
+using UnityEngine;
+
+namespace Oisiku
+{
+    public sealed partial class SeolgiCooking
+    {
+        // 추가: 한 줄을 끝까지 그어야 다음 줄로 넘어간다. 중단한 줄만 다시 시작한다.
+        private int CutCount => columns + rows - 2;
+        private bool VerticalCut => completedCuts < columns - 1;
+
+        private void PrepareCut()
+        {
+            dragging = false;
+            cutError = cutProgress = 0f;
+            int line = VerticalCut ? completedCuts + 1 : completedCuts - columns + 2;
+            int divisions = VerticalCut ? columns : rows;
+            stage.SetCutLine(VerticalCut, (float)line / divisions);
+            string direction = VerticalCut ? "세로 ↓" : "가로 →";
+            title.text = $"자르기 {completedCuts + 1}/{CutCount}   ·   {direction}   초록 점에서 노란 점까지 드래그하세요";
+        }
+
+        private void CutAlongLine(Vector2 pointer, bool clicked, bool held)
+        {
+            if (!stage.TryCutPosition(pointer, out float along, out float distance)) return;
+            if (!dragging)
+            {
+                if (!clicked) return;
+                if (Mathf.Abs(along) > 0.09f || Mathf.Abs(distance) > 0.045f)
+                {
+                    liveRating.text = "초록 점에서 시작하세요";
+                    return;
+                }
+                dragging = true;
+                lastOffset = distance;
+            }
+
+            // 선에서 멀리 벗어나 다른 칸을 가르거나 중간에 놓으면 진행 중인 칼자국만 지운다.
+            if (Mathf.Abs(distance) > 0.067f || along < cutProgress - 0.16f || (!held && along < 0.97f))
+            {
+                mistakes++;
+                PrepareCut();
+                liveRating.text = "이 줄만 다시 그어 주세요";
+                return;
+            }
+
+            float progress = Mathf.Clamp01(along);
+            float advance = Mathf.Max(0f, progress - cutProgress);
+            cutError += advance * (Mathf.Abs(lastOffset) + Mathf.Abs(distance)) * 0.5f;
+            lastOffset = distance;
+            cutProgress += advance;
+            stage.DrawCut(cutProgress, distance);
+
+            float meanError = cutError / Mathf.Max(0.01f, cutProgress);
+            int score = Mathf.Clamp(4 - Mathf.FloorToInt(meanError / 0.011f) - mistakes, 0, 4);
+            if (cutProgress < 0.97f)
+            {
+                liveRating.text = $"{cutProgress:P0}   ·   {Ratings[score]}";
+                return;
+            }
+
+            cutPoints += score;
+            completedCuts++;
+            stage.CompleteCut(completedCuts, columns, rows);
+            if (completedCuts == CutCount)
+            {
+                EndSelection();
+                FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                return;
+            }
+
+            mistakes = 0;
+            inputReady = !held;
+            PrepareCut();
+            liveRating.text = $"{completedCuts}줄 완료   ·   {Ratings[score]}";
+        }
+    }
+}

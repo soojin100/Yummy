@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
 public static class JsonTableLoader
 {

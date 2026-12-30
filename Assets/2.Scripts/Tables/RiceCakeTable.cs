@@ -3,7 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 레시피 ID는 테이블 연결에, DisplayOrder는 메뉴 순환에 사용한다.
     public sealed class RiceCakeTable : TableBase<RiceCakeTable.Row>
