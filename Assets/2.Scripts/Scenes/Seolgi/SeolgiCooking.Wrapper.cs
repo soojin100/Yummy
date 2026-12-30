@@ -7,12 +7,15 @@ namespace Oisiku
         // 추가: 한정선은 손질대에서 반죽하고 오븐을 거쳐 같은 손질대에서 피를 편다.
         private bool IsWrapperStep => HasBatch && IsWrapperStage(CurrentStep);
         private static bool IsWrapperStage(Step step) =>
-            step == Step.찹쌀피반죽 || step == Step.찹쌀피굽기 || step == Step.찹쌀피펴기;
+            step == Step.MixWrapperDough || step == Step.BakeWrapper || step == Step.KneadAndFlattenWrapper;
 
         private static Step WrapperCamera(Step step) => step switch
         {
-            Step.찹쌀피반죽 or Step.찹쌀피펴기 => Step.RemoveStems,
-            Step.찹쌀피굽기 => Step.Bake,
+            Step.MixWrapperDough or Step.KneadAndFlattenWrapper => Step.RemoveStems,
+            // 추가: 크림은 손질대, 케이크 조립은 떡 빚기 작업대를 사용한다.
+            Step.MixBerryCream => Step.RemoveStems,
+            Step.AssembleCake => Step.ShapeRiceCake,
+            Step.BakeWrapper => Step.Bake,
             _ => step
         };
 
@@ -31,15 +34,16 @@ namespace Oisiku
             presses = 0;
             spreading = false;
             stirDirection = Vector2.zero;
-            bool oven = CurrentStep == Step.찹쌀피굽기;
+            bool oven = CurrentStep == Step.BakeWrapper;
             Transform table = stage.WrapperStation(oven);
             wrapperBowl = cabinet.MoveWrapperBowl(table, CurrentStep);
             if (oven)
             {
-                title.text = "찹쌀피 익히기   ·   알맞게 익었을 때 클릭해서 꺼내세요";
+                // 추가: 피자설기와 동일한 오븐 판정을 시작한다.
+                BeginOven();
                 return;
             }
-            bool mix = CurrentStep == Step.찹쌀피반죽;
+            bool mix = CurrentStep == Step.MixWrapperDough;
             wrapperSupply = cabinet.WrapperSupply(table, mix);
             title.text = mix ? "찹쌀가루, 설탕, 소금을 클릭해 볼에 넣으세요" : "반죽을 클릭해 양쪽을 번갈아 치대세요";
             liveRating.text = mix ? cabinet.Progress : "치대기   0 / 4";
@@ -47,19 +51,13 @@ namespace Oisiku
 
         private void TickWrapper(float dt, Vector2 pointer, bool clicked, bool held)
         {
-            if (CurrentStep == Step.찹쌀피굽기)
+            if (CurrentStep == Step.BakeWrapper)
             {
-                wrapperTime += dt;
-                float progress = wrapperTime / Mathf.Max(.1f, bakeSeconds);
-                int score = Mathf.Clamp(4 - Mathf.FloorToInt(Mathf.Abs(progress - 1f) / .1f), 0, 4);
-                stage.WrapperHeat(progress);
-                string hint = progress < .9f ? "익히는 중" : progress < 1.1f ? "지금 꺼내세요!" : "너무 익었어요";
-                liveRating.text = $"{hint}   ·   {progress:P0}   ·   {Ratings[score]}";
-                if (clicked || progress >= 1.5f) FinishWrapper(score);
+                TickOven(dt, clicked);
                 return;
             }
 
-            if (CurrentStep == Step.찹쌀피반죽 && cabinet.HasTray)
+            if (CurrentStep == Step.MixWrapperDough && cabinet.HasTray)
             {
                 bool ready = cabinet.TickPour(dt, pointer, clicked, out string hint);
                 title.text = ready ? "오른쪽의 따뜻한 물을 클릭해 볼에 부으세요" : hint;
@@ -67,7 +65,7 @@ namespace Oisiku
                 if (ready) cabinet.PrepareWrapperMix();
                 return;
             }
-            bool mixing = CurrentStep == Step.찹쌀피반죽;
+            bool mixing = CurrentStep == Step.MixWrapperDough;
             if (wrapperSupply && wrapperSupply.gameObject.activeSelf && (mixing || presses == 4))
             {
                 if (!clicked || !stage.WrapperHit(wrapperSupply, pointer)) return;
@@ -97,13 +95,13 @@ namespace Oisiku
                     stirDirection = Vector2.zero;
                     return;
                 }
-                float angle = Vector2.SignedAngle(stirDirection, offset);
-                if (stirDirection != Vector2.zero && Mathf.Abs(angle) < 90f)
-                    turns = Mathf.Clamp(turns - angle, 0, 720);
+                // 추가: 공통 회전 판정에서 시계 방향만 진행량으로 누적한다.
+                float angle = CookingMethods.TurnAngle(stirDirection, offset);
+                turns = Mathf.Clamp(turns - angle, 0, CookingMethods.TwoTurns);
                 stirDirection = offset;
                 cabinet.StirWrapper(turns);
-                liveRating.text = $"시계 방향 ↻   {turns / 720f:P0}";
-                if (turns >= 720) FinishWrapper(4);
+                liveRating.text = $"시계 방향    {turns / CookingMethods.TwoTurns:P0}";
+                if (turns >= CookingMethods.TwoTurns) FinishWrapper(4);
                 return;
             }
 

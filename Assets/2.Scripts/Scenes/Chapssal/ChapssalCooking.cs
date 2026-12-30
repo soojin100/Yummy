@@ -5,7 +5,7 @@ namespace Oisiku
 {
     // 추가: 찹쌀떡 전용 조리 동작. 작업대 진입과 최종 등급은 SeolgiCooking에서 관리한다.
     [System.Serializable]
-    public sealed partial class MochiCooking
+    public sealed partial class ChapssalCooking
     {
         [Header("가스레인지")]
         [SerializeField] private Camera view;
@@ -41,6 +41,12 @@ namespace Oisiku
             recipe = row;
             for (int i = 0; i < ingredients.Length; i++)
                 ingredients[i] = cabinet.TakeFilling(row.FillingIDs[i]);
+            // 추가: 딸기와 크림치즈는 오븐 반죽과 팥앙금에서 분리해 둔다.
+            if (row.Steps[row.Steps.Length - 1] == SeolgiCooking.Step.AssembleCake)
+            {
+                cabinet.TakeFilling(5).gameObject.SetActive(false);
+                cabinet.TakeFilling(15).gameObject.SetActive(false);
+            }
             // 추가: 요거트와 과일은 빚을 때 그대로 쓰고 설탕은 찹쌀피에 넣는다.
             if (UsesYogurt)
                 foreach (var item in ingredients) item.gameObject.SetActive(false);

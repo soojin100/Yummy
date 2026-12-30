@@ -116,16 +116,5 @@ namespace Oisiku
             return 0;
         }
 
-        private void BakePizza(float deltaTime, bool clicked)
-        {
-            bakeElapsed += deltaTime;
-            float progress = bakeElapsed / bakeSeconds;
-            stage.HeatPizza(progress);
-            float error = Mathf.Abs(progress - 1f);
-            int score = Mathf.Clamp(4 - Mathf.FloorToInt(error / 0.1f), 0, 4);
-            string hint = progress <= 0.9f ? "굽는 중" : progress < 1.1f ? "지금 꺼내기" : "너무 익었어요";
-            liveRating.text = $"{hint}   ·   {Ratings[score]}";
-            if (clicked || progress >= 1.5f) FinishStep(score);
-        }
     }
 }

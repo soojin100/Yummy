@@ -125,7 +125,6 @@ namespace Oisiku
                 shred.transform.localScale = Vector3.Lerp(new Vector3(0.113f, 0.014f, 0.028f),
                     new Vector3(0.144f, 0.009f, 0.063f), melt);
             }
-            Paint(ovenLamp, progress <= 0.9f ? Color.yellow : progress < 1.1f ? Color.green : Color.red);
         }
     }
 }

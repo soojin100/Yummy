@@ -8,6 +8,7 @@
         {"ID": 1006, "Name": "피자설기", "BaseID": 1001, "Items": [{"IngredientID": 7, "Grams": 300}, {"IngredientID": 8, "Grams": 400}, {"IngredientID": 9, "Grams": 100}, {"IngredientID": 10, "Grams": 240}]},
         {"ID": 1007, "Name": "찹쌀떡", "BaseID": 0, "Items": [{"IngredientID": 12, "Grams": 1500}, {"IngredientID": 3, "Grams": 20}, {"IngredientID": 11, "Grams": 750}, {"IngredientID": 2, "Grams": 250}]},
         {"ID": 1008, "Name": "한정선 딸기", "BaseID": 0, "Items": [{"IngredientID": 12, "Grams": 1500}, {"IngredientID": 3, "Grams": 20}, {"IngredientID": 14, "Grams": 750}, {"IngredientID": 2, "Grams": 250}, {"IngredientID": 5, "Grams": 500}]},
-        {"ID": 1009, "Name": "한정선 샤인머스켓", "BaseID": 0, "Items": [{"IngredientID": 12, "Grams": 1500}, {"IngredientID": 3, "Grams": 20}, {"IngredientID": 14, "Grams": 750}, {"IngredientID": 2, "Grams": 250}, {"IngredientID": 13, "Grams": 500}]}
+        {"ID": 1009, "Name": "한정선 샤인머스켓", "BaseID": 0, "Items": [{"IngredientID": 12, "Grams": 1500}, {"IngredientID": 3, "Grams": 20}, {"IngredientID": 14, "Grams": 750}, {"IngredientID": 2, "Grams": 250}, {"IngredientID": 13, "Grams": 500}]},
+        {"ID": 1010, "Name": "찹쌀조각 케이크", "BaseID": 0, "Items": [{"IngredientID": 12, "Grams": 500}, {"IngredientID": 3, "Grams": 8}, {"IngredientID": 11, "Grams": 250}, {"IngredientID": 2, "Grams": 100}, {"IngredientID": 5, "Grams": 250}, {"IngredientID": 15, "Grams": 250}]}
     ]
 }

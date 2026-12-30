@@ -29,7 +29,8 @@ namespace Oisiku
                 {
                     stage.EndFlowers();
                     EndSelection();
-                    FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                    // 추가: 여러 번의 절단 점수를 공통 평균으로 계산한다.
+                    FinishStep(CookingMethods.AverageScore(cutPoints, CutCount));
                 }
                 else stage.DragFlower(pointer, clicked, held);
                 return;
@@ -65,7 +66,7 @@ namespace Oisiku
             stage.DrawCut(cutProgress, distance);
 
             float meanError = cutError / Mathf.Max(0.01f, cutProgress);
-            int score = Mathf.Clamp(4 - Mathf.FloorToInt(meanError / 0.011f) - mistakes, 0, 4);
+            int score = CookingMethods.ErrorScore(meanError, 0.011f, mistakes);
             if (cutProgress < 0.97f)
             {
                 liveRating.text = $"{cutProgress:P0}   ·   {Ratings[score]}";

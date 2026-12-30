@@ -72,8 +72,8 @@ namespace Oisiku
             {
                 float alignment = stage.CubeOverlap(placed);
                 int prediction = alignment > 0f
-                    ? Mathf.RoundToInt((sugarScore + Mathf.CeilToInt(alignment * 4f)) / (placed + 1f))
-                    : Mathf.RoundToInt((float)sugarScore / stage.CubeCount);
+                    ? CookingMethods.AverageScore(sugarScore + Mathf.CeilToInt(alignment * 4f), placed + 1)
+                    : CookingMethods.AverageScore(sugarScore, stage.CubeCount);
                 Report((float)placed / stage.CubeCount, prediction, "지금 놓으면");
                 return;
             }
@@ -84,11 +84,12 @@ namespace Oisiku
                 sugarScore += Mathf.CeilToInt(overlap * 4f);
                 placed++;
                 travel = 0f;
-                Report((float)placed / stage.CubeCount, Mathf.RoundToInt((float)sugarScore / placed));
+                // 추가: 쌓는 중과 완성 시 같은 평균 점수 기준을 사용한다.
+                Report((float)placed / stage.CubeCount, CookingMethods.AverageScore(sugarScore, placed));
                 return;
             }
 
-            FinishStep(Mathf.RoundToInt((float)sugarScore / stage.CubeCount));
+            FinishStep(CookingMethods.AverageScore(sugarScore, stage.CubeCount));
         }
     }
 }

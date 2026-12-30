@@ -24,11 +24,5 @@ namespace Oisiku
             return false;
         }
 
-        internal void WrapperHeat(float progress)
-        {
-            Color light = progress < .9f ? new Color(1f, .52f, .08f)
-                : progress < 1.1f ? Color.green : Color.red;
-            Paint(ovenLamp, light);
-        }
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Oisiku
 {
-    public sealed partial class MochiCooking
+    public sealed partial class ChapssalCooking
     {
         private enum Phase { PickPot, PlacePot, Add, Pour, Simmer, Collect, Restore }
         private Phase phase;
@@ -41,7 +41,8 @@ namespace Oisiku
             SetFillingColor();
             guide.text = UsesYogurt ? "요거트 크림   ·   뒤쪽 냄비를 클릭해 가져오세요"
                 : "팥앙금   ·   뒤쪽 냄비를 클릭해 화구에 올리세요";
-            rating.text = "찐 반죽 준비 완료";
+            // 추가: 오븐에서 익혀 펴 둔 찹쌀피로 팥앙금을 감싼다.
+            rating.text = "찹쌀피 준비 완료";
         }
 
         public bool TickPaste(float dt, Vector2 pointer, bool clicked, bool held, out int score)
@@ -156,7 +157,8 @@ namespace Oisiku
             {
                 if (held && Stir(pointer, dt)) stirred += dt;
                 float mixed = Mathf.Clamp01(stirred / recipe.PasteSeconds);
-                paste.localScale = new Vector3(.42f, .008f + mixed * .024f, .42f);
+                // 추가: 속재료가 섞이는 모습은 팥앙금과 같은 함수를 사용한다.
+                SetFillingProgress(mixed);
                 rating.text = $"요거트 크림   {mixed:P0}";
                 if (mixed >= 1) CollectFilling();
                 return;
@@ -171,14 +173,15 @@ namespace Oisiku
 
             heat = Mathf.Clamp01(heat + (held ? 0.46f : -0.34f) * dt);
             flame.localScale = new Vector3(1, 0.2f + heat, 1);
-            bool warm = heat >= 0.35f && heat <= 0.75f;
+            // 추가: 슬라이더의 적정 화력 구간과 같은 기준으로 판정한다.
+            bool warm = CookingMethods.IsWarm(heat);
             bool stirring = Stir(pointer, dt);
             if (warm && stirring) stirred += dt;
 
             float progress = Mathf.Clamp01(elapsed / recipe.PasteSeconds);
             beans.localScale = Vector3.one * (1 - progress);
-            paste.localScale = new Vector3(0.42f, 0.008f + progress * 0.024f, 0.42f);
-            string hint = heat < 0.35f ? "가열하세요" : !warm ? "버튼을 놓으세요" : stirring ? "좋아요!" : "저어 주세요";
+            SetFillingProgress(progress);
+            string hint = heat < CookingMethods.MinHeat ? "가열하세요" : !warm ? "버튼을 놓으세요" : stirring ? "좋아요!" : "저어 주세요";
             rating.text = $"열기 {heat:P0}   ·   {hint}   ·   {progress:P0}";
             if (progress < 1) return;
 

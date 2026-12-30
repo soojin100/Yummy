@@ -15,14 +15,17 @@ namespace Oisiku.Boxes
         {
             Step.GrindMugwort => 3,
             // 추가: 한정선의 찹쌀피 작업대 연결
-            Step.찹쌀피반죽 => 4,
-            Step.찹쌀피굽기 => 7,
-            Step.찹쌀피펴기 => 4,
+            Step.MixWrapperDough => 4,
+            Step.BakeWrapper => 7,
+            Step.KneadAndFlattenWrapper => 4,
             Step.RemoveStems => 4,
+            // 추가: 딸기 크림을 섞은 뒤 빈 쟁반을 들고 절단대에서 조립한다.
+            Step.MixBerryCream => 4,
+            Step.AssembleCake => 2,
             Step.BlendStrawberries => 5,
             Step.MixFlour => 0,
-            Step.Slice or Step.떡빚기 => 2,
-            Step.팥앙금 => 8,
+            Step.Slice or Step.ShapeRiceCake => 2,
+            Step.MakeRedBeanPaste => 8,
             Step.Bake => 7,
             _ => 1
         };

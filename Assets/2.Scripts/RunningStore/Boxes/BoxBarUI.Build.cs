@@ -318,12 +318,15 @@ namespace Oisiku.Boxes
             SeolgiCooking.Step.Slice => "썰기",
             SeolgiCooking.Step.TopPizza => "토핑 얹기",
             SeolgiCooking.Step.Bake => "굽기",
-            SeolgiCooking.Step.팥앙금 => "가스레인지 · 팥앙금",
-            SeolgiCooking.Step.떡빚기 => "절단대 · 떡 빚기",
+            SeolgiCooking.Step.MakeRedBeanPaste => "가스레인지 · 팥앙금",
+            SeolgiCooking.Step.ShapeRiceCake => "절단대 · 떡 빚기",
             // 추가: 한정선 작업대와 조작 안내
-            SeolgiCooking.Step.찹쌀피반죽 => "딸기 손질대 · 반죽",
-            SeolgiCooking.Step.찹쌀피굽기 => "오븐 · 찹쌀피 익히기",
-            SeolgiCooking.Step.찹쌀피펴기 => "딸기 손질대 · 치대고 펴기",
+            SeolgiCooking.Step.MixWrapperDough => "딸기 손질대 · 반죽",
+            SeolgiCooking.Step.BakeWrapper => "오븐 · 찹쌀피 익히기",
+            SeolgiCooking.Step.KneadAndFlattenWrapper => "딸기 손질대 · 치대고 펴기",
+            // 추가: 조각 케이크 작업 순서를 한국어로 표시한다.
+            SeolgiCooking.Step.MixBerryCream => "딸기 손질대 · 딸기 크림치즈 섞기",
+            SeolgiCooking.Step.AssembleCake => "절단대 · 틀 채우기와 딸기 장식",
             _ => s.ToString()
         };
         // 추적 요리의 조리 단계를 순서대로 칩으로 깔아 둔다(처음엔 숨김 → 순차 표시).

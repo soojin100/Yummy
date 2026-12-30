@@ -19,12 +19,15 @@ namespace Oisiku
             TopPizza,
             Bake,
             // 추가: 공용 메뉴의 공정 표시는 새 단계의 이름을 그대로 사용한다.
-            팥앙금,
-            떡빚기,
+            MakeRedBeanPaste,
+            ShapeRiceCake,
             // 추가: 기존 카메라 인덱스를 유지하도록 한정선 공정을 끝에 둔다.
-            찹쌀피반죽,
-            찹쌀피굽기,
-            찹쌀피펴기
+            MixWrapperDough,
+            BakeWrapper,
+            KneadAndFlattenWrapper,
+            // 추가: 딸기 크림 혼합과 조각 케이크 조립
+            MixBerryCream,
+            AssembleCake
         }
 
         private static readonly string[] Ratings = { "BAD", "NOT BAD", "OKAY", "GOOD", "PERFECT" };
@@ -37,7 +40,7 @@ namespace Oisiku
         [SerializeField] private TextMeshProUGUI liveRating;
         [SerializeField] private SeolgiStage stage;
         [SerializeField] private IngredientCabinet cabinet;
-        [SerializeField] private MochiCooking mochi;
+        [SerializeField] private ChapssalCooking chapssal;
 
         public void ConnectPantry(RicePantry pantry) => cabinet.ConnectPantry(pantry);
         public bool HasIngredients => cabinet.HasTray;
@@ -126,8 +129,6 @@ namespace Oisiku
         [SerializeField, Min(0.01f)] private float cheeseRadius = 0.09f;
 
         private enum PizzaPhase { Sauce, Toppings, Cheese }
-        private float bakeSeconds;
-        private float bakeElapsed;
         private float steamSeconds;
         private float steamRemaining;
         private Color batchColor;
@@ -146,8 +147,8 @@ namespace Oisiku
                 recipeInProgress = recipe;
                 stage.SetRecipe(recipe);
                 sequence = recipe.Steps;
-                if (sequence[sequence.Length - 1] == Step.떡빚기)
-                    mochi.ReserveFilling(recipe, cabinet);
+                if (sequence[sequence.Length - 1] is Step.ShapeRiceCake or Step.AssembleCake)
+                    chapssal.ReserveFilling(recipe, cabinet);
                 columns = recipe.PiecesPerBox;
                 rows = recipe.BoxesPerTray;
                 batchColor = recipe.Tint;
@@ -185,10 +186,10 @@ namespace Oisiku
             if (entering)
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
-                if (IsWrapperStep || (CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
+                if (IsCakeStep || IsWrapperStep || (CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
                     // 추가: 한정선 빚기 중에 드래그용 커서를 활성화한다.
-                    (CurrentStep == Step.떡빚기 && mochi.IsFruitShaping) ||
-                    CurrentStep == Step.팥앙금 || (CurrentStep == Step.Slice && CutCount > 0))
+                    (CurrentStep == Step.ShapeRiceCake && chapssal.IsFruitShaping) ||
+                    CurrentStep == Step.MakeRedBeanPaste || (CurrentStep == Step.Slice && CutCount > 0))
                 {
                     SelectingIngredient = true;
                     EnableIngredientCursor();
@@ -213,8 +214,8 @@ namespace Oisiku
                 stage.Carry(Step.FillSteamer, batchColor);
             }
 
-            if (!HasBatch || CurrentStep != Step.팥앙금) return;
-            mochi.ShowStoveHint(true);
+            if (!HasBatch || CurrentStep != Step.MakeRedBeanPaste) return;
+            chapssal.ShowStoveHint(true);
         }
 
         public void ClearHands() => stage.ClearHands();
@@ -235,6 +236,12 @@ namespace Oisiku
             if (IsWrapperStep)
             {
                 BeginWrapper();
+                return;
+            }
+            // 추가: 크림과 조각 케이크는 기존 작업대의 시점과 입력을 공유한다.
+            if (IsCakeStep)
+            {
+                BeginCake();
                 return;
             }
 
@@ -293,15 +300,14 @@ namespace Oisiku
                     ShowCoverage("소스", 1f);
                     break;
                 case Step.Bake:
-                    title.text = "오븐 굽기   ·   치즈가 노릇해지고 초록불이 켜지면 클릭해서 꺼내세요";
-                    bakeElapsed = 0f;
-                    stage.HeatPizza(0f);
+                    // 추가: 오븐 시작과 판정은 CookingMethods에서 공유한다.
+                    BeginOven();
                     break;
-                case Step.팥앙금:
-                    mochi.BeginPaste(title, liveRating);
+                case Step.MakeRedBeanPaste:
+                    chapssal.BeginPaste(title, liveRating);
                     break;
-                case Step.떡빚기:
-                    mochi.BeginShaping(title, liveRating);
+                case Step.ShapeRiceCake:
+                    chapssal.BeginShaping(title, liveRating);
                     break;
                 case Step.Slice:
                     completedCuts = cutPoints = 0;
@@ -361,6 +367,11 @@ namespace Oisiku
                 TickWrapper(deltaTime, mouse.position.ReadValue(), clicked, held);
                 return;
             }
+            if (IsCakeStep)
+            {
+                TickCake(deltaTime, mouse.position.ReadValue(), clicked, held);
+                return;
+            }
             if (SelectingIngredient && CurrentStep == Step.MixFlour)
             {
                 bool ready = cabinet.TickPour(deltaTime, mouse.position.ReadValue(), clicked, out string hint);
@@ -401,20 +412,20 @@ namespace Oisiku
                     else SpreadPizza(delta, deltaTime, held);
                     break;
                 case Step.Bake:
-                    BakePizza(deltaTime, clicked);
+                    TickOven(deltaTime, clicked);
                     break;
-                case Step.팥앙금:
-                    if (mochi.TickPaste(deltaTime, mouse.position.ReadValue(), clicked, held, out int pasteScore))
+                case Step.MakeRedBeanPaste:
+                    if (chapssal.TickPaste(deltaTime, mouse.position.ReadValue(), clicked, held, out int pasteScore))
                     {
                         EndSelection();
                         FinishStep(pasteScore);
                     }
                     break;
-                case Step.떡빚기:
+                case Step.ShapeRiceCake:
                     // 추가: 한정선은 과일과 반죽을 순서대로 드래그하면 완료한다.
-                    if (mochi.IsFruitShaping)
+                    if (chapssal.IsFruitShaping)
                     {
-                        if (mochi.DragFruitMochi(mouse.position.ReadValue(), clicked, held))
+                        if (chapssal.DragFruitChapssal(mouse.position.ReadValue(), clicked, held))
                         {
                             EndSelection();
                             FinishStep(4);
@@ -422,7 +433,7 @@ namespace Oisiku
                         break;
                     }
                     bool tap = clicked || Keyboard.current?.spaceKey.wasPressedThisFrame == true;
-                    if (mochi.TickShaping(deltaTime, tap, out int rhythmScore)) FinishStep(rhythmScore);
+                    if (chapssal.TickShaping(deltaTime, tap, out int rhythmScore)) FinishStep(rhythmScore);
                     break;
                 case Step.Slice:
                     CutAlongLine(mouse.position.ReadValue(), clicked, held);
@@ -473,8 +484,9 @@ namespace Oisiku
             stepIndex++;
             stage.Exit();
             if (IsWrapperStage(completed)) EndWrapper();
+            if (IsCakeStage(completed)) EndCake();
             if (completed == Step.MixFlour) cabinet.EmptyBowl();
-            if (completed == Step.떡빚기) mochi.EndShaping();
+            if (completed == Step.ShapeRiceCake) chapssal.EndShaping();
             if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;
 
@@ -485,7 +497,7 @@ namespace Oisiku
                 sequence = null;
                 stage.Carry(completed, batchColor);
             }
-            else if (steamSeconds > 0f && (CurrentStep == Step.팥앙금 || CurrentStep == Step.TopPizza ||
+            else if (steamSeconds > 0f && (CurrentStep == Step.MakeRedBeanPaste || CurrentStep == Step.TopPizza ||
                      (CurrentStep == Step.Slice && completed != Step.Bake)))
             {
                 // 피자설기는 토핑 전에 찌고, 오븐에서 나온 뒤에는 다시 찌지 않는다.
@@ -506,7 +518,7 @@ namespace Oisiku
         private void OnDestroy()
         {
             stage?.ReleaseSurface();
-            mochi?.Release();
+            chapssal?.Release();
         }
 
         private bool quitting;
@@ -516,12 +528,15 @@ namespace Oisiku
         private void OnDisable()
         {
             if (quitting) return;
-            mochi?.ShowStoveHint(false);
+            chapssal?.ShowStoveHint(false);
+            // 추가: 조리 도중 작업대를 벗어나면 공용 게이지도 닫는다.
+            HideCookingGauge();
             if (!IsCooking) return;
             if (SelectingIngredient) EndSelection();
             if (IsWrapperStep) EndWrapper();
-            if (CurrentStep == Step.팥앙금) mochi.ResetStove();
-            if (CurrentStep == Step.떡빚기) mochi.EndShaping();
+            if (IsCakeStep) EndCake();
+            if (CurrentStep == Step.MakeRedBeanPaste) chapssal.ResetStove();
+            if (CurrentStep == Step.ShapeRiceCake) chapssal.EndShaping();
             if (gameObject.scene.isLoaded) stage.Exit();
             if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;

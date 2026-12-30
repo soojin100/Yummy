@@ -6,7 +6,7 @@ namespace Oisiku
 {
     // 추가: 매장의 재고와 이동 처리는 그대로 두고, 상품이 바뀐 조각의 메시만 교체한다.
     [DefaultExecutionOrder(200)]
-    public sealed class MochiDisplay : MonoBehaviour
+    public sealed class ChapssalDisplay : MonoBehaviour
     {
         [SerializeField] private StorePricing pricing;
         [SerializeField] private Mesh roundMesh;
@@ -27,18 +27,18 @@ namespace Oisiku
             if (!pricing) pricing = FindFirstObjectByType<StorePricing>();
             if (!pricing)
             {
-                Debug.LogWarning("MochiDisplay: StorePricing를 찾지 못해 비활성화합니다.", this);
+                Debug.LogWarning("찹쌀떡 진열에 필요한 StorePricing을 찾지 못해 비활성화합니다.", this);
                 enabled = false;
                 return;
             }
             previewTray.gameObject.SetActive(false);
         }
 
-        private static bool IsMochi(RiceCakeTable.Row recipe)
+        private static bool IsChapssal(RiceCakeTable.Row recipe)
         {
             var steps = recipe?.Steps;
             return steps != null && steps.Length > 0 &&
-                   steps[steps.Length - 1] == SeolgiCooking.Step.떡빚기;
+                   steps[steps.Length - 1] == SeolgiCooking.Step.ShapeRiceCake;
         }
 
         private void LateUpdate()
@@ -54,7 +54,7 @@ namespace Oisiku
                 if (!box || (box.tray == null && !box.single)) continue;
                 string product = box.Quantity > 0 ? box.itemId : null;
                 if (!Changed(box, product)) continue;
-                bool round = IsMochi(pricing.Recipe(product));
+                bool round = IsChapssal(pricing.Recipe(product));
                 if (box.single)
                 {
                     SetShape(box.GetComponent<Renderer>(), round);
@@ -67,7 +67,7 @@ namespace Oisiku
             foreach (var shelf in shelves)
             {
                 if (!shelf || shelf.pieces == null || !Changed(shelf, shelf.ItemId)) continue;
-                bool round = IsMochi(pricing.Recipe(shelf.ItemId));
+                bool round = IsChapssal(pricing.Recipe(shelf.ItemId));
                 foreach (var piece in shelf.pieces) SetShape(piece, round);
             }
         }
@@ -92,7 +92,7 @@ namespace Oisiku
                 var order = customer ? customer.Order : null;
                 if (order == null || !order.shelf) continue;
                 products[piece] = order.shelf.ItemId;
-                if (IsMochi(pricing.Recipe(order.shelf.ItemId)))
+                if (IsChapssal(pricing.Recipe(order.shelf.ItemId)))
                     SetShape(piece.GetComponent<Renderer>(), true);
             }
 

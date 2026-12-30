@@ -23,13 +23,13 @@ namespace Oisiku
             flourPosition = flour.localPosition;
             spoonRotation = spatula.transform.localRotation;
             spoonPosition = spatula.transform.localPosition;
-            bool oven = step == SeolgiCooking.Step.찹쌀피굽기;
+            bool oven = step == SeolgiCooking.Step.BakeWrapper;
             bowl.SetParent(station, false);
             bowl.SetLocalPositionAndRotation(oven ? Vector3.up * .067f : Vector3.zero, Quaternion.identity);
             bowl.localScale = Vector3.one * (oven ? .74f : .79f);
             bowl.gameObject.SetActive(true);
             EmptyBowl();
-            if (step == SeolgiCooking.Step.찹쌀피반죽)
+            if (step == SeolgiCooking.Step.MixWrapperDough)
             {
                 for (int i = 0; i < remaining.Count; i++)
                 {

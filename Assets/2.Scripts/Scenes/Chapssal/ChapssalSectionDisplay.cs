@@ -6,15 +6,15 @@ namespace Oisiku
 {
     // 추가: 기존 떡 모양과 수량이 갱신된 뒤 한정선에만 절단면을 적용한다.
     [DefaultExecutionOrder(210)]
-    public sealed class MochiSectionDisplay : MonoBehaviour
+    public sealed class ChapssalSectionDisplay : MonoBehaviour
     {
         private StorePricing pricing;
         private SeolgiCooking cooking;
         private CarryBox[] boxes;
         private DisplaySlot[] shelves;
         private float nextScan;
-        private readonly Dictionary<int, MochiSectionView> views = new();
-        private readonly Dictionary<Renderer, (MochiSectionView view, Renderer model, bool hidden)> shown = new();
+        private readonly Dictionary<int, ChapssalSectionView> views = new();
+        private readonly Dictionary<Renderer, (ChapssalSectionView view, Renderer model, bool hidden)> shown = new();
         private readonly List<Renderer> expired = new();
 
         internal void Bind(SeolgiCooking owner)
@@ -26,7 +26,7 @@ namespace Oisiku
         private void LateUpdate()
         {
             if (!cooking) return;
-            Show(cooking.CarriedMochi, cooking.CarriedMochiId, true);
+            Show(cooking.CarriedChapssal, cooking.CarriedChapssalId, true);
             if (!pricing) return;
             if (boxes == null || Time.unscaledTime >= nextScan)
             {
@@ -57,12 +57,12 @@ namespace Oisiku
         private void Show(Renderer piece, int id, bool hand = false)
         {
             if (!piece) return;
-            MochiSectionView target = null;
+            ChapssalSectionView target = null;
             if ((id == 1008 || id == 1009) && piece.enabled)
             {
                 int key = hand ? -id : id;
                 if (!views.TryGetValue(key, out target))
-                    views[key] = target = new MochiSectionView(id == 1008, hand);
+                    views[key] = target = new ChapssalSectionView(id == 1008, hand);
             }
             if (shown.TryGetValue(piece, out var old))
             {
@@ -97,9 +97,9 @@ namespace Oisiku
     // 추가: 완성품과 찌기 전 반죽이 같은 운반 모델을 쓰므로 완료 상태를 함께 확인한다.
     public sealed partial class SeolgiCooking
     {
-        private void Start() => gameObject.AddComponent<MochiSectionDisplay>().Bind(this);
-        internal Renderer CarriedMochi => stage.SteamedCake;
-        internal int CarriedMochiId => !HasBatch && !IsCooking && stage.HoldingSteamedTray
+        private void Start() => gameObject.AddComponent<ChapssalSectionDisplay>().Bind(this);
+        internal Renderer CarriedChapssal => stage.SteamedCake;
+        internal int CarriedChapssalId => !HasBatch && !IsCooking && stage.HoldingSteamedTray
             ? recipeInProgress?.ID ?? 0 : 0;
     }
 

@@ -885,7 +885,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4308576157621789312}
   m_Layer: 0
-  m_Name: Camera Anchor - Mochi
+  m_Name: Camera Anchor - Chapssal
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

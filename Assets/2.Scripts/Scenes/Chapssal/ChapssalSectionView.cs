@@ -4,20 +4,20 @@ using UnityEngine;
 namespace Oisiku
 {
     // 추가: 한 쌍을 단일 메시로 합쳐 기존 조각 수량과 Renderer 표시 상태를 그대로 따른다.
-    internal sealed class MochiSectionView
+    internal sealed class ChapssalSectionView
     {
         private readonly Mesh mesh;
         private readonly Texture2D colors;
         private readonly MaterialPropertyBlock block = new();
 
-        internal MochiSectionView(bool strawberry, bool handTray)
+        internal ChapssalSectionView(bool strawberry, bool handTray)
         {
             var parts = new List<CombineInstance>();
             colors = new Texture2D(8, 1, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
             };
-            MochiCooking.BuildSection(strawberry, (layer, color) =>
+            ChapssalCooking.BuildSection(strawberry, (layer, color) =>
             {
                 int index = parts.Count / 2;
                 colors.SetPixel(index, 0, color);

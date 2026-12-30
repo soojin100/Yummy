@@ -44,13 +44,15 @@ namespace Oisiku
             mixingError += Mathf.Abs(radius - 1.04f) * distance;
             mixingDistance += distance;
 
-            float angle = Vector2.SignedAngle(previous, tool);
-            if (radius > 0.35f && Mathf.Abs(angle) < 90f) rotation += angle;
-            float progress = Mathf.Clamp01(Mathf.Abs(rotation) / 720f);
+            // 추가: 회전 입력과 두 바퀴 기준을 찹쌀피 반죽과 공유한다.
+            // 추가: 반죽 진행도와 도구 회전에 같은 각도를 사용한다.
+            float angle = CookingMethods.TurnAngle(previous, tool);
+            if (radius > 0.35f) rotation += angle;
+            float progress = Mathf.Clamp01(Mathf.Abs(rotation) / CookingMethods.TwoTurns);
             stage.Mix(tool, progress, -angle);
 
             float meanError = mixingError / Mathf.Max(0.01f, mixingDistance);
-            Report(progress, 4 - Mathf.FloorToInt(meanError / 0.14f));
+            Report(progress, CookingMethods.ErrorScore(meanError, 0.14f));
         }
 
         private void FillSteamer(float deltaTime, float horizontal, bool held)
@@ -69,7 +71,7 @@ namespace Oisiku
             float excess = 0f;
             foreach (float portion in portions)
                 excess += Mathf.Max(0f, portion - 1f / portions.Length);
-            Report(flourUsed, 4 - Mathf.FloorToInt(excess / 0.075f));
+            Report(flourUsed, CookingMethods.ErrorScore(excess, 0.075f));
         }
     }
 }

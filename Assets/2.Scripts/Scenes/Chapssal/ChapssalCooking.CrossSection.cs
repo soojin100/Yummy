@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace Oisiku
 {
-    public sealed partial class MochiCooking
+    public sealed partial class ChapssalCooking
     {
         // 추가: 한정선의 두 반쪽이 같은 단면 메시를 공유한다.
         private readonly List<Mesh> sectionMeshes = new List<Mesh>();
         private Transform leftHalf, rightHalf;
         private float opening;
 
-        private void SplitMochi()
+        private void SplitChapssal()
         {
             dough.gameObject.SetActive(false);
             filling.gameObject.SetActive(false);
@@ -36,7 +36,7 @@ namespace Oisiku
                 add(SectionMesh(label, width, height, depth, shell, offset, berry), color);
             }
 
-            SectionLayer("Mochi", Color.white, .155f, .155f, 0, true);
+            SectionLayer("찹쌀떡", Color.white, .155f, .155f, 0, true);
             SectionLayer("Yogurt", YogurtColor, .13f, .13f, .001f);
             if (berry)
             {

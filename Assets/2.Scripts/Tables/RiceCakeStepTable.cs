@@ -47,15 +47,27 @@ namespace Oisiku
                     steps.Add(step);
                 }
 
-                // 추가: 찹쌀떡은 칼로 자르는 대신 앙금을 감싸 빚어서 완성한다.
-                bool filled = steps.Contains(SeolgiCooking.Step.떡빚기) || steps.Contains(SeolgiCooking.Step.팥앙금);
-                // 추가: 한정선은 오븐에서 익힌 피에 과일과 요거트를 바로 넣는다.
-                bool wrapper = steps.SequenceEqual(new[] { SeolgiCooking.Step.찹쌀피반죽,
-                    SeolgiCooking.Step.찹쌀피굽기, SeolgiCooking.Step.찹쌀피펴기, SeolgiCooking.Step.떡빚기 });
-                if (filled && !wrapper && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixFlour,
-                    SeolgiCooking.Step.FillSteamer, SeolgiCooking.Step.팥앙금, SeolgiCooking.Step.떡빚기 }))
+                // 추가: 찹쌀떡과 한정선은 찹쌀피를 같은 방식으로 익히고 속재료에 따라 공정을 나눈다.
+                // 추가: 케이크는 팥앙금을 만든 뒤 과일 크림을 섞고 한 작업대에서 조립한다.
+                if (steps.Contains(SeolgiCooking.Step.AssembleCake) || steps.Contains(SeolgiCooking.Step.MixBerryCream))
                 {
-                    Debug.LogError($"[RiceCakeStepTable] {group.Key}의 반죽 → 찜기 → 팥앙금 → 떡빚기 순서를 확인하세요.");
+                    if (!steps.SequenceEqual(new[] { SeolgiCooking.Step.MixWrapperDough, SeolgiCooking.Step.BakeWrapper,
+                        SeolgiCooking.Step.KneadAndFlattenWrapper, SeolgiCooking.Step.MakeRedBeanPaste,
+                        SeolgiCooking.Step.BlendStrawberries, SeolgiCooking.Step.MixBerryCream, SeolgiCooking.Step.AssembleCake }))
+                    {
+                        Debug.LogError($"[RiceCakeStepTable] {group.Key}의 찹쌀조각 케이크 조리 순서를 확인하세요.");
+                        return false;
+                    }
+                    recipe.Steps = steps.ToArray();
+                    continue;
+                }
+                bool filled = steps.Contains(SeolgiCooking.Step.ShapeRiceCake) || steps.Contains(SeolgiCooking.Step.MakeRedBeanPaste);
+                if (filled && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixWrapperDough,
+                    SeolgiCooking.Step.BakeWrapper, SeolgiCooking.Step.KneadAndFlattenWrapper, SeolgiCooking.Step.ShapeRiceCake })
+                    && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixWrapperDough, SeolgiCooking.Step.BakeWrapper,
+                        SeolgiCooking.Step.KneadAndFlattenWrapper, SeolgiCooking.Step.MakeRedBeanPaste, SeolgiCooking.Step.ShapeRiceCake }))
+                {
+                    Debug.LogError($"[RiceCakeStepTable] {group.Key}의 찹쌀피 반죽 → 오븐 → 펴기 → (팥앙금) → 떡 빚기 순서를 확인하세요.");
                     return false;
                 }
                 if (!filled && (steps.Count < 2 || steps.IndexOf(SeolgiCooking.Step.Slice) != steps.Count - 1))

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Oisiku
 {
-    public sealed partial class MochiCooking
+    public sealed partial class ChapssalCooking
     {
         private float interval;
         private int beat;
@@ -73,7 +73,8 @@ namespace Oisiku
             ring.gameObject.SetActive(false);
             bounce = 0;
             UpdateShape(1);
-            score = Mathf.RoundToInt((float)points / recipe.BeatCount);
+            // 추가: 각 박자의 점수를 공통 평균으로 계산한다.
+            score = CookingMethods.AverageScore(points, recipe.BeatCount);
             return true;
         }
 
@@ -100,7 +101,7 @@ namespace Oisiku
                 float time = (float)i / rate;
                 samples[i] = Mathf.Sin(time * 3200) * Mathf.Exp(-85 * time);
             }
-            AudioClip clip = AudioClip.Create("MochiTap", samples.Length, 1, rate, false);
+            AudioClip clip = AudioClip.Create("찹쌀떡 빚기", samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;
         }

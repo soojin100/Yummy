@@ -111,7 +111,8 @@ namespace Oisiku
         {
             if (string.IsNullOrWhiteSpace(recipe.Name) || recipe.Steps == null)
                 return "이름과 조리 단계가 필요합니다.";
-            if (recipe.Steps.Contains(SeolgiCooking.Step.떡빚기))
+            // 추가: 케이크도 찹쌀떡과 같은 팥앙금 배합을 사용한다.
+            if (recipe.Steps.Contains(SeolgiCooking.Step.ShapeRiceCake) || recipe.Steps.Contains(SeolgiCooking.Step.AssembleCake))
             {
                 var ids = recipe.FillingIDs;
                 if (ids == null || ids.Length != 2 || ids[0] == ids[1] ||

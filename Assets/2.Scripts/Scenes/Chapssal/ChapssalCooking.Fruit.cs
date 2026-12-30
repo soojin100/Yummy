@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Oisiku
 {
-    public sealed partial class MochiCooking
+    public sealed partial class ChapssalCooking
     {
         // 추가: 한정선은 재료 그릇에서 과일 한 개만 떼어 빚기 판에 놓는다.
         private Transform shapingFruit;
@@ -75,7 +75,7 @@ namespace Oisiku
         }
 
         // 추가: 반죽 가장자리를 잡아 과일 중심으로 끌면 이동 거리에 따라 감싼다.
-        public bool DragFruitMochi(Vector2 pointer, bool clicked, bool held)
+        public bool DragFruitChapssal(Vector2 pointer, bool clicked, bool held)
         {
             // 추가: 단면을 확인한 뒤 클릭하면 빚기를 완료한다.
             if (leftHalf) return ShowCrossSection(clicked);
@@ -112,7 +112,7 @@ namespace Oisiku
             CoverFruit(progress);
             face.SetActive(finished);
             if (finished || !held) pullingDough = false;
-            if (finished) SplitMochi();
+            if (finished) SplitChapssal();
             return false;
         }
 

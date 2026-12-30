@@ -200,8 +200,8 @@ namespace Oisiku.Boxes
                 {
                     Oisiku.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
                     Oisiku.SeolgiCooking.Step.Bake => batch.BakeTime,
-                    Oisiku.SeolgiCooking.Step.팥앙금 => batch.PasteSeconds,
-                    Oisiku.SeolgiCooking.Step.떡빚기 => batch.BeatCount * 60f / batch.BeatBPM,
+                    Oisiku.SeolgiCooking.Step.MakeRedBeanPaste => batch.PasteSeconds,
+                    Oisiku.SeolgiCooking.Step.ShapeRiceCake => batch.BeatCount * 60f / batch.BeatBPM,
                     _ => 3f
                 };
                 next = Time.time + Mathf.Max(1, duration);
