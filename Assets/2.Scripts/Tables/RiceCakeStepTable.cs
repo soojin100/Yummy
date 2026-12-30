@@ -49,7 +49,10 @@ namespace Oisiku
 
                 // 추가: 찹쌀떡은 칼로 자르는 대신 앙금을 감싸 빚어서 완성한다.
                 bool filled = steps.Contains(SeolgiCooking.Step.떡빚기) || steps.Contains(SeolgiCooking.Step.팥앙금);
-                if (filled && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixFlour,
+                // 추가: 한정선은 오븐에서 익힌 피에 과일과 요거트를 바로 넣는다.
+                bool wrapper = steps.SequenceEqual(new[] { SeolgiCooking.Step.찹쌀피반죽,
+                    SeolgiCooking.Step.찹쌀피굽기, SeolgiCooking.Step.찹쌀피펴기, SeolgiCooking.Step.떡빚기 });
+                if (filled && !wrapper && !steps.SequenceEqual(new[] { SeolgiCooking.Step.MixFlour,
                     SeolgiCooking.Step.FillSteamer, SeolgiCooking.Step.팥앙금, SeolgiCooking.Step.떡빚기 }))
                 {
                     Debug.LogError($"[RiceCakeStepTable] {group.Key}의 반죽 → 찜기 → 팥앙금 → 떡빚기 순서를 확인하세요.");

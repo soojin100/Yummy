@@ -30,6 +30,14 @@
         {"ID": 100701, "RiceCakeID": 1007, "StepOrder": 1, "StepType": "MixFlour"},
         {"ID": 100702, "RiceCakeID": 1007, "StepOrder": 2, "StepType": "FillSteamer"},
         {"ID": 100703, "RiceCakeID": 1007, "StepOrder": 3, "StepType": "팥앙금"},
-        {"ID": 100704, "RiceCakeID": 1007, "StepOrder": 4, "StepType": "떡빚기"}
+        {"ID": 100704, "RiceCakeID": 1007, "StepOrder": 4, "StepType": "떡빚기"},
+        {"ID": 100801, "RiceCakeID": 1008, "StepOrder": 1, "StepType": "찹쌀피반죽"},
+        {"ID": 100802, "RiceCakeID": 1008, "StepOrder": 2, "StepType": "찹쌀피굽기"},
+        {"ID": 100803, "RiceCakeID": 1008, "StepOrder": 3, "StepType": "찹쌀피펴기"},
+        {"ID": 100804, "RiceCakeID": 1008, "StepOrder": 4, "StepType": "떡빚기"},
+        {"ID": 100901, "RiceCakeID": 1009, "StepOrder": 1, "StepType": "찹쌀피반죽"},
+        {"ID": 100902, "RiceCakeID": 1009, "StepOrder": 2, "StepType": "찹쌀피굽기"},
+        {"ID": 100903, "RiceCakeID": 1009, "StepOrder": 3, "StepType": "찹쌀피펴기"},
+        {"ID": 100904, "RiceCakeID": 1009, "StepOrder": 4, "StepType": "떡빚기"}
     ]
 }

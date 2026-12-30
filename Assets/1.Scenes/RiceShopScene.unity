@@ -168,7 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   panel: {fileID: 2404883999745207543}
-  storeHud: {fileID: 0}
+  storeHud: {fileID: 145778368}
   title: {fileID: 4092692970963258366}
   feedback: {fileID: 2167045879304054583}
   liveRating: {fileID: 85081331055302004}
@@ -5161,6 +5161,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a13fcc34ddfa2434bb27e23082d0fe4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Oisiku.Boxes.StoreKitchen
+  fillAllIngredients: 1
   counter: {fileID: 1323437999}
   cooking: {fileID: 103}
   pantryPanel: {fileID: 6837838636812641961}
@@ -10726,6 +10727,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7700000101}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7318065523811220008 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7318065523811220007, guid: a3b5049fc8b970a4c9293cae5564e7ce, type: 3}
+  m_PrefabInstance: {fileID: 5857749692252557866}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &7318065523811320008 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7318065523811320007, guid: a3b5049fc8b970a4c9293cae5564e7ce, type: 3}
+  m_PrefabInstance: {fileID: 5857749692252557866}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &7326756120090556682 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8024314444875569889, guid: a4eef50d117e5454492e8b068623b1c1, type: 3}
@@ -12031,6 +12054,14 @@ PrefabInstance:
       propertyPath: ingredients.Array.data[11].caption
       value: 
       objectReference: {fileID: 1206675275110549677}
+    - target: {fileID: 382922427126330944, guid: 92ccf50de6e156047af5a13914177e95, type: 3}
+      propertyPath: ingredients.Array.data[12].caption
+      value: 
+      objectReference: {fileID: 7318065523811220008}
+    - target: {fileID: 382922427126330944, guid: 92ccf50de6e156047af5a13914177e95, type: 3}
+      propertyPath: ingredients.Array.data[13].caption
+      value: 
+      objectReference: {fileID: 7318065523811320008}
     - target: {fileID: 4463420235750669444, guid: 92ccf50de6e156047af5a13914177e95, type: 3}
       propertyPath: m_LocalPosition.x
       value: -5.38

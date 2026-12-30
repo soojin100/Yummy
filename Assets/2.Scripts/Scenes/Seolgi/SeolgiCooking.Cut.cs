@@ -21,6 +21,20 @@ namespace Oisiku
 
         private void CutAlongLine(Vector2 pointer, bool clicked, bool held)
         {
+            // 추가: 마지막 칼질 이후에는 꽃을 놓고 우클릭으로 조리를 마친다.
+            if (completedCuts == 0) stage.ClearFlowers();
+            if (completedCuts == CutCount)
+            {
+                if (UnityEngine.InputSystem.Mouse.current.rightButton.wasPressedThisFrame)
+                {
+                    stage.EndFlowers();
+                    EndSelection();
+                    FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                }
+                else stage.DragFlower(pointer, clicked, held);
+                return;
+            }
+
             if (!stage.TryCutPosition(pointer, out float along, out float distance)) return;
             if (!dragging)
             {
@@ -63,8 +77,10 @@ namespace Oisiku
             stage.CompleteCut(completedCuts, columns, rows);
             if (completedCuts == CutCount)
             {
-                EndSelection();
-                FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                // 추가: 칼질에 사용한 버튼을 놓은 뒤 장식 입력을 받는다.
+                inputReady = !held;
+                stage.BeginFlowers();
+                liveRating.text = "오른쪽 꽃을 백설기 위로 드래그   ·   우클릭으로 완료";
                 return;
             }
 

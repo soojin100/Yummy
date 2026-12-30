@@ -11,6 +11,8 @@
         {"ID": 9, "Name": "올리브", "PrefabName": "Olive", "PricePerKg": 12000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_9"},
         {"ID": 10, "Name": "페페로니", "PrefabName": "Pepperoni", "PricePerKg": 20000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_10"},
         {"ID": 11, "Name": "팥", "PrefabName": "RedBean", "PricePerKg": 10000, "Storage": 0, "PackGrams": 125, "SpoilSeconds": 0, "Icon": "MenuArt/ing_11"},
-        {"ID": 12, "Name": "찹쌀가루", "PrefabName": "GlutinousRiceFlour", "PricePerKg": 11000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0, "Icon": "MenuArt/ing_12"}
+        {"ID": 12, "Name": "찹쌀가루", "PrefabName": "GlutinousRiceFlour", "PricePerKg": 11000, "Storage": 0, "PackGrams": 250, "SpoilSeconds": 0, "Icon": "MenuArt/ing_12"},
+        {"ID": 13, "Name": "샤인머스켓", "PrefabName": "ShineMuscat", "PricePerKg": 15000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_11"},
+        {"ID": 14, "Name": "요거트", "PrefabName": "Yogurt", "PricePerKg": 8000, "Storage": 1, "PackGrams": 125, "SpoilSeconds": 180, "Icon": "MenuArt/ing_6"}
     ]
 }

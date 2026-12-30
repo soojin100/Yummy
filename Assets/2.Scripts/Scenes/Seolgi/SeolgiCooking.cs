@@ -20,7 +20,11 @@ namespace Oisiku
             Bake,
             // 추가: 공용 메뉴의 공정 표시는 새 단계의 이름을 그대로 사용한다.
             팥앙금,
-            떡빚기
+            떡빚기,
+            // 추가: 기존 카메라 인덱스를 유지하도록 한정선 공정을 끝에 둔다.
+            찹쌀피반죽,
+            찹쌀피굽기,
+            찹쌀피펴기
         }
 
         private static readonly string[] Ratings = { "BAD", "NOT BAD", "OKAY", "GOOD", "PERFECT" };
@@ -154,11 +158,13 @@ namespace Oisiku
             }
 
             IsCooking = true;
-            hudWasVisible = storeHud.activeSelf;
-            storeHud.SetActive(false);
+            // 추가: 씬 병합으로 매장 HUD 연결이 빠져도 조리 진입을 허용한다.
+            hudWasVisible = storeHud && storeHud.activeSelf;
+            if (storeHud) storeHud.SetActive(false);
             cabinet.HideTray();
             doughIndex = 0;
-            stage.Enter(batchColor, CurrentStep);
+            // 추가: 한정선 전용 단계는 기존 작업대의 카메라를 공유한다.
+            stage.Enter(batchColor, WrapperCamera(CurrentStep));
             if (LayeredStep) PrepareDough();
             cameraMove = CameraMove.ToStation;
             travelTime = 0f;
@@ -179,7 +185,9 @@ namespace Oisiku
             if (entering)
             {
                 inputReady = !Mouse.current.leftButton.isPressed;
-                if ((CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
+                if (IsWrapperStep || (CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
+                    // 추가: 한정선 빚기 중에 드래그용 커서를 활성화한다.
+                    (CurrentStep == Step.떡빚기 && mochi.IsFruitShaping) ||
                     CurrentStep == Step.팥앙금 || (CurrentStep == Step.Slice && CutCount > 0))
                 {
                     SelectingIngredient = true;
@@ -222,6 +230,13 @@ namespace Oisiku
             tool = Vector2.zero;
             feedback.text = string.Empty;
             liveRating.text = "준비";
+
+            // 추가: 한정선의 반죽, 오븐, 성형 동작을 각 작업대에 연결한다.
+            if (IsWrapperStep)
+            {
+                BeginWrapper();
+                return;
+            }
 
             switch (CurrentStep)
             {
@@ -341,6 +356,11 @@ namespace Oisiku
             }
 
             // 추가: 재료를 전부 담은 뒤에만 기존 섞기 판정과 회전 입력을 시작한다.
+            if (IsWrapperStep)
+            {
+                TickWrapper(deltaTime, mouse.position.ReadValue(), clicked, held);
+                return;
+            }
             if (SelectingIngredient && CurrentStep == Step.MixFlour)
             {
                 bool ready = cabinet.TickPour(deltaTime, mouse.position.ReadValue(), clicked, out string hint);
@@ -391,6 +411,16 @@ namespace Oisiku
                     }
                     break;
                 case Step.떡빚기:
+                    // 추가: 한정선은 과일과 반죽을 순서대로 드래그하면 완료한다.
+                    if (mochi.IsFruitShaping)
+                    {
+                        if (mochi.DragFruitMochi(mouse.position.ReadValue(), clicked, held))
+                        {
+                            EndSelection();
+                            FinishStep(4);
+                        }
+                        break;
+                    }
                     bool tap = clicked || Keyboard.current?.spaceKey.wasPressedThisFrame == true;
                     if (mochi.TickShaping(deltaTime, tap, out int rhythmScore)) FinishStep(rhythmScore);
                     break;
@@ -442,9 +472,10 @@ namespace Oisiku
             Step completed = CurrentStep;
             stepIndex++;
             stage.Exit();
+            if (IsWrapperStage(completed)) EndWrapper();
             if (completed == Step.MixFlour) cabinet.EmptyBowl();
             if (completed == Step.떡빚기) mochi.EndShaping();
-            storeHud.SetActive(hudWasVisible);
+            if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;
 
             if (stepIndex == sequence.Length)
@@ -467,7 +498,8 @@ namespace Oisiku
             }
             else
             {
-                stage.Carry(completed, batchColor);
+                // 추가: 한정선 반죽은 볼에 담아 오븐과 손질대 사이를 이동한다.
+                stage.Carry(IsWrapperStage(completed) ? Step.MixFlour : completed, batchColor);
             }
         }
 
@@ -487,6 +519,7 @@ namespace Oisiku
             mochi?.ShowStoveHint(false);
             if (!IsCooking) return;
             if (SelectingIngredient) EndSelection();
+            if (IsWrapperStep) EndWrapper();
             if (CurrentStep == Step.팥앙금) mochi.ResetStove();
             if (CurrentStep == Step.떡빚기) mochi.EndShaping();
             if (gameObject.scene.isLoaded) stage.Exit();

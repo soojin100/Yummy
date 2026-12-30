@@ -13,6 +13,23 @@ namespace Oisiku
         private float spoonAngle;
         private bool heating;
 
+        // 추가: 냄비, 운반용 속, 빚기 판에 같은 크림색을 적용한다.
+        private static readonly Color YogurtColor = new Color(1f, .94f, .79f);
+
+        private void SetFillingColor()
+        {
+            MaterialPropertyBlock tint = null;
+            if (UsesYogurt)
+            {
+                tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", YogurtColor);
+                tint.SetColor("_Color", YogurtColor);
+            }
+            paste.GetComponent<Renderer>().SetPropertyBlock(tint);
+            carriedPaste.GetComponent<Renderer>().SetPropertyBlock(tint);
+            filling.GetComponent<Renderer>().SetPropertyBlock(tint);
+        }
+
         public void BeginPaste(TextMeshProUGUI title, TextMeshProUGUI liveRating)
         {
             guide = title;
@@ -21,7 +38,9 @@ namespace Oisiku
             rackPosition = pot.localPosition;
             ingredientIndex = 0;
             phase = Phase.PickPot;
-            guide.text = "팥앙금   ·   뒤쪽 냄비를 클릭해 화구에 올리세요";
+            SetFillingColor();
+            guide.text = UsesYogurt ? "요거트 크림   ·   뒤쪽 냄비를 클릭해 가져오세요"
+                : "팥앙금   ·   뒤쪽 냄비를 클릭해 화구에 올리세요";
             rating.text = "찐 반죽 준비 완료";
         }
 
@@ -37,7 +56,7 @@ namespace Oisiku
                     if (!clicked || !Picked(pot, pointer)) break;
                     phase = restoring ? Phase.Restore : Phase.PlacePot;
                     elapsed = 0;
-                    guide.text = restoring ? "앙금 담는 중" : "냄비 올리는 중";
+                    guide.text = restoring ? (UsesYogurt ? "크림 담는 중" : "앙금 담는 중") : "냄비 올리는 중";
                     break;
                 case Phase.PlacePot:
                     if (!MovePot(false)) break;
@@ -85,8 +104,9 @@ namespace Oisiku
         private void AskForIngredient()
         {
             phase = Phase.Add;
-            guide.text = ingredientIndex == 0 ? "왼쪽 팥을 클릭해 냄비에 넣으세요" : "오른쪽 설탕을 클릭해 넣으세요";
-            rating.text = $"앙금 재료   {ingredientIndex} / 2";
+            string first = UsesYogurt ? "요거트" : "팥";
+            guide.text = ingredientIndex == 0 ? $"왼쪽 {first} 클릭   ·   냄비에 넣기" : "오른쪽 설탕을 클릭해 넣으세요";
+            rating.text = $"{(UsesYogurt ? "크림" : "앙금")} 재료   {ingredientIndex} / 2";
         }
 
         private void Pour()
@@ -100,7 +120,12 @@ namespace Oisiku
             if (t < 1) return;
 
             item.gameObject.SetActive(false);
-            beans.gameObject.SetActive(true);
+            if (UsesYogurt)
+            {
+                paste.localScale = new Vector3(.42f, .008f, .42f);
+                paste.gameObject.SetActive(true);
+            }
+            else beans.gameObject.SetActive(true);
             ingredientIndex++;
             if (ingredientIndex < ingredients.Length)
             {
@@ -114,12 +139,28 @@ namespace Oisiku
             stirred = spoonAngle = 0;
             spoon.gameObject.SetActive(true);
             paste.gameObject.SetActive(true);
+            // 추가: 요거트는 불을 켜지 않고 설탕과 함께 젓는다.
+            if (UsesYogurt)
+            {
+                guide.text = "왼쪽 버튼을 누른 채 냄비 안을 원으로 저어 주세요";
+                rating.text = "요거트 크림   0%";
+                return;
+            }
             guide.text = "왼쪽 버튼으로 불 조절   ·   35~75%를 유지하며 냄비 안을 원으로 저으세요";
             rating.text = "누르면 가열   ·   놓으면 식히기";
         }
 
         private void Simmer(float dt, Vector2 pointer, bool held)
         {
+            if (UsesYogurt)
+            {
+                if (held && Stir(pointer, dt)) stirred += dt;
+                float mixed = Mathf.Clamp01(stirred / recipe.PasteSeconds);
+                paste.localScale = new Vector3(.42f, .008f + mixed * .024f, .42f);
+                rating.text = $"요거트 크림   {mixed:P0}";
+                if (mixed >= 1) CollectFilling();
+                return;
+            }
             if (!heating)
             {
                 if (!held) return;
@@ -142,10 +183,16 @@ namespace Oisiku
             if (progress < 1) return;
 
             flame.gameObject.SetActive(false);
+            CollectFilling();
+        }
+
+        // 추가: 팥앙금과 요거트 크림의 수거 단계를 공유한다.
+        private void CollectFilling()
+        {
             spoon.gameObject.SetActive(false);
             phase = Phase.Collect;
-            guide.text = "냄비를 클릭해 완성된 앙금을 담으세요";
-            rating.text = "팥앙금 완성";
+            guide.text = UsesYogurt ? "냄비를 클릭해 요거트 크림을 담으세요" : "냄비를 클릭해 완성된 앙금을 담으세요";
+            rating.text = UsesYogurt ? "요거트 크림 완성" : "팥앙금 완성";
         }
 
         private bool Stir(Vector2 pointer, float dt)

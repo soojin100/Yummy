@@ -320,6 +320,10 @@ namespace Oisiku.Boxes
             SeolgiCooking.Step.Bake => "굽기",
             SeolgiCooking.Step.팥앙금 => "가스레인지 · 팥앙금",
             SeolgiCooking.Step.떡빚기 => "절단대 · 떡 빚기",
+            // 추가: 한정선 작업대와 조작 안내
+            SeolgiCooking.Step.찹쌀피반죽 => "딸기 손질대 · 반죽",
+            SeolgiCooking.Step.찹쌀피굽기 => "오븐 · 찹쌀피 익히기",
+            SeolgiCooking.Step.찹쌀피펴기 => "딸기 손질대 · 치대고 펴기",
             _ => s.ToString()
         };
         // 추적 요리의 조리 단계를 순서대로 칩으로 깔아 둔다(처음엔 숨김 → 순차 표시).

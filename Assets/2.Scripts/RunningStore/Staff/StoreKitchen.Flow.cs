@@ -14,6 +14,10 @@ namespace Oisiku.Boxes
         internal static int Station(Step step) => step switch
         {
             Step.GrindMugwort => 3,
+            // 추가: 한정선의 찹쌀피 작업대 연결
+            Step.찹쌀피반죽 => 4,
+            Step.찹쌀피굽기 => 7,
+            Step.찹쌀피펴기 => 4,
             Step.RemoveStems => 4,
             Step.BlendStrawberries => 5,
             Step.MixFlour => 0,

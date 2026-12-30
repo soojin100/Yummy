@@ -107,6 +107,44 @@
             "ColorHex": "#FFF3EA",
             "RequiredMachine": "None",
             "CountsForDining": true
+        },
+        {
+            "ID": 1008,
+            "Name": "한정선 딸기",
+            "Icon": "MenuArt/ing_5",
+            "DisplayOrder": 8,
+            "BasePrice": 3200,
+            "GradeBonus": 0,
+            "ProductionCount": 24,
+            "PiecesPerBox": 6,
+            "SteamTime": 0.0,
+            "BakeTime": 5.0,
+            "FillingIDs": [14, 5],
+            "PasteSeconds": 6.0,
+            "BeatBPM": 96,
+            "BeatCount": 8,
+            "ColorHex": "#FFF0F2",
+            "RequiredMachine": "None",
+            "CountsForDining": true
+        },
+        {
+            "ID": 1009,
+            "Name": "한정선 샤인머스켓",
+            "Icon": "MenuArt/ing_11",
+            "DisplayOrder": 9,
+            "BasePrice": 3200,
+            "GradeBonus": 0,
+            "ProductionCount": 24,
+            "PiecesPerBox": 6,
+            "SteamTime": 0.0,
+            "BakeTime": 5.0,
+            "FillingIDs": [14, 13],
+            "PasteSeconds": 6.0,
+            "BeatBPM": 96,
+            "BeatCount": 8,
+            "ColorHex": "#F1F8DB",
+            "RequiredMachine": "None",
+            "CountsForDining": true
         }
     ]
 }

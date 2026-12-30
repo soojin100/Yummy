@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Oisiku
+{
+    // 추가: 한 쌍을 단일 메시로 합쳐 기존 조각 수량과 Renderer 표시 상태를 그대로 따른다.
+    internal sealed class MochiSectionView
+    {
+        private readonly Mesh mesh;
+        private readonly Texture2D colors;
+        private readonly MaterialPropertyBlock block = new();
+
+        internal MochiSectionView(bool strawberry, bool handTray)
+        {
+            var parts = new List<CombineInstance>();
+            colors = new Texture2D(8, 1, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+            };
+            MochiCooking.BuildSection(strawberry, (layer, color) =>
+            {
+                int index = parts.Count / 2;
+                colors.SetPixel(index, 0, color);
+                var uv = new Vector2[layer.vertexCount];
+                for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2((index + .5f) / 8, .5f);
+                layer.uv = uv;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    // 추가: 손에 든 쟁반은 카메라 쪽으로 기울이고 진열용은 위를 향하게 한다.
+                    Vector3 scale = handTray ? new Vector3(1.5f, 12f, 2.4f) : new Vector3(1.5f, 4f, 1.5f);
+                    var rotation = Quaternion.Euler(handTray ? 48f : 90f, 0, 0);
+                    var position = new Vector3(side * .25f, handTray ? 1.42f : .12f, 0);
+                    parts.Add(new CombineInstance
+                    {
+                        mesh = layer,
+                        transform = Matrix4x4.TRS(position, Quaternion.identity, scale) * Matrix4x4.Rotate(rotation)
+                    });
+                }
+            });
+            colors.Apply(false, true);
+            mesh = new Mesh { name = strawberry ? "Strawberry halves" : "Muscat halves" };
+            mesh.CombineMeshes(parts.ToArray());
+            for (int i = 0; i < parts.Count; i += 2) Object.Destroy(parts[i].mesh);
+        }
+
+        // 추가: 원본 메시와 재질은 일반 떡의 모양 갱신에 계속 사용한다.
+        internal Renderer Create(Renderer piece)
+        {
+            var model = new GameObject(mesh.name) { layer = piece.gameObject.layer };
+            model.transform.SetParent(piece.transform, false);
+            model.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var surface = model.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = piece.sharedMaterial;
+            block.SetTexture("_BaseMap", colors);
+            block.SetTexture("_MainTex", colors);
+            block.SetColor("_BaseColor", Color.white);
+            block.SetColor("_Color", Color.white);
+            surface.SetPropertyBlock(block);
+            return surface;
+        }
+
+        internal void Release()
+        {
+            Object.Destroy(mesh);
+            Object.Destroy(colors);
+        }
+    }
+}

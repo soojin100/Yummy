@@ -28,6 +28,9 @@ namespace Oisiku
             board.gameObject.SetActive(true);
             ring.gameObject.SetActive(true);
             UpdateShape(0);
+            // 추가: 한정선은 박자 입력 대신 과일을 직접 감싼다.
+            BeginFruit();
+            if (IsFruitShaping) return;
             if (!tapSound) tapSound = CreateTap();
         }
 
@@ -104,6 +107,8 @@ namespace Oisiku
 
         public void EndShaping()
         {
+            // 추가: 작업대의 과일을 정리한다.
+            ClearFruit();
             if (board) board.gameObject.SetActive(false);
         }
     }

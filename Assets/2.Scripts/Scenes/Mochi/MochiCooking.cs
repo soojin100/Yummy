@@ -33,11 +33,17 @@ namespace Oisiku
         private Vector3 rackPosition;
         private float elapsed;
 
+        // 추가: 한정선의 과일은 반죽에서 빼고 빚기 단계에 사용한다.
+        private bool UsesYogurt => recipe.ID == 1008 || recipe.ID == 1009;
+
         public void ReserveFilling(RiceCakeTable.Row row, IngredientCabinet cabinet)
         {
             recipe = row;
             for (int i = 0; i < ingredients.Length; i++)
                 ingredients[i] = cabinet.TakeFilling(row.FillingIDs[i]);
+            // 추가: 요거트와 과일은 빚을 때 그대로 쓰고 설탕은 찹쌀피에 넣는다.
+            if (UsesYogurt)
+                foreach (var item in ingredients) item.gameObject.SetActive(false);
         }
 
         public void ShowStoveHint(bool visible)
