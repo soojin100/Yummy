@@ -246,7 +246,7 @@ namespace Oisiku
         {
             movingItem = null;
             if (!keepTray) FinishBatch();
-            pickingPanel.gameObject.SetActive(false);
+            if (pickingPanel) pickingPanel.gameObject.SetActive(false);
             closing = true;
         }
 
@@ -254,9 +254,11 @@ namespace Oisiku
         {
             if (!IsPicking) return;
             if (!closing) CloseDrawer(false);
-            storeHud.SetActive(true);
-            drawer.localPosition = drawerRest;
-            playerView.transform.SetPositionAndRotation(originalPosition, originalRotation);
+            if (storeHud) storeHud.SetActive(true);
+            if (drawer) drawer.localPosition = drawerRest;
+            if (playerView) playerView.transform.SetPositionAndRotation(originalPosition, originalRotation);
+            openFraction = 0f;
+            closing = false;
             pickingRecipe = null;
         }
 

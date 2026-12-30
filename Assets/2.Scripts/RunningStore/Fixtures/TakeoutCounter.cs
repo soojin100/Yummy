@@ -204,6 +204,8 @@ namespace Oisiku.Boxes
                 return false;
             }
             if(!day.Pay(g.Order,g.Order.Change)) return false;
+            // 추가: 과제D — 결제 완료 연출(월드스페이스 플로팅 텍스트). 2D Payment 패널은 그대로 유지.
+            PaymentFloatText.Show(g.transform.position+Vector3.up*1.6f,g.Order.total,font);
             g.Leave(true);return true;
         }
         void Pay()
@@ -212,11 +214,14 @@ namespace Oisiku.Boxes
             var guest=line[0];
             if(change!=guest.Order.Change){feedback="거스름돈을 다시 확인하세요";return;}
             if(!day.Pay(guest.Order,change)){Finish();return;}
+            // 추가: 과제D — 결제 완료 연출(월드스페이스 플로팅 텍스트). 2D Payment 패널은 그대로 유지.
+            PaymentFloatText.Show(guest.transform.position+Vector3.up*1.6f,guest.Order.total,font);
             guest.Leave(true);
         }
         internal void RefreshUI(BoxBarUI ui)
         {
-            ui.Label("Status",$"{Balance:N0}냥");
+            ui.Label("Status",Balance.ToString("N0"));
+            ui.Label("Reputation",PriceTablet.ReputationStars(Reputation));
             bool report=day.Phase==DayPhase.Report;
             ui.Panel("Report",report);
             ui.Panel("Payment",!report && cashier && Ready);
@@ -233,7 +238,7 @@ namespace Oisiku.Boxes
                     $"가구·확장   {day.Investment:N0}원    채용·퇴직금   {day.Hiring:N0}원",
                     $"급여   {day.Wages:N0}원",
                     $"순이익   {day.Profit:N0}원     보유 자금   {Balance:N0}원",
-                    $"오늘 평판 {day.TodayPoints:+0;-0;0}     누적 평판 {Reputation}"}));
+                    $"오늘 평판 {day.TodayPoints:+0;-0;0}     누적 평판 {Reputation} {PriceTablet.ReputationStars(Reputation)}"}));
                 if(ui.Button("NextDay","다음 날 준비"))
                 {
                     day.NextDay();customers.ResetGuests();Finish();

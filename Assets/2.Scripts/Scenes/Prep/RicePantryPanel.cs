@@ -29,6 +29,16 @@ namespace Oisiku
 
         public void Refresh(RicePantry pantry, RiceCakeTable.Row recipe, bool batch, bool holding)
         {
+            if (pantry == null || recipe == null || ingredients == null)
+            {
+                lastRevision = -1;
+                lastRecipe = null;
+                lastBatch = batch;
+                lastHolding = holding;
+                if (heading) heading.text = recipe == null ? "재료" : recipe.Name;
+                if (summary) summary.text = pantry == null ? "재고 준비 중" : "레시피 준비 중";
+                return;
+            }
             if (lastRevision == pantry.Revision && lastRecipe == recipe &&
                 lastBatch == batch && lastHolding == holding) return;
 

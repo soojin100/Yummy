@@ -118,8 +118,22 @@ namespace Oisiku
 
         private void Place(Ingredient item, Transform parent, Vector3 position)
         {
+            // A drawer can be closed while an ingredient model is being
+            // reloaded/destroyed. Do not let one malformed slot abort the whole
+            // cooking loop or leave the player stuck in the cabinet state.
+            if (item == null || item.model == null)
+            {
+                Debug.LogWarning("[IngredientCabinet] 재료 모델이 없어 배치를 건너뜁니다.");
+                return;
+            }
+            if (parent == null) parent = item.shelf;
+            if (parent == null)
+            {
+                Debug.LogWarning($"[IngredientCabinet] 재료 {item.id}의 배치 부모가 없어 배치를 건너뜁니다.");
+                return;
+            }
             item.model.SetParent(parent, false);
-            item.model.gameObject.SetActive(parent != item.shelf || pantry.GetGrams(item.id) > 0);
+            item.model.gameObject.SetActive(parent != item.shelf || pantry == null || pantry.GetGrams(item.id) > 0);
             item.model.SetLocalPositionAndRotation(position, Quaternion.identity);
             item.model.localScale = Vector3.one;
         }

@@ -72,7 +72,11 @@ namespace Oisiku.Boxes
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=!locked;
             var input=GetComponent<BoxInput>();
-            if(input) {input.blocked=!locked; if(locked) input.skipClickFrame=Time.frameCount;}
+            // Cursor capture is not a gameplay-input gate. StoreKitchen owns
+            // BoxInput.blocked while cooking, picking, or viewing a modal UI.
+            // Writing blocked here made an unlocked cursor disable E/F forever
+            // because this method is called every frame until the next click.
+            if(input && locked) input.skipClickFrame=Time.frameCount;
         }
         void Update()
         {

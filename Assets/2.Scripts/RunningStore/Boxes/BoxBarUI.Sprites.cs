@@ -6,9 +6,13 @@ namespace Oisiku.Boxes
     public sealed partial class BoxBarUI
     {
         static Sprite roundedSprite;
+        static Sprite inventorySlotSprite;
+        static Sprite keycapSprite;
         static Sprite RoundedSprite()
         {
             if(roundedSprite) return roundedSprite;
+            var authored = Resources.Load<Sprite>("UI/RoundedPanel");
+            if(authored) { roundedSprite = authored; return roundedSprite; }
             const int s=48, r=14;
             var tex=new Texture2D(s,s,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
             for(int y=0;y<s;y++) for(int x=0;x<s;x++)
@@ -22,12 +26,36 @@ namespace Oisiku.Boxes
             roundedSprite=Sprite.Create(tex,new Rect(0,0,s,s),new Vector2(0.5f,0.5f),100f,0,SpriteMeshType.FullRect,new Vector4(r,r,r,r));
             return roundedSprite;
         }
+        static Sprite InventorySlotSprite()
+        {
+            if(!inventorySlotSprite) inventorySlotSprite = Resources.Load<Sprite>("UI/InventorySlot");
+            return inventorySlotSprite ? inventorySlotSprite : RoundedSprite();
+        }
+        static Sprite KeycapSprite()
+        {
+            if(keycapSprite) return keycapSprite;
+            const int s=48, r=3;
+            var tex=new Texture2D(s,s,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            for(int y=0;y<s;y++) for(int x=0;x<s;x++)
+            {
+                float dx=Mathf.Max(r-x, x-(s-1-r), 0f);
+                float dy=Mathf.Max(r-y, y-(s-1-r), 0f);
+                float a=(dx==0f||dy==0f)?1f:Mathf.Clamp01(r-Mathf.Sqrt(dx*dx+dy*dy)+0.5f);
+                tex.SetPixel(x,y,new Color(0.04f,0.045f,0.05f,a));
+            }
+            tex.Apply();
+            keycapSprite=Sprite.Create(tex,new Rect(0,0,s,s),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,new Vector4(r,r,r,r));
+            return keycapSprite;
+        }
         Image NewPanel(string name, RectTransform parent, Sprite sprite, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             var img = go.GetComponent<Image>();
-            img.sprite = HanjiPanel(); img.type = Image.Type.Sliced; img.color = Color.white; img.raycastTarget = false;
+            img.sprite = sprite ? sprite : RoundedSprite();
+            img.type = Image.Type.Simple;
+            img.color = color;
+            img.raycastTarget = false;
             // 드롭섀도로 떠 있는 종이 카드 느낌(깊이).
             var sh = go.AddComponent<Shadow>();
             sh.effectColor = new Color(0.07f,0.09f,0.11f,0.34f);

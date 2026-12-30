@@ -1,0 +1,396 @@
+{
+  "Rows": [
+    {
+      "key": "Tablet.Tab.Prices",
+      "text": "가격 설정"
+    },
+    {
+      "key": "Tablet.Tab.Supply",
+      "text": "재료 발주"
+    },
+    {
+      "key": "Tablet.Tab.Furniture",
+      "text": "가구 구매"
+    },
+    {
+      "key": "Tablet.Tab.Expansion",
+      "text": "매장 확장"
+    },
+    {
+      "key": "Tablet.Tab.Staff",
+      "text": "직원 관리"
+    },
+    {
+      "key": "Tablet.Close",
+      "text": "닫기  Tab"
+    },
+    {
+      "key": "Tablet.BackShop",
+      "text": "〈 상점"
+    },
+    {
+      "key": "Tablet.BackHome",
+      "text": "〈 홈"
+    },
+    {
+      "key": "Pad.Title.Prices",
+      "text": "가격 관리"
+    },
+    {
+      "key": "Pad.Title.Market",
+      "text": "떡집 마켓"
+    },
+    {
+      "key": "Pad.Title.Expansion",
+      "text": "매장 확장"
+    },
+    {
+      "key": "Pad.Title.Staff",
+      "text": "직원 관리"
+    },
+    {
+      "key": "Pad.Title.Home",
+      "text": "Yummy Pad"
+    },
+    {
+      "key": "Pad.Title.Recipes",
+      "text": "레시피북"
+    },
+    {
+      "key": "Pad.Title.Sales",
+      "text": "매출 관리"
+    },
+    {
+      "key": "Pad.Title.Stock",
+      "text": "재고 관리"
+    },
+    {
+      "key": "Pad.Title.Mail",
+      "text": "알림"
+    },
+    {
+      "key": "Pad.Title.Cart",
+      "text": "장바구니"
+    },
+    {
+      "key": "Pad.Greeting",
+      "text": "오늘의 떡집"
+    },
+    {
+      "key": "Pad.ShopScale",
+      "text": "매장 규모    {0} / 3"
+    },
+    {
+      "key": "Shop.Mat.Selected",
+      "text": "• 재료"
+    },
+    {
+      "key": "Shop.Mat.Unselected",
+      "text": "재료"
+    },
+    {
+      "key": "Shop.Fur.Selected",
+      "text": "• 가구 · 설비"
+    },
+    {
+      "key": "Shop.Fur.Unselected",
+      "text": "가구 · 설비"
+    },
+    {
+      "key": "Shop.CartButton",
+      "text": "장바구니    {0}"
+    },
+    {
+      "key": "Shop.NoIngredients",
+      "text": "등록된 재료 없음"
+    },
+    {
+      "key": "Shop.NextPage",
+      "text": "다음 목록"
+    },
+    {
+      "key": "Shop.IngredientSummary",
+      "text": "전체 {0}종  ·  한 상자 {1}팩"
+    },
+    {
+      "key": "Shop.MatInfo",
+      "text": "{0} 보관   ·   {1:N0}g × {2}팩\n조리 가능 재고  {3:N0}g"
+    },
+    {
+      "key": "Shop.PurchaseNote",
+      "text": "오늘 발주 {0:N0}원    ·    배송 상자는 입고 구역에서 수령하세요."
+    },
+    {
+      "key": "Shop.ReputationRequired",
+      "text": "평판 {0} 필요"
+    },
+    {
+      "key": "Shop.FurnitureSummary",
+      "text": "가구 {0}종  ·  입고 구역 배송"
+    },
+    {
+      "key": "Unit.Box",
+      "text": "상자"
+    },
+    {
+      "key": "Unit.Piece",
+      "text": "개"
+    },
+    {
+      "key": "Shop.MaxPerItem",
+      "text": "한 상품은 최대 10개까지 담을 수 있습니다."
+    },
+    {
+      "key": "Shop.AddedFeedback",
+      "text": "{0}  {1}개 담았습니다."
+    },
+    {
+      "key": "Shop.BuyNow",
+      "text": "바로 주문"
+    },
+    {
+      "key": "Shop.CheckBalance",
+      "text": "잔액과 영업 상태를 확인하세요."
+    },
+    {
+      "key": "Shop.OrderComplete",
+      "text": "주문 완료  ·  {0:N0}원"
+    },
+    {
+      "key": "Cart.ContinueShopping",
+      "text": "계속 쇼핑"
+    },
+    {
+      "key": "Common.Prev",
+      "text": "이전"
+    },
+    {
+      "key": "Common.Next",
+      "text": "다음"
+    },
+    {
+      "key": "Cart.PageIndicator",
+      "text": "{0} / {1}"
+    },
+    {
+      "key": "Cart.Empty",
+      "text": "장바구니가 비어 있습니다."
+    },
+    {
+      "key": "Cart.Summary",
+      "text": "상품 {0}종   ·   수량을 0으로 낮추면 삭제됩니다."
+    },
+    {
+      "key": "Cart.ReceiptTitle",
+      "text": "주문 내역"
+    },
+    {
+      "key": "Cart.ReceiptText",
+      "text": "보유금     {0:N0}원\n재료        {1:N0}원\n가구        {2:N0}원\n\n구매 후     {3:N0}원"
+    },
+    {
+      "key": "Cart.InsufficientBalance",
+      "text": "잔액이 부족합니다."
+    },
+    {
+      "key": "Cart.PayButton",
+      "text": "{0:N0}원 주문하기"
+    },
+    {
+      "key": "Common.NeedKitchen",
+      "text": "주방 연결 필요"
+    },
+    {
+      "key": "Recipes.DishCost",
+      "text": "한 판 {0}조각   ·   원가 {1:N0}원\n조각 기준가 {2:N0}원"
+    },
+    {
+      "key": "Recipes.FormulaHeader",
+      "text": "한 판에 필요한 재료\n"
+    },
+    {
+      "key": "Recipes.CurrentMenu",
+      "text": "현재 조리 메뉴"
+    },
+    {
+      "key": "Recipes.ChangeAfterCooking",
+      "text": "조리가 끝난 뒤 변경 가능"
+    },
+    {
+      "key": "Recipes.SelectMenu",
+      "text": "조리 메뉴로 선택"
+    },
+    {
+      "key": "Recipes.ShortfallNote",
+      "text": "\n부족한 재료는 붉은색으로 표시됩니다."
+    },
+    {
+      "key": "Stock.Cake.Selected",
+      "text": "• 진열된 떡"
+    },
+    {
+      "key": "Stock.Cake.Unselected",
+      "text": "진열된 떡"
+    },
+    {
+      "key": "Stock.HeadCake",
+      "text": "판매대별 수량 합계  ·  예약분 제외"
+    },
+    {
+      "key": "Stock.HeadRaw",
+      "text": "조리 가능 재고  /  상자 속 재료"
+    },
+    {
+      "key": "Sales.Revenue",
+      "text": "오늘 매출"
+    },
+    {
+      "key": "Sales.Profit",
+      "text": "예상 순이익"
+    },
+    {
+      "key": "Sales.Balance",
+      "text": "보유금"
+    },
+    {
+      "key": "Sales.DailyInfo0",
+      "text": "영업 현황     {0}일차\n\n방문 {1}명   ·   결제 {2}건\n판매 {3}조각   ·   폐기 {4}조각\n가격으로 인한 구매 포기 {5}건\n오늘 평판 변화 {6}"
+    },
+    {
+      "key": "Sales.DailyInfo1",
+      "text": "비용과 지출\n\n판매 원가 {0:N0}원   ·   폐기 {1:N0}원\n예정 급여 {2:N0}원\n채용 및 퇴직금 {3:N0}원\n재료 발주 {4:N0}원   ·   투자 {5:N0}원"
+    },
+    {
+      "key": "Mail.SupplyHeader",
+      "text": "재료 주문\n"
+    },
+    {
+      "key": "Mail.FurnitureHeader",
+      "text": "가구 배송\n"
+    },
+    {
+      "key": "Mail.StaffHeader",
+      "text": "직원 {0}명  ·  바닥 청소 {1}곳\n"
+    },
+    {
+      "key": "Mail.TroublemakerActive",
+      "text": "진상 손님 대응 필요"
+    },
+    {
+      "key": "Mail.NoTroublemaker",
+      "text": "매장에 진상 손님이 없습니다."
+    },
+    {
+      "key": "Mail.ExpansionInfo",
+      "text": "매장 확장\n현재 {0}단계   ·   평판 {1}"
+    },
+    {
+      "key": "Mail.OpenExpansionCondition",
+      "text": "확장 조건"
+    },
+    {
+      "key": "Prices.Title",
+      "text": "판매 가격 관리     /     변경 즉시 적용"
+    },
+    {
+      "key": "Prices.Empty",
+      "text": "등록된 떡이 없습니다. 상품 상자를 준비하세요."
+    },
+    {
+      "key": "Prices.Col.Grade",
+      "text": "등급"
+    },
+    {
+      "key": "Prices.Col.Standard",
+      "text": "권장가"
+    },
+    {
+      "key": "Prices.Col.Adjust",
+      "text": "판매가 조정"
+    },
+    {
+      "key": "Prices.Col.Margin",
+      "text": "조각 이익"
+    },
+    {
+      "key": "Prices.Col.Chance",
+      "text": "예상 구매율"
+    },
+    {
+      "key": "Prices.Col.Restore",
+      "text": "복원"
+    },
+    {
+      "key": "Unit.Grade",
+      "text": "급"
+    },
+    {
+      "key": "Unit.Won",
+      "text": "원"
+    },
+    {
+      "key": "Prices.EstimateNote",
+      "text": "예상 구매율은 보통 민감도 기준입니다. 이미 집은 떡은 기존 가격으로 계산합니다."
+    },
+    {
+      "key": "Prices.Limits.Kitchen",
+      "text": "조각당 30~15,000원   /   F급 판매 불가   /   영업 시간은 계속 흐릅니다."
+    },
+    {
+      "key": "Prices.Limits.NoKitchen",
+      "text": "조각당 30~450원     /     F급 판매 불가     /     영업 시간은 계속 흐릅니다."
+    },
+    {
+      "key": "BoxBar.EmptyTray",
+      "text": "{0} 빈 쟁반"
+    },
+    {
+      "key": "Hint.MouseGuide",
+      "text": "좌클릭: 상호작용 · 우클릭: 설명 보기"
+    },
+    {
+      "key": "BoxBar.Step.GrindMugwort",
+      "text": "쑥 빻기"
+    },
+    {
+      "key": "BoxBar.Step.RemoveStems",
+      "text": "꼭지 떼기"
+    },
+    {
+      "key": "BoxBar.Step.BlendStrawberries",
+      "text": "딸기 갈기"
+    },
+    {
+      "key": "BoxBar.Step.MixFlour",
+      "text": "반죽"
+    },
+    {
+      "key": "BoxBar.Step.FillSteamer",
+      "text": "찜기 안치기"
+    },
+    {
+      "key": "BoxBar.Step.StackSugar",
+      "text": "설탕 켜켜이"
+    },
+    {
+      "key": "BoxBar.Step.Slice",
+      "text": "썰기"
+    },
+    {
+      "key": "BoxBar.Step.TopPizza",
+      "text": "토핑 얹기"
+    },
+    {
+      "key": "BoxBar.Step.Bake",
+      "text": "굽기"
+    },
+    {
+      "key": "BoxBar.Step.팥앙금",
+      "text": "가스레인지 · 팥앙금"
+    },
+    {
+      "key": "BoxBar.Step.떡빚기",
+      "text": "절단대 · 떡 빚기"
+    }
+  ]
+}

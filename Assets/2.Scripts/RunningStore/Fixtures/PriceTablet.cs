@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Oisiku;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -14,11 +15,27 @@ namespace Oisiku.Boxes
         readonly BoxGrade[] grades={BoxGrade.S,BoxGrade.A,BoxGrade.B,BoxGrade.C};
         public ShopLayout layout;
         public ShopStaff staff;
-        readonly string[] tabs={"가격 설정","재료 발주","가구 구매","매장 확장","직원 관리"};
+        // 추가: 과제B — UI 텍스트는 UITextTable(엑셀→JSON)에서 조회한다. 키 없으면 키 그대로 표시.
+        static UITextTable _uiText;
+        static string T(string key)
+        {
+            if(_uiText==null)
+            {
+                TableManager.Instance.EnsureTable<UITextTable>();
+                _uiText=TableManager.Instance.GetTable<UITextTable>();
+            }
+            return _uiText!=null?_uiText.Get(key):key;
+        }
+        string[] tabs=>new[]{T("Tablet.Tab.Prices"),T("Tablet.Tab.Supply"),T("Tablet.Tab.Furniture"),T("Tablet.Tab.Expansion"),T("Tablet.Tab.Staff")};
         int tab;
         int index;
         bool shown;
         StorePricing Prices=>counter.pricing;
+        internal static string ReputationStars(int reputation)
+        {
+            int filled=Mathf.Clamp(Mathf.RoundToInt(reputation/20f),0,5);
+            return new string('★',filled)+new string('☆',5-filled);
+        }
         void Start(){if(!player) player=FindFirstObjectByType<BoxInput>();}
         public void HideForPlacement()=>Close();
         void OnDisable()=>Close();
@@ -59,7 +76,7 @@ namespace Oisiku.Boxes
         {
             ui.Panel("Tablet",shown);
             if(!shown) return;
-            if(ui.Button("Close","닫기  Tab")){Close();return;}
+            if(ui.Button("Close",T("Tablet.Close"))){Close();return;}
             int chosen=ui.Tabs("Tab",tab,tabs);
             if(chosen!=tab){staff.CancelDismissal();layout.Cancel();tab=chosen;}
             for(int i=0;i<pages.Length;i++) ui.Panel(pages[i],tab==i);
@@ -70,8 +87,8 @@ namespace Oisiku.Boxes
             if(tab==4) staff.DrawTab(ui);
         }
         const int Home=5, Recipes=6, Sales=7, Stock=8, Mail=9, Cart=10;
-        static readonly string[] titles={"가격 관리","떡집 마켓","떡집 마켓","매장 확장","직원 관리","Yummy Pad","레시피북","매출 관리","재고 관리","알림","장바구니"};
-        static readonly string[] appKeys={"Tab1","PadRecipes","Tab0","Tab4","Tab3","PadSales","PadStock","PadMail"};
+        static string[] Titles()=>new[]{T("Pad.Title.Prices"),T("Pad.Title.Market"),T("Pad.Title.Market"),T("Pad.Title.Expansion"),T("Pad.Title.Staff"),T("Pad.Title.Home"),T("Pad.Title.Recipes"),T("Pad.Title.Sales"),T("Pad.Title.Stock"),T("Pad.Title.Mail"),T("Pad.Title.Cart")};
+        static readonly string[] appKeys={"PadMarket","PadRecipes","PadPrices","PadStaff","PadExpansion","PadSales","PadStock","PadMail"};
         static readonly int[] appTargets={1,Recipes,0,4,3,Sales,Stock,Mail};
         static readonly string[] padPages={"Prices","Supply","Furniture","Expansion","Staff","PadHome","PadRecipePage","PadSalesPage","PadStockPage","PadMailPage","PadCartPage"};
         SupplyPhone phone;
@@ -113,17 +130,17 @@ namespace Oisiku.Boxes
             if(!shown) return;
             if(!modern){LegacyUI(ui);return;}
             if(!phone) phone=counter.GetComponent<SupplyPhone>();
-            if(ui.Button("Close","닫기  Tab")){Close();return;}
-            if(tab!=Home && ui.Button("Tab2",tab==Cart?"〈 상점":"〈 홈")) Open(tab==Cart?shopTab:Home);
+            if(ui.Button("Close",T("Tablet.Close"))){Close();return;}
+            if(tab!=Home && ui.Button("Tab2",tab==Cart?T("Tablet.BackShop"):T("Tablet.BackHome"))) Open(tab==Cart?shopTab:Home);
             var day=counter.day;
-            ui.Label("PadStatus",titles[tab]);
+            ui.Label("PadStatus",Titles()[tab]);
             ui.Label("PadBalance",$"{day.Day}일차    {day.Clock}     ·     {day.Balance:N0}원");
             for(int i=0;i<padPages.Length;i++) ui.Panel(padPages[i],tab==i);
             switch(tab)
             {
                 case Home:
-                    ui.Label("PadGreeting","오늘의 떡집");
-                    ui.Label("PadSummary",$"{day.Status}     ·     평판 {day.Reputation:N0}     ·     직원 {staff.Count}명");
+                    ui.Label("PadGreeting",T("Pad.Greeting"));
+                    ui.Label("PadSummary",$"{day.Status}     ·     평판 {day.Reputation:N0} {ReputationStars(day.Reputation)}     ·     직원 {staff.Count}명");
                     int alerts=phone.Queued+layout.DeliveryCount+staff.messes.Count+(staff.Troublemaker?1:0);
                     ui.Label("PadBadge",alerts==0?"":alerts.ToString());
                     for(int i=0;i<appKeys.Length;i++)
@@ -131,7 +148,7 @@ namespace Oisiku.Boxes
                     break;
                 case 0: DrawPrices(ui); break;
                 case 1: case 2: DrawShop(ui); break;
-                case 3: ui.Label("PadLevel",$"매장 규모    {layout.Level+1} / 3"); layout.DrawExpansion(ui); break;
+                case 3: ui.Label("PadLevel",string.Format(T("Pad.ShopScale"),layout.Level+1)); layout.DrawExpansion(ui); break;
                 case 4: staff.DrawTab(ui); break;
                 case Recipes: DrawRecipes(ui); break;
                 case Sales: DrawSales(ui); break;
@@ -145,26 +162,26 @@ namespace Oisiku.Boxes
         {
             bool raw=tab==1;
             string key=raw?"Mat":"Fur";
-            if(ui.Button(key+"Raw",raw?"• 재료":"재료") && !raw){Open(1);return;}
-            if(ui.Button(key+"Fixtures",raw?"가구 · 설비":"• 가구 · 설비") && raw){Open(2);return;}
+            if(ui.Button(key+"Raw",raw?T("Shop.Mat.Selected"):T("Shop.Mat.Unselected")) && !raw){Open(1);return;}
+            if(ui.Button(key+"Fixtures",raw?T("Shop.Fur.Unselected"):T("Shop.Fur.Selected")) && raw){Open(2);return;}
             int units=0;
             foreach(var item in lines) units+=item.count;
-            if(ui.Button(key+"Cart",$"장바구니    {units}")){Open(Cart);return;}
+            if(ui.Button(key+"Cart",string.Format(T("Shop.CartButton"),units))){Open(Cart);return;}
             if(raw && !kitchen){phone.DrawTab(ui);return;}
             var selected=new OrderLine();
             string info,block="";
             if(raw)
             {
                 var rows=kitchen.Ingredients;
-                if(rows==null || rows.Length==0){ui.Label("Kit","등록된 재료 없음");return;}
+                if(rows==null || rows.Length==0){ui.Label("Kit",T("Shop.NoIngredients"));return;}
                 material=Mathf.Clamp(material,0,rows.Length-1);
                 int page=material/12;
-                if(rows.Length>12 && ui.Button("Order","다음 목록"))
+                if(rows.Length>12 && ui.Button("Order",T("Shop.NextPage")))
                 {
                     page=(page+1)%((rows.Length+11)/12);
                     material=page*12;
                 }
-                ui.Label("Kit",$"전체 {rows.Length}종  ·  한 상자 {IngredientContainer.Capacity}팩");
+                ui.Label("Kit",string.Format(T("Shop.IngredientSummary"),rows.Length,IngredientContainer.Capacity));
                 for(int i=0;i<12 && page*12+i<rows.Length;i++)
                 {
                     int idx=page*12+i;
@@ -174,10 +191,10 @@ namespace Oisiku.Boxes
                 for(int i=0;i<12;i++) ui.Panel("MatMark"+i,i==material%12);
                 var r=selected.raw=rows[material];
                 ui.TabletArt("MatPreview","MatIcon"+material%12);
-                info=$"{IngredientContainer.Temperature(IngredientContainer.Needs(r))} 보관   ·   {r.PackGrams:N0}g × {IngredientContainer.Capacity}팩\n조리 가능 재고  {kitchen.Pantry.GetGrams(r.ID):N0}g";
+                info=string.Format(T("Shop.MatInfo"),IngredientContainer.Temperature(IngredientContainer.Needs(r)),r.PackGrams,IngredientContainer.Capacity,kitchen.Pantry.GetGrams(r.ID));
                 ui.Label("Pending",phone.PendingText);
                 ui.Label("Note",feedback.Length>0?feedback:phone.DeliveryNote);
-                ui.Label("Purchases",$"오늘 발주 {counter.day.Purchases:N0}원    ·    배송 상자는 입고 구역에서 수령하세요.");
+                ui.Label("Purchases",string.Format(T("Shop.PurchaseNote"),counter.day.Purchases));
             }
             else
             {
@@ -187,31 +204,31 @@ namespace Oisiku.Boxes
                     var row=catalog[i];
                     ui.Label("Name"+i,row.Name);
                     ui.FurnitureArt("FurIcon"+i,row.Icon);
-                    if(ui.Button("Buy"+i,counter.Reputation<row.RequiredReputation ? $"평판 {row.RequiredReputation} 필요" : $"{row.Price:N0}원")){fixture=row.ID;feedback="";}
+                    if(ui.Button("Buy"+i,counter.Reputation<row.RequiredReputation ? string.Format(T("Shop.ReputationRequired"),row.RequiredReputation) : $"{row.Price:N0}원")){fixture=row.ID;feedback="";}
                 }
                 for(int i=0;i<layout.CatalogCount;i++) ui.Panel("FurMark"+i,i==fixture);
                 selected.type=fixture;
                 ui.FurnitureArt("FurPreview",catalog[fixture].Icon);
                 block=layout.PurchaseBlock(fixture);
                 info=catalog[fixture].Description+"\n"+block;
-                ui.Label("Delivery",$"가구 {layout.CatalogCount}종  ·  입고 구역 배송");
+                ui.Label("Delivery",string.Format(T("Shop.FurnitureSummary"),layout.CatalogCount));
                 ui.Label("Shipment",layout.DeliveryInfo+"\n"+feedback);
             }
             if(ui.Button(raw?"Minus":"FurMinus","−")) quantity=Mathf.Max(1,quantity-1);
             if(ui.Button(raw?"Plus":"FurPlus","+")) quantity=Mathf.Min(10,quantity+1);
             selected.count=quantity;
-            ui.Label(raw?"Count":"FurCount",quantity+(raw?"상자":"개"));
+            ui.Label(raw?"Count":"FurCount",quantity+(raw?T("Unit.Box"):T("Unit.Piece")));
             ui.Label(key+"Product",selected.Name(layout));
             ui.Label(key+"Info",info);
             if(block.Length>0) return;
             if(ui.Button(key+"Add",$"담기    {selected.Total(layout):N0}원"))
             {
                 var current=lines.Find(x=>x.raw==selected.raw && x.type==selected.type);
-                if(current!=null && current.count+quantity>10){feedback="한 상품은 최대 10개까지 담을 수 있습니다.";return;}
+                if(current!=null && current.count+quantity>10){feedback=T("Shop.MaxPerItem");return;}
                 if(current==null) lines.Add(selected); else current.count+=quantity;
-                feedback=selected.Name(layout)+"  "+quantity+"개 담았습니다.";
+                feedback=string.Format(T("Shop.AddedFeedback"),selected.Name(layout),quantity);
             }
-            if(ui.Button(key+"Now","바로 주문")) Checkout(new List<OrderLine>{selected});
+            if(ui.Button(key+"Now",T("Shop.BuyNow"))) Checkout(new List<OrderLine>{selected});
         }
 
         bool Checkout(List<OrderLine> order)
@@ -228,23 +245,23 @@ namespace Oisiku.Boxes
                 }
             }
             if(!counter.day.PayCart(materialCost,fixtureCost))
-            {feedback="잔액과 영업 상태를 확인하세요.";return false;}
+            {feedback=T("Shop.CheckBalance");return false;}
             foreach(var line in order)
                 if(line.raw!=null) phone.QueuePaid(line.raw,line.count);
                 else layout.QueuePaid(line.type,line.count);
-            feedback=$"주문 완료  ·  {materialCost+fixtureCost:N0}원";
+            feedback=string.Format(T("Shop.OrderComplete"),materialCost+fixtureCost);
             return true;
         }
 
         void DrawCart(BoxBarUI ui)
         {
-            if(ui.Button("CartBack","계속 쇼핑")){Back();return;}
+            if(ui.Button("CartBack",T("Cart.ContinueShopping"))){Back();return;}
             int pagesCount=Mathf.Max(1,(lines.Count+4)/5);
-            if(cartPage>0 && ui.Button("CartPrev","이전")) cartPage--;
-            if(cartPage+1<pagesCount && ui.Button("CartNext","다음")) cartPage++;
+            if(cartPage>0 && ui.Button("CartPrev",T("Common.Prev"))) cartPage--;
+            if(cartPage+1<pagesCount && ui.Button("CartNext",T("Common.Next"))) cartPage++;
             cartPage=Mathf.Min(cartPage,pagesCount-1);
-            ui.Label("CartPage",$"{cartPage+1} / {pagesCount}");
-            ui.Label("CartTitle",lines.Count==0?"장바구니가 비어 있습니다.":$"상품 {lines.Count}종   ·   수량을 0으로 낮추면 삭제됩니다.");
+            ui.Label("CartPage",string.Format(T("Cart.PageIndicator"),cartPage+1,pagesCount));
+            ui.Label("CartTitle",lines.Count==0?T("Cart.Empty"):string.Format(T("Cart.Summary"),lines.Count));
             for(int i=0;i<5;i++)
             {
                 int idx=cartPage*5+i;
@@ -262,23 +279,23 @@ namespace Oisiku.Boxes
             foreach(var line in lines)
                 if(line.raw!=null) raw+=line.Total(layout); else furniture+=line.Total(layout);
             long after=counter.Balance-raw-furniture;
-            ui.Label("ReceiptTitle","주문 내역");
-            ui.Label("ReceiptText",$"보유금     {counter.Balance:N0}원\n재료        {raw:N0}원\n가구        {furniture:N0}원\n\n구매 후     {after:N0}원");
-            ui.Label("CartNote",after<0?"잔액이 부족합니다.":feedback);
-            if(lines.Count!=0 && after>=0 && ui.Button("CartPay",$"{raw+furniture:N0}원 주문하기") && Checkout(lines))
+            ui.Label("ReceiptTitle",T("Cart.ReceiptTitle"));
+            ui.Label("ReceiptText",string.Format(T("Cart.ReceiptText"),counter.Balance,raw,furniture,after));
+            ui.Label("CartNote",after<0?T("Cart.InsufficientBalance"):feedback);
+            if(lines.Count!=0 && after>=0 && ui.Button("CartPay",string.Format(T("Cart.PayButton"),raw+furniture)) && Checkout(lines))
             {lines.Clear();cartPage=0;quantity=1;}
         }
 
         void DrawRecipes(BoxBarUI ui)
         {
-            if(!kitchen){ui.Label("DishName","주방 연결 필요");return;}
+            if(!kitchen){ui.Label("DishName",T("Common.NeedKitchen"));return;}
             for(int i=0;i<Mathf.Min(7,kitchen.MenuCount);i++)
                 if(ui.Button("DishPick"+i,(dish==i?"• ":"")+kitchen.RecipeAt(i).Name)){dish=i;feedback="";}
             var recipe=kitchen.RecipeAt(dish);
             ui.TabletArt("DishCover","DishThumb"+dish);
             ui.Label("DishName",recipe.Name);
-            ui.Label("DishCost",$"한 판 {recipe.ProductionCount}조각   ·   원가 {recipe.TrayCost:N0}원\n조각 기준가 {recipe.BasePrice:N0}원");
-            var formula=new System.Text.StringBuilder("한 판에 필요한 재료\n");
+            ui.Label("DishCost",string.Format(T("Recipes.DishCost"),recipe.ProductionCount,recipe.TrayCost,recipe.BasePrice));
+            var formula=new System.Text.StringBuilder(T("Recipes.FormulaHeader"));
             int index=0;
             foreach(var r in kitchen.Ingredients)
             {
@@ -290,16 +307,16 @@ namespace Oisiku.Boxes
                 if(shortfall) formula.Append("</color>");
             }
             ui.Label("DishFormula",formula.ToString());
-            ui.Label("DishSteps",string.Join(" → ",System.Array.ConvertAll(recipe.Steps,BoxBarUI.StepName))+"\n부족한 재료는 붉은색으로 표시됩니다.");
-            if(ui.Button("DishSelect",kitchen.Current==recipe?"현재 조리 메뉴":kitchen.Started?"조리가 끝난 뒤 변경 가능":"조리 메뉴로 선택"))
+            ui.Label("DishSteps",string.Join(" → ",System.Array.ConvertAll(recipe.Steps,BoxBarUI.StepName))+T("Recipes.ShortfallNote"));
+            if(ui.Button("DishSelect",kitchen.Current==recipe?T("Recipes.CurrentMenu"):kitchen.Started?T("Recipes.ChangeAfterCooking"):T("Recipes.SelectMenu")))
                 kitchen.SelectRecipe(dish);
         }
         void DrawStock(BoxBarUI ui)
         {
-            if(ui.Button("StockRaw",cakes?"재료":"• 재료")) cakes=false;
-            if(ui.Button("StockCake",cakes?"• 진열된 떡":"진열된 떡")) cakes=true;
-            if(!kitchen){ui.Label("StockHead","주방 연결 필요");return;}
-            ui.Label("StockHead",cakes?"판매대별 수량 합계  ·  예약분 제외":"조리 가능 재고  /  상자 속 재료");
+            if(ui.Button("StockRaw",cakes?T("Shop.Mat.Unselected"):T("Shop.Mat.Selected"))) cakes=false;
+            if(ui.Button("StockCake",cakes?T("Stock.Cake.Selected"):T("Stock.Cake.Unselected"))) cakes=true;
+            if(!kitchen){ui.Label("StockHead",T("Common.NeedKitchen"));return;}
+            ui.Label("StockHead",cakes?T("Stock.HeadCake"):T("Stock.HeadRaw"));
             var slots=cakes?counter.shelfRoot.GetComponentsInChildren<DisplaySlot>():null;
             for(int i=0;i<12;i++)
             {
@@ -327,38 +344,38 @@ namespace Oisiku.Boxes
         {
             var d=counter.day;
             long wages=(long)d.dailyWages+d.StaffWages;
-            ui.Label("MetricName0","오늘 매출");
-            ui.Label("MetricName1","예상 순이익");
-            ui.Label("MetricName2","보유금");
+            ui.Label("MetricName0",T("Sales.Revenue"));
+            ui.Label("MetricName1",T("Sales.Profit"));
+            ui.Label("MetricName2",T("Sales.Balance"));
             ui.Label("MetricAmount0",$"{d.Revenue:N0}원");
             ui.Label("MetricAmount1",$"{d.Profit-wages:N0}원");
             ui.Label("MetricAmount2",$"{d.Balance:N0}원");
-            ui.Label("DailyInfo0",$"영업 현황     {d.Day}일차\n\n방문 {d.Visits}명   ·   결제 {d.Sales}건\n판매 {d.Pieces}조각   ·   폐기 {d.Discarded}조각\n가격으로 인한 구매 포기 {d.PriceExits}건\n오늘 평판 변화 {d.TodayPoints:+0;-0;0}");
-            ui.Label("DailyInfo1",$"비용과 지출\n\n판매 원가 {d.SoldCost:N0}원   ·   폐기 {d.WasteCost:N0}원\n예정 급여 {wages:N0}원\n채용 및 퇴직금 {d.Hiring:N0}원\n재료 발주 {d.Purchases:N0}원   ·   투자 {d.Investment:N0}원");
+            ui.Label("DailyInfo0",string.Format(T("Sales.DailyInfo0"),d.Day,d.Visits,d.Sales,d.Pieces,d.Discarded,d.PriceExits,d.TodayPoints.ToString("+0;-0;0")));
+            ui.Label("DailyInfo1",string.Format(T("Sales.DailyInfo1"),d.SoldCost,d.WasteCost,wages,d.Hiring,d.Purchases,d.Investment));
         }
         void DrawMail(BoxBarUI ui)
         {
-            ui.Label("AlertText0","재료 주문\n"+phone.PendingText+"   "+phone.DeliveryNote);
-            ui.Label("AlertText1","가구 배송\n"+layout.DeliveryInfo);
-            ui.Label("AlertText2",$"직원 {staff.Count}명  ·  바닥 청소 {staff.messes.Count}곳\n"+(staff.Troublemaker?"진상 손님 대응 필요":"매장에 진상 손님이 없습니다."));
-            ui.Label("AlertText3","매장 확장\n현재 "+(layout.Level+1)+"단계   ·   평판 "+counter.Reputation);
-            if(ui.Button("OpenAlert0","재료 발주")) Open(1);
-            if(ui.Button("OpenAlert1","가구 구매")) Open(2);
-            if(ui.Button("OpenAlert2","직원 관리")) Open(4);
-            if(ui.Button("OpenAlert3","확장 조건")) Open(3);
+            ui.Label("AlertText0",T("Mail.SupplyHeader")+phone.PendingText+"   "+phone.DeliveryNote);
+            ui.Label("AlertText1",T("Mail.FurnitureHeader")+layout.DeliveryInfo);
+            ui.Label("AlertText2",string.Format(T("Mail.StaffHeader"),staff.Count,staff.messes.Count)+(staff.Troublemaker?T("Mail.TroublemakerActive"):T("Mail.NoTroublemaker")));
+            ui.Label("AlertText3",string.Format(T("Mail.ExpansionInfo"),layout.Level+1,counter.Reputation));
+            if(ui.Button("OpenAlert0",T("Tablet.Tab.Supply"))) Open(1);
+            if(ui.Button("OpenAlert1",T("Tablet.Tab.Furniture"))) Open(2);
+            if(ui.Button("OpenAlert2",T("Tablet.Tab.Staff"))) Open(4);
+            if(ui.Button("OpenAlert3",T("Mail.OpenExpansionCondition"))) Open(3);
         }
 
         void DrawPrices(BoxBarUI ui)
         {
-            ui.Label("PriceTitle","판매 가격 관리     /     변경 즉시 적용");
-            if(ids.Count==0) ui.Label("Empty","등록된 떡이 없습니다. 상품 상자를 준비하세요.");
+            ui.Label("PriceTitle",T("Prices.Title"));
+            if(ids.Count==0) ui.Label("Empty",T("Prices.Empty"));
             else
             {
-                if(ui.Button("Prev","이전")) index=(index+ids.Count-1)%ids.Count;
-                if(ui.Button("Next","다음")) index=(index+1)%ids.Count;
+                if(ui.Button("Prev",T("Common.Prev"))) index=(index+ids.Count-1)%ids.Count;
+                if(ui.Button("Next",T("Common.Next"))) index=(index+1)%ids.Count;
                 string id=ids[index];
                 ui.Label("Product",$"{index+1}/{ids.Count}     {Prices.Title(id)}    ({id})");
-                string[] names={"등급","권장가","판매가 조정","조각 이익","예상 구매율","복원"};
+                string[] names={T("Prices.Col.Grade"),T("Prices.Col.Standard"),T("Prices.Col.Adjust"),T("Prices.Col.Margin"),T("Prices.Col.Chance"),T("Prices.Col.Restore")};
 
                 for(int i=0;i<6;i++) ui.Label("Column"+i,names[i]);
                 for(int i=0;i<4;i++)
@@ -366,21 +383,21 @@ namespace Oisiku.Boxes
                     var g=grades[i];
                     int price=Prices.GetPrice(id,g), standard=Prices.Standard(id,g);
 
-                    ui.Label("Grade"+i,g+"급");
-                    ui.Label("Standard"+i,standard+"원");
+                    ui.Label("Grade"+i,g+T("Unit.Grade"));
+                    ui.Label("Standard"+i,standard+T("Unit.Won"));
                     if(ui.Button("Down"+i,"-5")) Prices.SetPrice(id,g,price-5);
-                    ui.Label("Price"+i,price+"원");
+                    ui.Label("Price"+i,price+T("Unit.Won"));
                     if(ui.Button("Up"+i,"+5")) Prices.SetPrice(id,g,price+5);
                     int margin=price-Prices.UnitCost(id,counter.day.pieceCost);
 
 
-                    ui.Label("Margin"+i,margin+"원");
+                    ui.Label("Margin"+i,margin+T("Unit.Won"));
 
                     ui.Label("Chance"+i,Mathf.RoundToInt(Prices.Chance(price,g,1,id)*100)+"%");
-                    if(ui.Button("Restore"+i,"권장가")) Prices.SetPrice(id,g,standard);
+                    if(ui.Button("Restore"+i,T("Prices.Col.Restore"))) Prices.SetPrice(id,g,standard);
                 }
-                ui.Label("Estimate","예상 구매율은 보통 민감도 기준입니다. 이미 집은 떡은 기존 가격으로 계산합니다.");
-                ui.Label("Limits",counter.kitchen?"조각당 30~15,000원   /   F급 판매 불가   /   영업 시간은 계속 흐릅니다.":"조각당 30~450원     /     F급 판매 불가     /     영업 시간은 계속 흐릅니다.");
+                ui.Label("Estimate",T("Prices.EstimateNote"));
+                ui.Label("Limits",counter.kitchen?T("Prices.Limits.Kitchen"):T("Prices.Limits.NoKitchen"));
             }
         }
     }

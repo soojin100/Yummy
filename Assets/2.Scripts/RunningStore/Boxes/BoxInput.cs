@@ -106,7 +106,7 @@ namespace Oisiku.Boxes
         void Update()
         {
             targetingTrouble=false;
-            focusTarget=null;FocusName="";FocusAction="";
+            focusTarget=null;FocusName="";FocusAction="";FocusPrompt.Clear();
             if(blocked || atCounter || Time.timeScale==0){LetGo();StopHold();Prompt="";return;}
             int key=-1;
             bool lift,left,right,leftDown,rightDown,eDown,eHeld,drop,launch;
@@ -148,6 +148,10 @@ namespace Oisiku.Boxes
             if(key>=0){StopHold();bag.Select(key);until=0;}
             if(bag.SelectedFurniture!=null)
             {
+                var selectedFurniture=bag.SelectedFurniture;
+                FocusName=string.IsNullOrWhiteSpace(selectedFurniture.label)?"가구":selectedFurniture.label;
+                FocusAction="F  이동";
+                FocusPrompt.Set(FocusName,FocusAction);
                 bag.SelectedFurniture.layout.Resume(this);
                 return;
             }

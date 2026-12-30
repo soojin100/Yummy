@@ -19,6 +19,8 @@ namespace Oisiku.Boxes
         }
 
         internal int Required => !Started ? 6 : Station(cooking.NextStep(Current));
+        // 추가: 과제3 — 하단 조리 단계 HUD가 현재 단계를 강조 표시하기 위한 조회 전용 접근자.
+        internal Step CurrentStep => cooking.NextStep(Current);
         internal static int Station(Step step) => step switch
         {
             Step.GrindMugwort => 3,

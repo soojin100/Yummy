@@ -5,28 +5,26 @@ namespace Oisiku.Boxes
 {
     public sealed partial class BoxBarUI
     {
-        // 칩에 생기: 코인 미세 흔들림(항상) + 금액 변동 시 톡 튀는 팝.
+        // 재화 칩은 고정 HUD다. 디버그/초점 이동 때마다 커졌다 작아지는 연출은 제거한다.
         void AnimateCurrency()
         {
-            float dt = Time.unscaledDeltaTime;
             if(currencyChip)
-            {
-                curPunch = Mathf.MoveTowards(curPunch, 0f, dt*3f);
-                float s = 1f + 0.12f*curPunch*curPunch;
-                currencyChip.localScale = new Vector3(s, s, 1f);
-            }
+                currencyChip.localScale = Vector3.one;
             if(coinRt)
             {
-                coinPhase += dt*2.2f;
-                coinRt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(coinPhase)*8f);
-                coinRt.localScale = Vector3.one*(1f + 0.05f*Mathf.Sin(coinPhase*1.3f));
+                coinRt.localRotation = Quaternion.identity;
+                coinRt.localScale = Vector3.one;
             }
         }
 
         // 상호작용 키 아이콘을 대상(조준 지점) 바로 위에 띄운다. 키보드=키캡, 마우스=마우스 아이콘.
         void UpdateKeyHint()
         {
-            if(!keyHintGo) return;
+            // 키는 대상 위에 떠 있는 단독 아이콘으로 표시하지 않는다.
+            // 대상명·행동·키는 중앙 하단의 Focus 카드에서 함께 보여 준다.
+            if(keyHintGo && keyHintGo.activeSelf) keyHintGo.SetActive(false);
+            return;
+            /*
             var cam = input ? input.view : null;
             if(!cam || input==null || !input.HasHint){ if(keyHintGo.activeSelf) keyHintGo.SetActive(false); return; }
             var sp = cam.WorldToScreenPoint(input.HintPoint);
@@ -50,10 +48,11 @@ namespace Oisiku.Boxes
             else
             {
                 if(keyHintMouse) keyHintMouse.enabled=false;
-                if(keyHintCap){ keyHintCap.sprite = RoundedSprite(); keyHintCap.type = Image.Type.Sliced; keyHintCap.enabled=true; }
+                if(keyHintCap){ keyHintCap.sprite = RoundedSprite(); keyHintCap.type = Image.Type.Simple; keyHintCap.enabled=true; }
                 if(keyHintLabel){ keyHintLabel.enabled=true; keyHintLabel.text=k; }
             }
             if(!keyHintGo.activeSelf) keyHintGo.SetActive(true);
+            */
         }
     }
 }

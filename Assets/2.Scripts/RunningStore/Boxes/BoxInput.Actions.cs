@@ -128,6 +128,7 @@ namespace Oisiku.Boxes
                 float progress=Mathf.Clamp01(elapsed/Mathf.Max(.2f,eatSeconds));
                 FocusName=source.itemName;
                 FocusAction=$"먹는 중  {Mathf.RoundToInt(progress*100)}%";
+                FocusPrompt.Set(FocusName, FocusAction);
                 if(progress<1) return;
                 if(bag.RemoveHeld(source))
                 {
