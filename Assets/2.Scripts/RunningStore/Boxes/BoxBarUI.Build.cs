@@ -233,27 +233,6 @@ namespace Oisiku.Boxes
         // 과제3: 조리 "기구" 아이콘 — 기존 FurnitureIcons 재사용(StepType↔가구 매칭). 없는 단계는 null(플레이스홀더로 대체).
         internal static string StepIconPath(SeolgiCooking.Step s) => s switch
         {
-<<<<<<< HEAD
-            SeolgiCooking.Step.GrindMugwort => "쑥 빻기",
-            SeolgiCooking.Step.RemoveStems => "꼭지 떼기",
-            SeolgiCooking.Step.BlendStrawberries => "딸기 갈기",
-            SeolgiCooking.Step.MixFlour => "반죽",
-            SeolgiCooking.Step.FillSteamer => "찜기 안치기",
-            SeolgiCooking.Step.StackSugar => "설탕 켜켜이",
-            SeolgiCooking.Step.Slice => "썰기",
-            SeolgiCooking.Step.TopPizza => "토핑 얹기",
-            SeolgiCooking.Step.Bake => "굽기",
-            SeolgiCooking.Step.MakeRedBeanPaste => "가스레인지 · 팥앙금",
-            SeolgiCooking.Step.ShapeRiceCake => "절단대 · 떡 빚기",
-            // 추가: 한정선 작업대와 조작 안내
-            SeolgiCooking.Step.MixWrapperDough => "딸기 손질대 · 반죽",
-            SeolgiCooking.Step.BakeWrapper => "오븐 · 찹쌀피 익히기",
-            SeolgiCooking.Step.KneadAndFlattenWrapper => "딸기 손질대 · 치대고 펴기",
-            // 추가: 조각 케이크 작업 순서를 한국어로 표시한다.
-            SeolgiCooking.Step.MixBerryCream => "딸기 손질대 · 딸기 크림치즈 섞기",
-            SeolgiCooking.Step.AssembleCake => "절단대 · 틀 채우기와 딸기 장식",
-            _ => s.ToString()
-=======
             SeolgiCooking.Step.MixFlour => "FurnitureIcons/MixingBasin",
             SeolgiCooking.Step.FillSteamer => "FurnitureIcons/Steamer",
             SeolgiCooking.Step.Slice => "FurnitureIcons/CuttingBoard",
@@ -263,7 +242,6 @@ namespace Oisiku.Boxes
             SeolgiCooking.Step.Bake or SeolgiCooking.Step.TopPizza => "FurnitureIcons/PizzaOven",
             SeolgiCooking.Step.팥앙금 or SeolgiCooking.Step.떡빚기 => "FurnitureIcons/GasStove",
             _ => null // StackSugar 등 전용 아이콘 없음 — 플레이스홀더 단색 Image로 대체(새 아이콘 생성 금지)
->>>>>>> origin/main
         };
 
         // 과제3: 모노톤 HUD 톤(배경/텍스트) — 현재 진행 중인 단계만 밝게, 나머지는 흐리게.
