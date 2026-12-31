@@ -58,11 +58,14 @@ namespace Oisiku
         {
             if (!piece) return;
             ChapssalSectionView target = null;
-            if ((id == 1008 || id == 1009) && piece.enabled)
+            // 추가: 조각 케이크도 운반 중, 쟁반, 진열대에서 실제 수량에 맞춰 표시한다.
+            if ((id == 1008 || id == 1009 || id == 1010) && piece.enabled)
             {
                 int key = hand ? -id : id;
                 if (!views.TryGetValue(key, out target))
-                    views[key] = target = new ChapssalSectionView(id == 1008, hand);
+                    views[key] = target = id == 1010
+                        ? new ChapssalSectionView(hand)
+                        : new ChapssalSectionView(id == 1008, hand);
             }
             if (shown.TryGetValue(piece, out var old))
             {

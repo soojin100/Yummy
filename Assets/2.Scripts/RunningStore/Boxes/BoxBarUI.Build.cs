@@ -240,7 +240,12 @@ namespace Oisiku.Boxes
             SeolgiCooking.Step.BlendStrawberries => "FurnitureIcons/Juicer",
             SeolgiCooking.Step.RemoveStems => "FurnitureIcons/BerryPrep",
             SeolgiCooking.Step.Bake or SeolgiCooking.Step.TopPizza => "FurnitureIcons/PizzaOven",
-            SeolgiCooking.Step.팥앙금 or SeolgiCooking.Step.떡빚기 => "FurnitureIcons/GasStove",
+            // 추가: 영문 조리 단계와 현재 작업대 아이콘을 연결한다.
+            SeolgiCooking.Step.MakeRedBeanPaste => "FurnitureIcons/GasStove",
+            SeolgiCooking.Step.ShapeRiceCake or SeolgiCooking.Step.AssembleCake => "FurnitureIcons/CuttingBoard",
+            SeolgiCooking.Step.MixWrapperDough or SeolgiCooking.Step.KneadAndFlattenWrapper or
+                SeolgiCooking.Step.MixBerryCream => "FurnitureIcons/BerryPrep",
+            SeolgiCooking.Step.BakeWrapper => "FurnitureIcons/PizzaOven",
             _ => null // StackSugar 등 전용 아이콘 없음 — 플레이스홀더 단색 Image로 대체(새 아이콘 생성 금지)
         };
 

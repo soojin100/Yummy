@@ -10,6 +10,38 @@ namespace Oisiku
         private readonly Texture2D colors;
         private readonly MaterialPropertyBlock block = new();
 
+        // 추가: 조립에 쓰는 프리팹의 완성 형태를 합쳐 진열 조각마다 한 번만 그린다.
+        internal ChapssalSectionView(bool handTray)
+        {
+            var slice = Resources.Load<GameObject>("ChapssalCake/CakeSlice");
+            var parts = slice.GetComponentsInChildren<MeshFilter>(true);
+            var combined = new CombineInstance[parts.Length];
+            var uv = new List<Vector2>();
+            colors = new Texture2D(parts.Length, 1, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+            };
+            Vector3 scale = handTray ? new Vector3(2.05f, 16.4f, 3.28f) : new Vector3(2.4f, 3.1f, 2.05f);
+            var fit = Matrix4x4.TRS(new Vector3(0, handTray ? -.42f : -.5f, 0), Quaternion.identity, scale);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                var material = part.GetComponent<Renderer>().sharedMaterial;
+                colors.SetPixel(i, 0, material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color);
+                combined[i] = new CombineInstance
+                {
+                    mesh = part.sharedMesh,
+                    transform = fit * slice.transform.worldToLocalMatrix * part.transform.localToWorldMatrix
+                };
+                Vector2 sample = new Vector2((i + .5f) / parts.Length, .5f);
+                for (int j = 0; j < part.sharedMesh.vertexCount; j++) uv.Add(sample);
+            }
+            colors.Apply(false, true);
+            mesh = new Mesh { name = "Chapssal cake slice" };
+            mesh.CombineMeshes(combined);
+            mesh.SetUVs(0, uv);
+        }
+
         internal ChapssalSectionView(bool strawberry, bool handTray)
         {
             var parts = new List<CombineInstance>();

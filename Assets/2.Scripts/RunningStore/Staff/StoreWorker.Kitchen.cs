@@ -220,7 +220,8 @@ namespace Oisiku.Boxes
                 float duration = batch.Steps[stage] switch
                 {
                     Oisiku.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
-                    Oisiku.SeolgiCooking.Step.Bake => batch.BakeTime,
+                // 추가: 직원도 찹쌀피를 메뉴에 설정된 오븐 시간만큼 익힌다.
+                Oisiku.SeolgiCooking.Step.Bake or Oisiku.SeolgiCooking.Step.BakeWrapper => batch.BakeTime,
                     Oisiku.SeolgiCooking.Step.MakeRedBeanPaste => batch.PasteSeconds,
                     Oisiku.SeolgiCooking.Step.ShapeRiceCake => batch.BeatCount * 60f / batch.BeatBPM,
                     _ => 3f

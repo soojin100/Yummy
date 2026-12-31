@@ -8,7 +8,7 @@ namespace Oisiku
         // 추가: 믹서기에서 간 딸기를 손질대에서 섞고, 틀 채우기부터 장식까지 한 번에 진행한다.
         private enum CakePhase { Mix, Beans, Cream, Lift, Wrap, Top, Complete }
         private CakePhase cakePhase;
-        private bool IsCakeStep => HasBatch && IsCakeStage(CurrentStep);
+        private bool IsCakeStep => HasCurrentStep && IsCakeStage(CurrentStep);
         private static bool IsCakeStage(Step step) => step is Step.MixBerryCream or Step.AssembleCake;
         private Transform cakeWork, cakeBowl, cakeSpoon, cakePuree, cakeMold, cakeSlice;
         private Transform beanDish, creamDish, cakeBerry, cakeSheet;
