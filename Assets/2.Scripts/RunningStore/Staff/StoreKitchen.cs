@@ -68,11 +68,10 @@ namespace Oisiku.Boxes
             pantry.Consumed += Consume;
             foreach (var shelf in FindObjectsByType<IngredientContainer>(FindObjectsSortMode.None))
             {
+                if(shelf.GetComponent<DisplaySlot>()) continue;
                 shelf.Bind(this);
                 containers.Add(shelf);
             }
-            foreach (var display in counter.shelfRoot.GetComponentsInChildren<DisplaySlot>())
-                AttachShelf(display);
             foreach (var box in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (box.kind == BoxKind.Ingredient && box.itemId.StartsWith("raw:"))
                     Fill(box,Ingredients.First(row => box.itemId == "raw:"+row.ID));
@@ -92,8 +91,16 @@ namespace Oisiku.Boxes
                 var keyboard = Keyboard.current;
                 var mouse = Mouse.current;
                 if (keyboard == null || mouse == null) return;
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    cooking.Cabinet.InterruptPicking();
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                    Lock(false);
+                    return;
+                }
                 cooking.Cabinet.TickPicking(Time.deltaTime,mouse.position.ReadValue(),
-                    mouse.leftButton.wasPressedThisFrame,keyboard.escapeKey.wasPressedThisFrame,
+                    mouse.leftButton.wasPressedThisFrame,false,
                     keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
                 if (!cooking.Cabinet.IsPicking)
                 {
@@ -105,6 +112,12 @@ namespace Oisiku.Boxes
             }
             if (cooking.IsCooking)
             {
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                {
+                    cooking.CancelCooking();
+                    Lock(false);
+                    return;
+                }
                 cooking.Tick(Time.deltaTime, Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
                 if (!cooking.IsCooking) FinishStep();
                 return;
@@ -112,14 +125,15 @@ namespace Oisiku.Boxes
             var keys = Keyboard.current;
             if (viewing)
             {
-                if (keys != null && keys.vKey.wasPressedThisFrame) Cycle();
-                pantryPanel.Refresh(pantry, Current, Started, false);
                 if (keys != null && (keys.cKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
                 {
                     viewing = false;
-                    pantryPanel.gameObject.SetActive(false);
+                    if (pantryPanel) pantryPanel.gameObject.SetActive(false);
                     Lock(false);
+                    return;
                 }
+                if (keys != null && keys.vKey.wasPressedThisFrame) Cycle();
+                if (pantryPanel) pantryPanel.Refresh(pantry, Current, Started, false);
                 return;
             }
             cooking.WaitForSteam(Time.deltaTime);
@@ -129,8 +143,11 @@ namespace Oisiku.Boxes
             {
                 viewing = true;
                 Lock(true);
-                pantryPanel.gameObject.SetActive(true);
-                pantryPanel.Refresh(pantry, Current, Started, false);
+                if (pantryPanel)
+                {
+                    pantryPanel.gameObject.SetActive(true);
+                    pantryPanel.Refresh(pantry, Current, Started, false);
+                }
                 return;
             }
             if (keys.eKey.wasPressedThisFrame && !input.Pushing && (!bag.Held || ReadyTray) && !input.TargetsCrateOrCart())
@@ -140,6 +157,19 @@ namespace Oisiku.Boxes
             }
         }
 
+        internal void RegisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>())
+            {
+                slot.Bind(this);
+                containers.Add(slot);
+            }
+        }
+        internal void UnregisterStorage(Transform cabinet)
+        {
+            foreach(var slot in cabinet.GetComponentsInChildren<IngredientContainer>(true))
+                containers.Remove(slot);
+        }
         internal IEnumerable<IngredientContainer> Containers => containers;
         internal string StationName(int index) => stationNames[index];
 

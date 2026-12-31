@@ -1,4 +1,9 @@
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 using UnityEngine;
+using UnityEngine.AI;
+using System.Collections.Generic;
 
 namespace Oisiku.Boxes
 {
@@ -15,8 +20,10 @@ namespace Oisiku.Boxes
             target=RootAt(at);picked=true;
             RefreshRoutes();
             if(!routesOK) throw new System.Exception(routeHint);
+            ShowOriginal(true);
+            Physics.SyncTransforms();
             Install(carrier);
-            if(carrier) throw new System.Exception(message);
+            if(carrier){ShowOriginal(false);throw new System.Exception(message);}
         }
         internal void TestCancel()=>TogglePlacement();
         internal void TestReturn()=>EndCarry();

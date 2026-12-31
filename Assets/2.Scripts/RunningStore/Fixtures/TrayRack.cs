@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -14,16 +15,30 @@ namespace Oisiku.Boxes
         internal Component Driver { get; private set; }
         internal float StaffAvailableAt { get; private set; }
         internal void PlayerHandled() => StaffAvailableAt=Time.time+4;
-        internal Vector3 Handle => transform.position-transform.forward*.77f;
+        internal Vector3 HandleOffset => FurnitureAccess.Offset(transform,Vector3.back*.77f);
+        internal Vector3 Handle => targetPoint+targetRotation*HandleOffset;
         internal Vector3 Parking { get; private set; }
         internal Quaternion ParkRotation { get; private set; }
         NavMeshObstacle obstacle;
-        readonly Collider[] hits = new Collider[48];
+        BoxCollider frame;
+        readonly Collider[] hits = new Collider[64];
+        Rigidbody chassis;
+        Vector3 targetPoint;
+        Quaternion targetRotation;
+        bool followingPath;
+        readonly List<CarryBox> cargo = new();
 
         internal void SetParking()
         {
             Parking=transform.position;
             ParkRotation=transform.rotation;
+            targetPoint=Parking;
+            targetRotation=ParkRotation;
+            if(chassis)
+            {
+                chassis.position=Parking;
+                chassis.rotation=ParkRotation;
+            }
         }
 
         internal bool Claim(Component driver)
@@ -42,27 +57,112 @@ namespace Oisiku.Boxes
             if(obstacle) obstacle.enabled=true;
         }
 
-        internal bool ClearAt(Vector3 point,Quaternion rotation)
+        internal void Secure(CarryBox box,CarryBox support=null)
         {
-            var size=Size(true,tier);
-            size.y=Mathf.Max(.98f,size.y);
-            int count=Physics.OverlapBoxNonAlloc(point+Vector3.up*(size.y*.5f+.025f),
-                size*.5f, hits,rotation,Physics.AllLayers,QueryTriggerInteraction.Ignore);
+            if(!mobile || !chassis || !box.IsLooseCarton || box.Deck) return;
+            var bounds=box.GetComponent<BoxCollider>().bounds;
+            float surface=support ? support.GetComponent<BoxCollider>().bounds.max.y :
+                chassis.position.y+frame.size.y;
+            if(Mathf.Abs(bounds.min.y-surface)>.06f) return;
+            var local=Quaternion.Inverse(chassis.rotation)*(bounds.center-chassis.position);
+            if(Mathf.Abs(local.x)>frame.size.x*.5f || Mathf.Abs(local.z)>frame.size.z*.5f) return;
+            box.LockToDeck(this,support,chassis.position,chassis.rotation,surface-bounds.min.y+.002f);
+            cargo.Add(box);
+        }
+
+        internal void Unload(CarryBox box)
+        {
+            cargo.Remove(box);
+            // Removing the bottom box must not leave a floating stack.
+            for(int i=cargo.Count-1;i>=0;i--)
+                if(cargo[i].Support==box) cargo[i].UnlockDeck(true);
+        }
+
+        void OnDestroy()
+        {
+            while(cargo.Count>0)
+            {
+                var box=cargo[cargo.Count-1];
+                cargo.RemoveAt(cargo.Count-1);
+                if(box) box.UnlockDeck(true);
+            }
+        }
+
+        bool Clear(BoxCollider shape,Vector3 point,Quaternion rotation,bool navigating)
+        {
+            var center=point+rotation*Vector3.Scale(shape.center,shape.transform.lossyScale);
+            var half=Vector3.Scale(shape.size,shape.transform.lossyScale)*.5f;
+            if(shape==frame){center.y+=.015f;half.y-=.015f;}
+            int count=Physics.OverlapBoxNonAlloc(center,half,hits,rotation,
+                Physics.AllLayers,QueryTriggerInteraction.Ignore);
             if(count==hits.Length) return false;
             for(int i=0;i<count;i++)
             {
-                var t=hits[i].transform;
-                if(t.IsChildOf(transform) || (Driver && t.IsChildOf(Driver.transform))) continue;
+                var hit=hits[i];
+                if(hit.transform.IsChildOf(transform) || (Driver && hit.transform.IsChildOf(Driver.transform))) continue;
+                var box=hit.GetComponentInParent<CarryBox>();
+                if(box && box.Deck==this) continue;
+                var other=hit.attachedRigidbody;
+                if(other && !other.isKinematic && ((box && box.IsLooseCarton) || hit.GetComponent<FurnitureParcel>()))
+                {
+                    // Let PhysX resolve off-centre contact. Limit penetration if a carton is pinned.
+                    if(Physics.ComputePenetration(shape,point,rotation,hit,other.position,other.rotation,
+                        out _,out float depth) && depth>.075f)
+                    {
+                        var current=shape.attachedRigidbody;
+                        if(!Physics.ComputePenetration(shape,current.position,current.rotation,hit,
+                            other.position,other.rotation,out _,out float previous) || depth>previous) return false;
+                    }
+                    continue;
+                }
+                if(navigating && shape==frame && !box && !hit.GetComponentInParent<TrayRack>()) continue;
                 return false;
             }
             return true;
         }
+
+        bool CanRoll(Vector3 point,Quaternion rotation,bool navigating)
+        {
+            if(!Clear(frame,point,rotation,navigating)) return false;
+            foreach(var box in cargo)
+                if(!Clear(box.GetComponent<BoxCollider>(),point+rotation*box.DeckOffset,
+                    rotation*box.DeckRotation,false)) return false;
+            return true;
+        }
+
+        internal bool TryMove(Vector3 point,Quaternion rotation,bool navigating=false)
+        {
+            if(!chassis || !CanRoll(point,rotation,navigating)) return false;
+            targetPoint=point;
+            targetRotation=rotation;
+            followingPath=navigating;
+            return true;
+        }
+
+        // Input and NavMesh supply targets in Update. Only physics advances the chassis.
+        void FixedUpdate()
+        {
+            if(!chassis || (chassis.position==targetPoint && chassis.rotation==targetRotation)) return;
+            float dt=Time.fixedDeltaTime;
+            var point=Vector3.MoveTowards(chassis.position,targetPoint,Mathf.Min(.055f,dt*2.6f));
+            var rotation=Quaternion.RotateTowards(chassis.rotation,targetRotation,dt*360f);
+            if(!CanRoll(point,rotation,followingPath))
+            {
+                targetPoint=chassis.position;
+                targetRotation=chassis.rotation;
+                return;
+            }
+            chassis.MovePosition(point);
+            chassis.MoveRotation(rotation);
+            foreach(var box in cargo) box.FollowDeck(point,rotation);
+        }
+
         public int Capacity => (mobile ? 2 : 4)*tier;
         public static Vector3 Size(bool wheels,int rank) =>
             new Vector3(.68f, .36f + (wheels ? .38f : .45f)*rank,.52f);
         public bool Loaded => System.Array.Exists(levels,s=>s.Occupant);
         public bool Reserved => System.Array.Exists(levels,s=>s.reservedBy);
-        public Vector3 Access => transform.position+transform.forward*.95f;
+        public Vector3 Access => FurnitureAccess.Point(transform,transform.position+transform.forward*.95f);
 
         void Start()
         {
@@ -76,19 +176,24 @@ namespace Oisiku.Boxes
         internal void Build(Material metal)
         {
             var size=Size(mobile,tier);
-            var collider=gameObject.AddComponent<BoxCollider>();
+            var collider=frame=gameObject.AddComponent<BoxCollider>();
             if(mobile) size.y=Mathf.Max(.98f,size.y);
             collider.size=size;
             collider.center=Vector3.up*size.y*.5f;
             if(mobile)
             {
+                chassis=gameObject.AddComponent<Rigidbody>();
+                chassis.isKinematic=true;
+                chassis.useGravity=false;
+                chassis.interpolation=RigidbodyInterpolation.Interpolate;
+                chassis.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
                 SetParking();
                 obstacle=gameObject.AddComponent<NavMeshObstacle>();
                 obstacle.shape=NavMeshObstacleShape.Box;
                 obstacle.center=collider.center;
                 obstacle.size=size;
             }
-            Frame(transform,metal,mobile,tier);
+            if(!transform.Find("Frame")) Frame(transform,metal,mobile,tier);
             levels=new BoxStand[Capacity];
             for(int i=0;i<Capacity;i++)
             {
@@ -104,7 +209,9 @@ namespace Oisiku.Boxes
         static float Height(bool wheels,int index) => .22f+index*(wheels ? .19f : .1125f);
         internal static void Frame(Transform root,Material mat,bool wheels,int rank)
         {
-            float top=Size(wheels,rank).y-.025f;
+            float height=Size(wheels,rank).y;
+            if(wheels) height=Mathf.Max(.98f,height);
+            float top=height-.025f;
             float bottom=wheels ? .13f : .03f;
             var steel=new Color(.56f,.63f,.68f);
             var edge=new Color(.27f,.34f,.39f);
@@ -142,6 +249,7 @@ namespace Oisiku.Boxes
             }
             if(wheels)
             {
+                Beam(Vector3.up*(height-.012f),new Vector3(.68f,.024f,.52f),steel);
                 float grip=Mathf.Max(.94f,top);
                 foreach(int side in new[]{-1,1})
                     Beam(new Vector3(side*.29f,(grip+bottom)/2,-.24f),new Vector3(.026f,grip-bottom,.026f),steel);

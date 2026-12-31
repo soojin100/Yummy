@@ -1,4 +1,9 @@
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 using UnityEngine;
+using UnityEngine.AI;
+using System.Collections.Generic;
 
 namespace Oisiku.Boxes
 {

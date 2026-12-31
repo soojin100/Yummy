@@ -11,8 +11,15 @@ namespace Oisiku.Boxes
         int stage;
         StoreKitchen Kitchen => Desk.kitchen;
 
+        ShopFixture workstation;
+        void ReleaseStation()
+        {
+            if(workstation && workstation.cook==this) workstation.cook=null;
+            workstation=null;
+        }
         void ReleaseKitchenJob()
         {
+            ReleaseStation();
             if (source && source.worker == this)
             {
                 source.worker = null;
@@ -31,6 +38,9 @@ namespace Oisiku.Boxes
 
         bool Approach(Transform target, Step action)
         {
+            if(target.TryGetComponent<IngredientContainer>(out var slot) && slot.IsShelf &&
+                target.parent && target.parent.TryGetComponent<FurnitureAccess>(out _))
+                return Go(FurnitureAccess.Point(target.parent,target.position),action);
             var point = target.position;
             point.y = 0;
             // Sampling directly inside a counter can select an isolated worktop.
@@ -78,7 +88,7 @@ namespace Oisiku.Boxes
             {
                 if (!crate || !crate.isActiveAndEnabled || crate.worker || crate.Count == 0) continue;
                 var box = crate.Crate;
-                if (!box || box.Owner || (box.Stand && box.Stand.reservedBy) || box.transform.position.y > 2) continue;
+                if (!box || box.single || box.Owner || (box.Stand && (box.Stand.reservedBy || box.Stand.Covered)) || box.transform.position.y > 2) continue;
                 var bin = StorageFor(crate);
                 if (!bin) continue;
                 int priority = (crate.Item.Storage > 0 ? 4 : 0) +
@@ -179,7 +189,18 @@ namespace Oisiku.Boxes
             }
             int index = StoreKitchen.Station(batch.Steps[stage]);
             Status = batch.Name + " · " + Kitchen.StationName(index);
-            if (!Approach(Kitchen.stations[index], Step.Cook)) Recall();
+            ShopFixture nearest=null;
+            float best=float.PositiveInfinity;
+            foreach(var unit in ShopFixture.Stations)
+            {
+                if(unit.id!=ShopFixture.FirstStation+index || unit.cook || Kitchen.StationBusy(unit)) continue;
+                float distance=(unit.Access-transform.position).sqrMagnitude;
+                if(distance>=best) continue;
+                nearest=unit;best=distance;
+            }
+            if(!nearest || !Go(nearest.Access,Step.Cook)){Recall();return;}
+            workstation=nearest;
+            nearest.cook=this;
         }
 
         void Cook()
@@ -193,8 +214,8 @@ namespace Oisiku.Boxes
             }
             if (step == Step.Cook)
             {
-                int index = StoreKitchen.Station(batch.Steps[stage]);
-                FaceWork(Kitchen.stations[index]);
+                if(!workstation || !workstation.isActiveAndEnabled){Recall();return;}
+                FaceWork(workstation.worktop);
                 step = Step.FinishCook;
                 float duration = batch.Steps[stage] switch
                 {
@@ -207,6 +228,7 @@ namespace Oisiku.Boxes
                 next = Time.time + Mathf.Max(1, duration);
                 return;
             }
+            ReleaseStation();
             if (++stage < batch.Steps.Length) { StartStage(); return; }
             // Commit only at completion. A cancelled job or a competing cook never consumes a partial BOM.
             if (!bag.Held || bag.Held.tray==null || bag.Held.Quantity!=0) { Recall(); return; }

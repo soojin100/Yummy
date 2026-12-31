@@ -113,6 +113,8 @@ namespace Oisiku
         public bool IsCooking { get; private set; }
         public int Grade { get; private set; }
         private Step CurrentStep => sequence[stepIndex];
+        private bool HasCurrentStep => sequence != null && sequence.Length > 0 &&
+            stepIndex >= 0 && stepIndex < sequence.Length;
 
         private void Awake()
         {
@@ -140,6 +142,7 @@ namespace Oisiku
 
         public void BeginWork(RiceCakeTable.Row recipe)
         {
+            if (recipe == null || recipe.Steps == null || recipe.Steps.Length == 0) return;
             if (IsCooking || IsSteaming || (!HasBatch && !HasIngredients)) return;
 
             if (!HasBatch)
@@ -214,8 +217,13 @@ namespace Oisiku
                 stage.Carry(Step.FillSteamer, batchColor);
             }
 
+<<<<<<< HEAD
             if (!HasBatch || CurrentStep != Step.MakeRedBeanPaste) return;
             chapssal.ShowStoveHint(true);
+=======
+            if (!HasCurrentStep || CurrentStep != Step.팥앙금) return;
+            mochi.ShowStoveHint(true);
+>>>>>>> origin/main
         }
 
         public void ClearHands() => stage.ClearHands();
@@ -513,6 +521,30 @@ namespace Oisiku
                 // 추가: 한정선 반죽은 볼에 담아 오븐과 손질대 사이를 이동한다.
                 stage.Carry(IsWrapperStage(completed) ? Step.MixFlour : completed, batchColor);
             }
+        }
+
+        // ESC cancels the current interaction without completing the step.
+        // The current batch/step is retained so leaving the cooking camera does
+        // not corrupt the recipe; the player can resume the same step later.
+        public void CancelCooking()
+        {
+            if (!IsCooking) return;
+            if (SelectingIngredient) EndSelection();
+            choosingDough = false;
+            cameraMove = CameraMove.None;
+            travelTime = 0f;
+            resultTime = 0f;
+            mochi?.ShowStoveHint(false);
+            if (CurrentStep == Step.팥앙금) mochi?.ResetStove();
+            if (CurrentStep == Step.떡빚기) mochi?.EndShaping();
+            stage?.Exit();
+            if (storeHud) storeHud.SetActive(hudWasVisible);
+            if (panel) panel.SetActive(false);
+            if (liveRating && liveRating.transform.parent)
+                liveRating.transform.parent.gameObject.SetActive(false);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            IsCooking = false;
         }
 
         private void OnDestroy()

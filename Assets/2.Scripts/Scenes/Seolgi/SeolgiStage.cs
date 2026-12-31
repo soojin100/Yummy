@@ -117,6 +117,8 @@ namespace Oisiku
         }
         private Vector3 savedPosition;
         private Quaternion savedRotation;
+        private Vector3 savedWorldPosition;
+        private Quaternion savedWorldRotation;
         private Transform activeAnchor;
         private Camera view;
         private float savedFieldOfView;
@@ -132,11 +134,15 @@ namespace Oisiku
         public void Enter(Color color, SeolgiCooking.Step step)
         {
             ClearHands();
-            activeAnchor = cameraAnchors[(int)step];
+            int anchorIndex=(int)step;
+            activeAnchor = cameraAnchors != null && anchorIndex >= 0 && anchorIndex < cameraAnchors.Length
+                ? cameraAnchors[anchorIndex] : null;
             view = playerCamera.GetComponent<Camera>();
             savedFieldOfView = view.fieldOfView;
             savedPosition = playerCamera.localPosition;
             savedRotation = playerCamera.localRotation;
+            savedWorldPosition = playerCamera.position;
+            savedWorldRotation = playerCamera.rotation;
             knifeRest = knife.localPosition;
             knifeScale = knife.localScale;
             knifeRotation = knife.localRotation;
@@ -154,14 +160,11 @@ namespace Oisiku
         // 같은 경로를 양방향으로 사용한다. 0은 플레이어 시점, 1은 작업대 앵커다.
         public void SetCameraProgress(float progress)
         {
+            if(!playerCamera || !view || !activeAnchor) return;
             float t = Mathf.SmoothStep(0f, 1f, progress);
-            Transform parent = playerCamera.parent;
-            Vector3 origin = parent.TransformPoint(savedPosition);
-            Quaternion facing = parent.rotation * savedRotation;
-
-            Vector3 position = Vector3.Lerp(origin, activeAnchor.position, t);
+            Vector3 position = Vector3.Lerp(savedWorldPosition, activeAnchor.position, t);
             position.y += cameraLift * 4f * t * (1f - t);
-            Quaternion rotation = Quaternion.Slerp(facing, activeAnchor.rotation, t);
+            Quaternion rotation = Quaternion.Slerp(savedWorldRotation, activeAnchor.rotation, t);
             playerCamera.SetPositionAndRotation(position, rotation);
             view.fieldOfView = Mathf.Max(1f, savedFieldOfView - zoomDegrees * t);
         }
@@ -214,13 +217,22 @@ namespace Oisiku
                 _ => 2
             };
 
+            // 단계 수와 씬에 연결된 운반 결과 배열 수가 달라도 조리 상태가
+            // 예외로 중단되지 않게 한다. 누락된 시각 결과는 건너뛰고 다음
+            // 단계/판매 흐름은 계속 유지한다.
+            if(carriedItems == null || index < 0 || index >= carriedItems.Length || !carriedItems[index])
+                return;
+
             var tint = new MaterialPropertyBlock();
             tint.SetColor("_BaseColor", color);
             tint.SetColor("_Color", color);
-            foreach (var food in carriedFood) food.SetPropertyBlock(tint);
-            if (recipe.IsLayered && index >= 2)
+            if(carriedFood != null)
                 foreach (var food in carriedFood)
-                    if (food.transform.IsChildOf(carriedItems[index].transform)) ApplyLayers(food, recipe);
+                    if(food) food.SetPropertyBlock(tint);
+            if (recipe.IsLayered && index >= 2)
+                if(carriedFood != null)
+                    foreach (var food in carriedFood)
+                        if (food && food.transform.IsChildOf(carriedItems[index].transform)) ApplyLayers(food, recipe);
             carriedItems[index].SetActive(true);
             if (completed == SeolgiCooking.Step.TopPizza || completed == SeolgiCooking.Step.Bake)
                 PlacePizza(carriedItems[index].transform, Vector3.up * 0.021f, 0.21f);

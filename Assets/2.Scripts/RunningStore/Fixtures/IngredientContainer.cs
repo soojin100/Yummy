@@ -21,7 +21,6 @@ namespace Oisiku.Boxes
         CarryBox box;
         StoreKitchen kitchen;
         Transform lid;
-        DisplaySlot display;
         public Row Item { get; private set; }
         public bool Opened { get; private set; }
         public int Count => packs.Count;
@@ -34,7 +33,7 @@ namespace Oisiku.Boxes
         internal CarryBox Crate => box;
         internal bool IsShelf => !box;
         internal bool CanStock(Row row) => !box && storage == Needs(row) && Count < Capacity &&
-            (!display || (display.Count == 0 && display.Reserved == 0)) && (Item == null || Item.ID == row.ID);
+            !GetComponent<DisplaySlot>() && (Item == null || Item.ID == row.ID);
         internal static string Temperature(BoxStorage type) =>
             type == BoxStorage.Frozen ? "냉동" : type == BoxStorage.Refrigerated ? "냉장" : "실온";
         internal static BoxStorage Needs(Row row) => (BoxStorage)row.Storage;
@@ -45,7 +44,7 @@ namespace Oisiku.Boxes
         {
             get
             {
-                if (Item == null) return Temperature(storage) + " · 빈 재료칸";
+                if (Item == null) return Temperature(storage) + " 재료 보관대 · 비어 있음";
                 string warning = "";
                 if (Count > 0 && UnsafeSeconds > 0)
                 {
@@ -53,7 +52,8 @@ namespace Oisiku.Boxes
                     foreach (var p in packs) worst = Mathf.Max(worst, p.damage);
                     warning = $" · 변질 {Mathf.CeilToInt((1 - worst) * UnsafeSeconds)}초";
                 }
-                return (box ? (Opened ? "열림 " : "닫힘 ") : Temperature(storage) + " ") +
+                if(box && box.single) return $"{Item.Name} {Grams}g"+warning;
+                return (box ? (Opened ? "열림 " : "닫힘 ") : Temperature(storage) + " 재료 보관대 · ") +
                     $"{Item.Name} · {Temperature(Needs(Item))} 보관" + warning;
             }
         }
@@ -62,8 +62,6 @@ namespace Oisiku.Boxes
         {
             kitchen = owner;
             box = crate;
-            display = GetComponent<DisplaySlot>();
-            if (display) storage = display.storage;
             if (!box) return;
             Item = row;
             box.ingredients = this;
@@ -113,6 +111,67 @@ namespace Oisiku.Boxes
             top.localPosition = Vector3.back*.18f;
         }
 
+        internal Transform PackAt(int index)=>index>=0 && index<Count ? packs[index].model : null;
+
+        bool Locked=>worker || (box && box.Stand && (box.Stand.reservedBy || box.Stand.Covered));
+
+        internal string TakePack(FiveBoxInventory bag,int index)
+        {
+            if(Locked) return "직원 사용 중 또는 위에 상자가 있습니다";
+            if(box && (!Opened || box.single)) return "상자를 먼저 열어 주세요";
+            if(Count==0) return "남아 있는 재료가 없습니다";
+            if(!bag.handPoint || bag.Occupied) return "빈 슬롯을 선택하세요";
+            if(index<0 || index>=Count) index=Count-1;
+            var pack=packs[index];
+            var item=Item;
+            var obj=new GameObject(item.Name);
+            var one=obj.AddComponent<CarryBox>();
+            one.single=true;
+            var shape=obj.GetComponent<BoxCollider>();
+            shape.size=new Vector3(.19f,.23f,.19f);
+            shape.center=Vector3.up*.11f;
+            if(!bag.TryPickUp(one)){Destroy(obj);return "빈 슬롯을 선택하세요";}
+            if(!box && !kitchen.Pantry.RemoveGrams(item.ID,pack.grams))
+            {
+                bag.RemoveHeld(one);one.DisposeBox();return "재료 재고를 확인하세요";
+            }
+            packs.RemoveAt(index);
+            for(int i=index;i<Count;i++) Place(packs[i],i,false);
+            Sync();
+            var hand=obj.AddComponent<IngredientContainer>();
+            hand.kitchen=kitchen;
+            hand.box=one;
+            one.ingredients=hand;
+            hand.Item=item;
+            hand.Opened=true;
+            hand.packs.Add(pack);
+            hand.Place(pack,0,false);
+            hand.Sync();
+            kitchen.TrackPack(hand);
+            return item.Name+" 한 팩 · 우클릭으로 다시 놓기";
+        }
+
+        internal string PutPack(FiveBoxInventory bag)
+        {
+            var one=bag.Held;
+            if(!one || !one.single || !one.ingredients || one.ingredients.Count!=1) return "재료 한 팩을 들어 주세요";
+            if(Locked) return "직원 사용 중 또는 위에 상자가 있습니다";
+            if(box && (box.single || !Opened)) return "열린 상자에 넣어 주세요";
+            if(Count>=Capacity) return "공간이 가득 찼습니다";
+            var from=one.ingredients;
+            if(Item!=null && Item.ID!=from.Item.ID) return "같은 재료만 놓을 수 있습니다";
+            var pack=from.packs[0];
+            if(!box && !kitchen.Pantry.AddGrams(from.Item.ID,pack.grams)) return "재료 재고를 확인하세요";
+            Item=from.Item;
+            from.packs.Clear();
+            packs.Add(pack);
+            Place(pack,Count-1,true);
+            Sync();
+            bag.RemoveHeld(one);
+            one.DisposeBox();
+            return Item.Name+" 한 팩을 놓았습니다";
+        }
+
         internal void Open()
         {
             if (!box || Opened) return;
@@ -122,9 +181,9 @@ namespace Oisiku.Boxes
 
         internal string Error(IngredientContainer crate, bool recover)
         {
-            if (!crate || !crate.box) return "재료 상자를 선택하세요";
+            if (!crate || !crate.box || crate.box.single) return "재료 상자를 선택하세요";
             if (!crate.Opened) return "E로 상자를 먼저 여세요";
-            if (display && (display.Count > 0 || display.Reserved > 0)) return "판매 상품을 먼저 비우세요";
+            if (GetComponent<DisplaySlot>()) return "떡 전용 진열대입니다";
             if (Item != null && Item.ID != crate.Item.ID) return "같은 재료만 옮길 수 있습니다";
             if (recover ? Count == 0 : crate.Count == 0) return "옮길 재료가 없습니다";
             if (recover ? crate.Count >= Capacity : Count >= Capacity) return "공간이 가득 찼습니다";
@@ -151,8 +210,8 @@ namespace Oisiku.Boxes
 
         Vector3 Position(int i)
         {
+            if (box && box.single) return Vector3.zero;
             if (box) return new Vector3((i%4-1.5f)*.115f,-.077f,(i/4-.5f)*.157f);
-            if (display) return new Vector3((i%4-1.5f)*.24f,1.13f,(i/4-.5f)*.23f);
             return new Vector3((i%4-1.5f)*.169f,.005f,(i/4-.5f)*.234f);
         }
 
@@ -161,7 +220,7 @@ namespace Oisiku.Boxes
             pack.origin = pack.model.position;
             pack.model.SetParent(transform,false);
             pack.model.localRotation = Quaternion.identity;
-            pack.model.localScale = Vector3.one * (box ? .48f : display ? .94f : .72f);
+            pack.model.localScale = Vector3.one * (box ? (box.single ? .9f : .48f) : .72f);
             pack.flight = animate ? .24f : 0;
             if (animate) pack.model.position = pack.origin;
             else pack.model.localPosition = Position(i);
@@ -229,6 +288,11 @@ namespace Oisiku.Boxes
                 if (!box) kitchen.Pantry.RemoveGrams(Item.ID,p.grams);
                 kitchen.Spoiled(Item,p.grams);
                 RemoveAt(i);
+                if(box && box.single)
+                {
+                    if(box.Owner) box.Owner.ForgetSpoiled(box);
+                    box.DisposeBox();
+                }
             }
         }
     }

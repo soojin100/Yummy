@@ -26,6 +26,7 @@ namespace Oisiku.Boxes
         public int Sales=>day.Sales;
         public int Reputation=>day.Reputation;
         public long Balance=>day.Balance;
+        internal bool InUse=>cashier || line.Count>0 || basketRunner;
         public bool Serving=>cashier && day.Phase!=DayPhase.Report;
         public bool open=>day && day.Phase==DayPhase.Open;
         readonly List<CustomerController> line=new List<CustomerController>();
@@ -41,23 +42,47 @@ namespace Oisiku.Boxes
             var existing=GetComponent<T>();
             return existing?existing:gameObject.AddComponent<T>();
         }
-        internal CarryBox Borrow(Transform guest)
+        internal Transform FindRack(Vector3 from,bool stocked)
         {
-            var baskets=basketRack.GetComponentsInChildren<CarryBox>();
+            Transform best=null;
+            float cost=float.PositiveInfinity;
+            foreach(var f in FindObjectsByType<ShopFixture>(FindObjectsSortMode.None))
+            {
+                if(!f.IsBasket || f.gameObject.scene!=gameObject.scene) continue;
+                int count=f.GetComponentsInChildren<CarryBox>().Length;
+                if(stocked && count==0) continue;
+                float score=(from-f.Access).sqrMagnitude+(stocked?0:count*12f);
+                if(score>=cost) continue;
+                best=f.transform;cost=score;
+            }
+            if(!best && basketRack && basketRack.gameObject.activeInHierarchy && !basketRack.GetComponent<ShopFixture>())
+                return basketRack;
+            return best;
+        }
+        internal CarryBox Borrow(Transform guest,Transform rack=null)
+        {
+            if(!rack) rack=FindRack(guest.position,true);
+            if(!rack || !rack.gameObject.activeInHierarchy) return null;
+            var baskets=rack.GetComponentsInChildren<CarryBox>();
             if(baskets.Length==0) return null;
             var basket=baskets[baskets.Length-1];
             if(basket) basket.MoveBasket(guest,new Vector3(0,.85f,.41f),false);
             return basket;
         }
         internal StoreWorker basketRunner;
-        internal Vector3 BasketPickup => returns.position - returns.right*.65f;
-        internal Vector3 BasketDrop => basketRack.position + basketRack.forward*.83f - Vector3.up*.75f;
+        internal Vector3 QueueStart => FurnitureAccess.Point(transform,first.position);
+        internal Vector3 BasketPickup => FurnitureAccess.Point(transform,returns.position-returns.right*.65f,FurnitureAccess.Role.Pickup);
+        internal Vector3 BasketDrop => DropPoint(basketRack);
+        internal static Vector3 DropPoint(Transform rack)=>FurnitureAccess.Point(rack,rack.position+rack.forward*.83f-Vector3.up*.75f);
         internal bool NeedsPacking => Ready && !line[0].DineIn && !line[0].Order.Complete;
-        internal void ReturnBasket(CarryBox basket,bool atTill)
+        internal void ReturnBasket(CarryBox basket,bool atTill,Transform rack=null)
         {
-            var parent=atTill?returns:basketRack;
+            if(!atTill && (!rack || !rack.gameObject.activeInHierarchy))
+                rack=FindRack(basket.transform.position,false);
+            atTill|=!rack;
+            var parent=atTill?returns:rack;
             if(!parent || !basket) return;
-            basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),atTill);
+            basket.MoveBasket(parent,Vector3.up*(.085f*parent.GetComponentsInChildren<CarryBox>().Length),true);
         }
         void Awake()
         {
@@ -89,6 +114,12 @@ namespace Oisiku.Boxes
                 transform.position=new Vector3(3.8f,0,2.1f);
                 first.position=new Vector3(2.6f,0,2.1f);
             }
+            // Preserve the authored offsets when the register is repositioned or rotated.
+            if(first && !first.IsChildOf(transform)) first.SetParent(transform,true);
+            if(returns && !returns.IsChildOf(transform)) returns.SetParent(transform,true);
+            var staff=GetComponent<ShopStaff>();
+            if(staff && staff.cashierPoint && !staff.cashierPoint.IsChildOf(transform))
+                staff.cashierPoint.SetParent(transform,true);
             if(!entrance || !exit || !first || !shelfRoot || !customerModel) problem="계산대의 위치 및 손님 모델 연결 필요";
             else if(!navigation.Build()) problem="NavMesh 생성 실패";
             else if(!UnityEngine.AI.NavMesh.SamplePosition(entrance.position,out var hit,.7f,UnityEngine.AI.NavMesh.AllAreas))
@@ -173,6 +204,8 @@ namespace Oisiku.Boxes
                 return false;
             }
             if(!day.Pay(g.Order,g.Order.Change)) return false;
+            // 추가: 과제D — 결제 완료 연출(월드스페이스 플로팅 텍스트). 2D Payment 패널은 그대로 유지.
+            PaymentFloatText.Show(g.transform.position+Vector3.up*1.6f,g.Order.total,font);
             g.Leave(true);return true;
         }
         void Pay()
@@ -181,11 +214,14 @@ namespace Oisiku.Boxes
             var guest=line[0];
             if(change!=guest.Order.Change){feedback="거스름돈을 다시 확인하세요";return;}
             if(!day.Pay(guest.Order,change)){Finish();return;}
+            // 추가: 과제D — 결제 완료 연출(월드스페이스 플로팅 텍스트). 2D Payment 패널은 그대로 유지.
+            PaymentFloatText.Show(guest.transform.position+Vector3.up*1.6f,guest.Order.total,font);
             guest.Leave(true);
         }
         internal void RefreshUI(BoxBarUI ui)
         {
-            ui.Label("Status",$"{Balance:N0}냥");
+            ui.Label("Status",Balance.ToString("N0"));
+            ui.Label("Reputation",PriceTablet.ReputationStars(Reputation));
             bool report=day.Phase==DayPhase.Report;
             ui.Panel("Report",report);
             ui.Panel("Payment",!report && cashier && Ready);
@@ -199,10 +235,10 @@ namespace Oisiku.Boxes
                     $"매출   {Revenue:N0}원",
                     $"판매 원가   {day.SoldCost:N0}원",
                     $"폐기 원가   {day.WasteCost:N0}원",
-                    $"가구·확장   {day.Investment:N0}원    채용비   {day.Hiring:N0}원",
+                    $"가구·확장   {day.Investment:N0}원    채용·퇴직금   {day.Hiring:N0}원",
                     $"급여   {day.Wages:N0}원",
                     $"순이익   {day.Profit:N0}원     보유 자금   {Balance:N0}원",
-                    $"오늘 평판 +{day.TodayPoints}     누적 평판 {Reputation}"}));
+                    $"오늘 평판 {day.TodayPoints:+0;-0;0}     누적 평판 {Reputation} {PriceTablet.ReputationStars(Reputation)}"}));
                 if(ui.Button("NextDay","다음 날 준비"))
                 {
                     day.NextDay();customers.ResetGuests();Finish();

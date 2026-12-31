@@ -46,7 +46,7 @@ namespace Oisiku.Boxes
             Require(layout.TestBlocked(new Vector3(2.09f,0,-4.65f)),"의자 뒤 벽 접근 경고");
             layout.TestInstall(new Vector3(2.09f,0,-3.08f));
             var table=Object.FindFirstObjectByType<DiningTable>();
-            Require(table && table.GetComponent<FurnitureCells>().area.center==new Vector3(2.25f,0,-3) && d.Balance==46200,"격자 및 재차감 방지");
+            Require(table && table.GetComponent<FurnitureCells>().area.center==new Vector3(2f,0,-3) && d.Balance==46200,"격자 및 재차감 방지");
             layout.Lift(player,table.transform);
             layout.SwitchSlot(1);
             Require(!layout.Carrying && !player.GetComponent<FiveBoxInventory>().Occupied,"빈손 전환");

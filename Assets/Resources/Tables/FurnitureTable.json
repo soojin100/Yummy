@@ -1,0 +1,249 @@
+{
+    "Rows": [
+        {
+            "ID": 0,
+            "Name": "상온 떡 진열대",
+            "Price": 2500,
+            "Prefab": "Prefabs/Furniture/AmbientDisplay",
+            "Icon": "FurnitureIcons/AmbientDisplay",
+            "Description": "상온 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 1,
+            "Name": "냉장 떡 진열대",
+            "Price": 4500,
+            "Prefab": "Prefabs/Furniture/ChilledDisplay",
+            "Icon": "FurnitureIcons/ChilledDisplay",
+            "Description": "냉장 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 2,
+            "Name": "냉동 떡 진열대",
+            "Price": 6000,
+            "Prefab": "Prefabs/Furniture/FrozenDisplay",
+            "Icon": "FurnitureIcons/FrozenDisplay",
+            "Description": "냉동 떡을 진열해 판매합니다."
+        },
+        {
+            "ID": 3,
+            "Name": "1층 상자 거치대",
+            "Price": 1200,
+            "Prefab": "Prefabs/Furniture/BoxStand",
+            "Icon": "FurnitureIcons/BoxStand",
+            "Description": "2×2로 놓고 한 번 더 쌓아 총 8개를 보관합니다."
+        },
+        {
+            "ID": 4,
+            "Name": "1인 식탁 세트",
+            "Price": 3800,
+            "Prefab": "Prefabs/Furniture/DiningSet",
+            "Icon": "FurnitureIcons/DiningSet",
+            "Description": "식탁과 의자 한 세트입니다."
+        },
+        {
+            "ID": 5,
+            "Name": "쟁반 거치대 4칸",
+            "Price": 3000,
+            "Prefab": "Prefabs/Furniture/TrayRack4",
+            "Icon": "FurnitureIcons/TrayRack4",
+            "Description": "빈 쟁반과 완성된 떡을 4판까지 보관합니다."
+        },
+        {
+            "ID": 6,
+            "Name": "쟁반 운반대 2칸",
+            "Price": 5000,
+            "Prefab": "Prefabs/Furniture/TrayCart2",
+            "Icon": "FurnitureIcons/TrayCart2",
+            "Description": "쟁반 2판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 7,
+            "Name": "쟁반 거치대 8칸",
+            "Price": 6500,
+            "Prefab": "Prefabs/Furniture/TrayRack8",
+            "Icon": "FurnitureIcons/TrayRack8",
+            "Description": "빈 쟁반과 완성된 떡을 8판까지 보관합니다."
+        },
+        {
+            "ID": 8,
+            "Name": "쟁반 운반대 4칸",
+            "Price": 9500,
+            "Prefab": "Prefabs/Furniture/TrayCart4",
+            "Icon": "FurnitureIcons/TrayCart4",
+            "Description": "쟁반 4판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 9,
+            "Name": "쟁반 거치대 12칸",
+            "Price": 11000,
+            "Prefab": "Prefabs/Furniture/TrayRack12",
+            "Icon": "FurnitureIcons/TrayRack12",
+            "Description": "빈 쟁반과 완성된 떡을 12판까지 보관합니다."
+        },
+        {
+            "ID": 10,
+            "Name": "쟁반 운반대 6칸",
+            "Price": 16000,
+            "Prefab": "Prefabs/Furniture/TrayCart6",
+            "Icon": "FurnitureIcons/TrayCart6",
+            "Description": "쟁반 6판을 싣고 밀 수 있습니다."
+        },
+        {
+            "ID": 11,
+            "Name": "빈 쟁반",
+            "Price": 500,
+            "Prefab": "Prefabs/Furniture/EmptyTray",
+            "Icon": "FurnitureIcons/EmptyTray",
+            "Description": "완성된 떡 24조각을 담습니다."
+        },
+        {
+            "ID": 12,
+            "Name": "매장 쓰레기통",
+            "Price": 1500,
+            "Prefab": "Prefabs/Furniture/WasteBin",
+            "Icon": "FurnitureIcons/WasteBin",
+            "Description": "상자와 가구를 폐기합니다. 빈손으로 F를 눌러 옮깁니다."
+        },
+        {
+            "ID": 13,
+            "Name": "실온 재료 보관대",
+            "Price": 3000,
+            "Prefab": "Prefabs/Furniture/AmbientStorage",
+            "Icon": "FurnitureIcons/AmbientStorage",
+            "Description": "실온 재료 전용 4칸입니다. 한 칸에 8팩씩 보관합니다."
+        },
+        {
+            "ID": 14,
+            "Name": "냉장 재료 보관대",
+            "Price": 5500,
+            "Prefab": "Prefabs/Furniture/ChilledStorage",
+            "Icon": "FurnitureIcons/ChilledStorage",
+            "Description": "냉장 재료를 보관하는 4칸 냉장고입니다."
+        },
+        {
+            "ID": 15,
+            "Name": "냉동 재료 보관대",
+            "Price": 7500,
+            "Prefab": "Prefabs/Furniture/FrozenStorage",
+            "Icon": "FurnitureIcons/FrozenStorage",
+            "Description": "냉동 재료를 보관하는 4칸 냉동고입니다."
+        },
+        {
+            "ID": 16,
+            "Name": "장바구니 거치대",
+            "Price": 1500,
+            "Prefab": "Prefabs/Furniture/BasketStand",
+            "Icon": "FurnitureIcons/BasketStand",
+            "Description": "입구에 놓고 장바구니를 쌓아 두세요. 바구니는 별도 구매입니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 17,
+            "Name": "장바구니",
+            "Price": 300,
+            "Prefab": "Prefabs/Furniture/Basket",
+            "Icon": "FurnitureIcons/Basket",
+            "Description": "한 개당 인벤토리 한 칸입니다. 입구 거치대에 좌클릭으로 놓으세요.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 18,
+            "Name": "2층 상자 거치대",
+            "Price": 3500,
+            "Prefab": "Prefabs/Furniture/BoxStand2",
+            "Icon": "FurnitureIcons/BoxStand2",
+            "Description": "한 층에 상자 8개씩 총 16개를 보관합니다.",
+            "RequiredReputation": 20
+        },
+        {
+            "ID": 19,
+            "Name": "3층 상자 거치대",
+            "Price": 6500,
+            "Prefab": "Prefabs/Furniture/BoxStand3",
+            "Icon": "FurnitureIcons/BoxStand3",
+            "Description": "한 층에 상자 8개씩 총 24개를 보관합니다.",
+            "RequiredReputation": 50
+        },
+        {
+            "ID": 20,
+            "Name": "반죽대",
+            "Price": 3200,
+            "Prefab": "Prefabs/Furniture/MixingBasin",
+            "Icon": "FurnitureIcons/MixingBasin",
+            "Description": "쌀가루와 재료를 섞어 반죽합니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 21,
+            "Name": "찜기",
+            "Price": 4500,
+            "Prefab": "Prefabs/Furniture/Steamer",
+            "Icon": "FurnitureIcons/Steamer",
+            "Description": "설기를 찌고 고명을 올립니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 22,
+            "Name": "절단대",
+            "Price": 2800,
+            "Prefab": "Prefabs/Furniture/CuttingBoard",
+            "Icon": "FurnitureIcons/CuttingBoard",
+            "Description": "완성한 떡을 자르고 쟁반에 담습니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 23,
+            "Name": "제분기",
+            "Price": 6500,
+            "Prefab": "Prefabs/Furniture/Mill",
+            "Icon": "FurnitureIcons/Mill",
+            "Description": "쑥을 갈아 반죽 재료로 만듭니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 24,
+            "Name": "딸기 손질대",
+            "Price": 3400,
+            "Prefab": "Prefabs/Furniture/BerryPrep",
+            "Icon": "FurnitureIcons/BerryPrep",
+            "Description": "딸기의 꼭지를 손질합니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 25,
+            "Name": "착즙기",
+            "Price": 5800,
+            "Prefab": "Prefabs/Furniture/Juicer",
+            "Icon": "FurnitureIcons/Juicer",
+            "Description": "손질한 딸기를 갈아 즙을 만듭니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 26,
+            "Name": "재료 서랍",
+            "Price": 3200,
+            "Prefab": "Prefabs/Furniture/IngredientCabinet",
+            "Icon": "FurnitureIcons/IngredientCabinet",
+            "Description": "레시피에 필요한 재료를 꺼냅니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 27,
+            "Name": "오븐",
+            "Price": 8500,
+            "Prefab": "Prefabs/Furniture/PizzaOven",
+            "Icon": "FurnitureIcons/PizzaOven",
+            "Description": "피자설기를 구워 완성합니다.",
+            "RequiredReputation": 0
+        },
+        {
+            "ID": 28,
+            "Name": "가스레인지",
+            "Price": 5700,
+            "Prefab": "Prefabs/Furniture/GasStove",
+            "Icon": "FurnitureIcons/GasStove",
+            "Description": "팥을 끓여 앙금을 만듭니다.",
+            "RequiredReputation": 0
+        }
+    ]
+}

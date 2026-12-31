@@ -117,6 +117,43 @@ TABLES = [
     #   대응 C# 로더 예시는 README.md 참고.
     # ───────────────────────────────────────────────────────────────────────
     {
+        "sheet": "RiceIngredientTable",
+        "json": "RiceIngredientTable",
+        "key": "ID",
+        "csharp": "RiceIngredientTable.Row (Assets/2.Scripts/Tables/RiceIngredientTable.cs)",
+        # 워크북에 아직 시트가 없음(기존 Resources/Tables/RiceIngredientTable.json은
+        # 별도 경로로 유지 중). optional로 두어 시트 없을 때도 변환이 깨지지 않게 하고
+        # 기존 JSON을 보존한다. 시트를 추가하면 그때부터 이 스키마로 검증된다.
+        "optional": True,
+        "columns": [
+            ("ID",         "int",   {}),
+            ("Name",       "str",   {}),
+            ("PrefabName", "str",   {}),
+            ("PricePerKg", "int",   {}),
+            # 0 ambient, 1 refrigerated, 2 frozen
+            ("Storage",    "int",   {}),
+            ("PackGrams",  "int",   {"default": 100}),
+            ("SpoilSeconds", "float", {}),
+            # Resources 상대경로 아이콘(예: "MenuArt/ing_1"). 비면 "" (코드 기본값 사용).
+            ("Icon",       "str",   {"default": ""}),
+        ],
+    },
+    # ───────────────────────────────────────────────────────────────────────
+    # 신규 제안: UI 텍스트(UIText) 테이블.
+    #   PriceTablet/BoxBarUI 등의 하드코딩 한글 UI 문자열을 key→text로 테이블화.
+    #   대응 C# 로더: Assets/2.Scripts/Tables/UITextTable.cs
+    # ───────────────────────────────────────────────────────────────────────
+    {
+        "sheet": "UITextTable",
+        "json": "UITextTable",
+        "key": "key",
+        "csharp": "UITextTable.Row (Assets/2.Scripts/Tables/UITextTable.cs)",
+        "columns": [
+            ("key",  "str", {}),
+            ("text", "str", {}),
+        ],
+    },
+    {
         "sheet": "DialogueTable",
         "json": "DialogueTable",
         "key": "id",

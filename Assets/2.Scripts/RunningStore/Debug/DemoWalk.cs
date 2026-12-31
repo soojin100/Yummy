@@ -60,23 +60,23 @@ namespace Oisiku.Boxes
             }
             var rotation=Quaternion.Euler(0,Mathf.Clamp(turn,-5,5),0)*transform.rotation;
             var step=rotation*new Vector3(move.x,0,move.y).normalized*Mathf.Min(.08f,Time.deltaTime*1.9f);
-            var point=transform.position+step+rotation*Vector3.forward*.77f;
-            point.y=cart.transform.position.y;
-            if(!cart.ClearAt(point,rotation)) return;
             var start=transform.position;
             body.Move(step);
-            point+=transform.position-start-step;
+            var point=transform.position-rotation*cart.HandleOffset;
             point.y=cart.transform.position.y;
-            if(!cart.ClearAt(point,rotation)){body.Move(start-transform.position);return;}
+            if(!cart.TryMove(point,rotation)){body.Move(start-transform.position);return;}
             transform.rotation=rotation;
-            cart.transform.SetPositionAndRotation(point,rotation);
         }
         void Lock(bool locked)
         {
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=!locked;
             var input=GetComponent<BoxInput>();
-            if(input) {input.blocked=!locked; if(locked) input.skipClickFrame=Time.frameCount;}
+            // Cursor capture is not a gameplay-input gate. StoreKitchen owns
+            // BoxInput.blocked while cooking, picking, or viewing a modal UI.
+            // Writing blocked here made an unlocked cursor disable E/F forever
+            // because this method is called every frame until the next click.
+            if(input && locked) input.skipClickFrame=Time.frameCount;
         }
         void Update()
         {
