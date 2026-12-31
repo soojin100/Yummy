@@ -1,4 +1,4 @@
-namespace RainbowBridge
+namespace Oisiku
 {
     #region [씬]
     public enum SceneName

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 추가: 같은 설기의 단계를 StepOrder 순으로 묶어 조리 시작 전에 검증한다.
     public sealed class RiceCakeStepTable : TableBase<RiceCakeStepTable.Row>

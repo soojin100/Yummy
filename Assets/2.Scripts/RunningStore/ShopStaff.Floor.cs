@@ -61,8 +61,11 @@ namespace Oisiku.Boxes
                 }).transform;
                 model.SetPositionAndRotation(pos,Quaternion.Euler(0,angle,0));
                 model.SetParent(transform,true);
-                messes.Add(new Mess{model=model});
+                var mess=new Mess{model=model};
+                messes.Add(mess);
                 DrawMess(model,kind);
+                // 추가: 과제E — 청소필요/청소중 상태를 보여주는 임시 비주얼 아이콘(플레이스홀더).
+                MessIconIndicator.Create(model,mess);
                 return;
             }
         }

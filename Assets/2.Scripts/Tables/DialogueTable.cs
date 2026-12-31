@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 
-namespace RainbowBridge
+namespace Oisiku
 {
     // 대화 데이터 테이블. GameData.xlsx 의 DialogueTable 시트에서 생성된
     // Assets/Resources/Tables/DialogueTable.json 을 읽는다.
