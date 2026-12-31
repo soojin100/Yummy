@@ -17,7 +17,7 @@ namespace Oisiku
         {
             guide = title;
             rating = liveRating;
-            guide.text = "떡 빚기   ·   분홍 원이 금색 원과 만날 때 클릭 또는 스페이스!";
+            guide.text = "떡 빚기   -  분홍 원이 금색 원과 만날 때 클릭 또는 스페이스!";
             rating.text = "두 박자 준비";
             interval = 60f / recipe.BeatBPM;
             elapsed = -2 * interval;
