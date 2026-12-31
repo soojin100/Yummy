@@ -14,5 +14,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/1.Scenes/RiceShopScene.unity
     guid: b074015eac57466aaab310ce17c07f7d
-  m_configObjects: {}
+  - enabled: 0
+    path: Assets/1.Scenes/CustomerScne.unity
+    guid: 8ea3552d0774d3144914cff84b8c4e75
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

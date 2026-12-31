@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Oisiku
+namespace RainbowBridge
 {
     public abstract class TableBase
     {

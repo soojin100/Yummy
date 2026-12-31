@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Oisiku
+namespace RainbowBridge
 {
     public class UILoadingWnd : MonoBehaviour
     {

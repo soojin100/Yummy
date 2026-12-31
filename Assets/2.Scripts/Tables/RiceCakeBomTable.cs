@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Oisiku
+namespace RainbowBridge
 {
     // 추가: ID는 메뉴 ID다. BaseID가 있으면 기본 배합에 Items를 더한다.
     public sealed class RiceCakeBomTable : TableBase<RiceCakeBomTable.Row>

@@ -1,87 +1,15 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System;
-using System.Text.RegularExpressions;
 
 namespace Oisiku.Boxes
 {
-    internal sealed class InteractionActionData
-    {
-        internal string Key { get; }
-        internal string Description { get; }
-
-        internal InteractionActionData(string key, string description)
-        {
-            Key = key ?? "";
-            Description = description ?? "";
-        }
-    }
-
-    internal sealed class InteractionPromptData
-    {
-        internal string TargetName { get; private set; } = "";
-        internal readonly List<InteractionActionData> Actions = new();
-        internal bool Visible => TargetName.Length > 0 || Actions.Count > 0;
-
-        internal void Clear()
-        {
-            TargetName = "";
-            Actions.Clear();
-        }
-
-        internal void Set(string targetName, string rawActions)
-        {
-            Clear();
-            TargetName = targetName?.Trim() ?? "";
-            if (string.IsNullOrWhiteSpace(rawActions)) return;
-
-            // authored prompt는 일부가 '·'로, 일부가 공백만으로 여러 행동을
-            // 연결한다. 키 토큰을 경계로 분해해야 각 행동이 독립 카드와
-            // 독립 키 아이콘을 갖는다.
-            var parts = Regex.Split(rawActions.Replace("·", "|"),
-                @"(?=(?:좌클릭|우클릭|[EFGRXZ])\s)");
-            foreach (var raw in parts)
-            {
-                var part = raw.Trim().Trim('|').Trim();
-                if (part.Length == 0) continue;
-                var key = KeyFor(part);
-                var description = DescriptionFor(part, key);
-                if (description.Length > 0) Actions.Add(new InteractionActionData(key, description));
-            }
-        }
-
-        static string KeyFor(string action)
-        {
-            if (action.StartsWith("좌클릭", StringComparison.Ordinal)) return "LMB";
-            if (action.StartsWith("우클릭", StringComparison.Ordinal)) return "RMB";
-            if (action.StartsWith("E", StringComparison.Ordinal)) return "E";
-            if (action.StartsWith("F", StringComparison.Ordinal)) return "F";
-            if (action.StartsWith("G", StringComparison.Ordinal)) return "G";
-            if (action.StartsWith("R", StringComparison.Ordinal)) return "R";
-            if (action.StartsWith("X", StringComparison.Ordinal)) return "X";
-            if (action.StartsWith("Z", StringComparison.Ordinal)) return "Z";
-            return "";
-        }
-
-        static string DescriptionFor(string action, string key)
-        {
-            if (action.StartsWith("좌클릭", StringComparison.Ordinal)) return action.Substring(3).Trim();
-            if (action.StartsWith("우클릭", StringComparison.Ordinal)) return action.Substring(3).Trim();
-            if (key.Length > 0) return action.Substring(1).Trim();
-            return action;
-        }
-    }
-
     public sealed partial class BoxInput
     {
         [Min(.2f)] public float eatSeconds=1.1f;
         [Range(1f,5f)] public float outlinePixels=2f;
         internal string FocusName {get;private set;}="";
         internal string FocusAction {get;private set;}="";
-        internal InteractionPromptData FocusPrompt { get; } = new();
         Transform focusTarget;
-        Transform scannedObject;
-        string scannedName="";
         int packIndex;
         HoverOutline outline;
         readonly List<MeshRenderer> focusParts=new();
@@ -122,7 +50,7 @@ namespace Oisiku.Boxes
         }
         void ResolveFocus()
         {
-            focusTarget=null;FocusName="";FocusAction="";FocusPrompt.Clear();packIndex=-1;
+            focusTarget=null;FocusName="";FocusAction="";packIndex=-1;
             if(blocked || atCounter || !view) return;
             if(!hitValid)
             {
@@ -130,7 +58,6 @@ namespace Oisiku.Boxes
                 {
                     FocusName=bag.Held.itemName;
                     FocusAction=bag.Held.ingredients?"우클릭  한 팩 내려놓기":"E 꾹  떡 먹기";
-                    FocusPrompt.Set(FocusName, FocusAction);
                 }
                 return;
             }
@@ -185,25 +112,16 @@ namespace Oisiku.Boxes
                     action=box.ingredients && !box.single?(box.ingredients.Opened?"좌클릭  상자 집기   ·   우클릭  한 팩 집기":"E  상자 열기   ·   좌클릭  집기"):"좌클릭  집기";
                     if(box.Stand || fixture) action+="   ·   F  거치대 이동";
                 }
-                else if(fixture){target=fixture.transform;name=FurnitureName(fixture.id);action=fixture.IsKitchen?"E  작업   ·   F  이동":"F  이동";}
+                else if(fixture){target=fixture.transform;name=FurnitureTable.Data.Rows[fixture.id].Name;action=fixture.IsKitchen?"E  작업   ·   F  이동":"F  이동";}
                 else if(trayRack){target=trayRack.transform;name=trayRack.mobile?"쟁반 운반대":"쟁반 거치대";action="F  이동";}
                 else if(rawShelf){target=rawShelf.transform.parent;name=IngredientContainer.Temperature(rawShelf.storage)+" 재료 보관대";action=rawShelf.Count>0?"우클릭  "+rawShelf.Item.Name+" 한 팩 집기   ·   F  이동":"F  이동";}
-                else if(slot){target=slot.transform;name=FurnitureName((int)slot.storage);action=slot.Available>0?"우클릭  "+slot.ProductName+" 한 개 집기   ·   F  이동":"F  이동";}
+                else if(slot){target=slot.transform;name=FurnitureTable.Data.Rows[(int)slot.storage].Name;action=slot.Available>0?"우클릭  "+slot.ProductName+" 한 개 집기   ·   F  이동":"F  이동";}
                 else if(table){target=table.transform;name="식탁";action=Prompt;}
                 else if(bin){target=bin.transform;name="쓰레기통";action=Prompt;}
                 else if(counter){target=counter.transform;name="계산대";action=Prompt;}
                 else if(shipment){target=shipment.transform;name=shipment.label+" 배송 상자";action=Prompt;}
                 else if(piece){target=piece.transform;name="포장할 떡";action=Prompt;}
                 else if(stand){target=stand.transform;name="상자 거치대";action=Prompt;}
-            }
-            // Some authored fixtures expose the interaction prompt through a
-            // child collider while the gameplay component is on a sibling/root.
-            // Preserve the prompt and use the hit renderer as the visual focus.
-            if(!target && hitValid && !string.IsNullOrWhiteSpace(Prompt) && scannedObject)
-            {
-                target=scannedObject;
-                name=string.IsNullOrWhiteSpace(scannedName)?scannedObject.name:scannedName;
-                action=Prompt;
             }
             var held=bag.Held;
             if(held && held.single)
@@ -214,7 +132,6 @@ namespace Oisiku.Boxes
             else if(held && target) action=Prompt;
             if(active==bin && bin && source) action=Prompt;
             focusTarget=target;FocusName=name;FocusAction=action;
-            FocusPrompt.Set(FocusName, FocusAction);
         }
     }
 }
