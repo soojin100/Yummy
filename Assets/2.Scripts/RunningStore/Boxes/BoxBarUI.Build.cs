@@ -21,17 +21,46 @@ namespace Oisiku.Boxes
             return ingTable?.GetData(id);
         }
         Sprite MenuSprite(RiceCakeTable.Row r) => r==null ? null : LoadIcon(r.Icon);
-        Sprite MenuSprite(int id) => MenuSprite(RiceRow(id));
-        Sprite IngSprite(int id) => LoadIcon(IngRow(id)?.Icon);
+        Sprite MenuSprite(int id)
+        {
+            var sprite=MenuSprite(RiceRow(id));
+            return sprite ? sprite : LoadIcon("MenuArt/"+id);
+        }
+        Sprite IngSprite(int id)
+        {
+            var sprite=LoadIcon(IngRow(id)?.Icon);
+            return sprite ? sprite : LoadIcon("MenuArt/ing_"+id);
+        }
+
+        static bool TryLegacyRiceId(string value,out int id)
+        {
+            id=0;
+            if(string.IsNullOrWhiteSpace(value)) return false;
+            if(value=="white" || value=="seolgi_kit" || value=="rice_001") {id=1001;return true;}
+            if(value.StartsWith("rice_",System.StringComparison.OrdinalIgnoreCase))
+                return int.TryParse(value.Substring(5),out id) && (id<100 ? (id+=1000)>0 : true);
+            return false;
+        }
 
         Sprite SlotIcon(CarryBox box)
         {
             if(!box || (box.tray!=null && box.Quantity==0)) return null;
             var id = box.itemId;
-            if(string.IsNullOrEmpty(id)) return null;
-            if(id.StartsWith("rice:") && int.TryParse(id.Substring(5), out var d)) return MenuSprite(d);
-            if(id.StartsWith("raw:") && int.TryParse(id.Substring(4), out var g)) return IngSprite(g);
-            return null;
+            if(!string.IsNullOrEmpty(id))
+            {
+                if(id.StartsWith("rice:") && int.TryParse(id.Substring(5), out var d))
+                    return MenuSprite(d);
+                if(id.StartsWith("raw:") && int.TryParse(id.Substring(4), out var g))
+                    return IngSprite(g);
+                if(TryLegacyRiceId(id,out var legacy))
+                    return MenuSprite(legacy);
+            }
+            // 배송 상자(seolgi_kit)와 기존 디버그/세이브 데이터의 레거시 ID도
+            // 슬롯에서 빈칸으로 보이지 않게 한다. 테이블 아이콘을 우선하고,
+            // ID가 없는 경우에만 종류별 대표 아이콘을 사용한다.
+            if(box.kind==BoxKind.Ingredient) return LoadIcon("MenuArt/ing_1");
+            if(box.kind==BoxKind.Food) return LoadIcon("MenuArt/1001");
+            return LoadIcon("FurnitureIcons/BoxStand");
         }
         // 좌상단 요리카드(설기 아이콘+이름+재료) · 우상단 재화 칩을 런타임에 구성한다(DESIGN 토큰).
         // RiceShop HUD는 게임 월드가 살아 보이도록 흑/회색 반투명만 사용한다.
@@ -47,10 +76,19 @@ namespace Oisiku.Boxes
         {
             if(!dishRow) return;
             var orders = counter ? counter.OrderedRows() : null;
+            // 주문 대기열이 비어 있어도 현재 V로 선택된 레시피를 추적 카드로
+            // 보여준다. 발표 시작 직후에도 좌상단 UI가 비어 있지 않아야 한다.
+            var displayRows = orders != null ? new List<RiceCakeTable.Row>(orders) : new List<RiceCakeTable.Row>();
+            var currentRecipe = counter && counter.kitchen ? counter.kitchen.Current : null;
+            if(displayRows.Count == 0 && currentRecipe != null)
+                displayRows.Add(currentRecipe);
             string badge = counter ? counter.FrontPackBadge() : null;
             var sb = new System.Text.StringBuilder();
-            if(orders!=null) foreach(var row in orders) sb.Append(row.ID).Append(',');
+            foreach(var row in displayRows) sb.Append(row.ID).Append(',');
             sb.Append('|').Append(badge); // 포장 진행이 바뀌면 티켓 재구성
+            sb.Append('|').Append(currentRecipe != null ? currentRecipe.ID : 0);
+            sb.Append('|').Append(counter && counter.kitchen && counter.kitchen.cooking && counter.kitchen.cooking.IsCooking
+                ? counter.kitchen.CurrentStep.ToString() : "idle");
             float hudWidth = ((RectTransform)canvas.transform).rect.width;
             sb.Append('|').Append(Mathf.RoundToInt(hudWidth));
             string sig = sb.ToString();
@@ -58,8 +96,12 @@ namespace Oisiku.Boxes
             dishSig = sig;
 
             RiceCakeTable.Row trackedRow = null;
-            if(orders!=null) foreach(var row in orders) if(row.ID==trackedId){ trackedRow = row; break; }
-            if(trackedId!=0 && trackedRow==null) trackedId = 0; // 주문 목록에서 빠지면 추적 해제
+            foreach(var row in displayRows) if(row.ID==trackedId){ trackedRow = row; break; }
+            if(trackedRow==null && displayRows.Count>0)
+            {
+                trackedRow = displayRows[0];
+                trackedId = trackedRow.ID;
+            }
 
             HideTip();
             // Clip the horizontal order strip before the wallet.
@@ -94,7 +136,7 @@ namespace Oisiku.Boxes
             }
             var rounded = RoundedSprite();
             float x = 0f; int idx = 0;
-            if(orders!=null) foreach(var row in orders)
+            foreach(var row in displayRows)
             {
                 BuildDishCard(row, rounded, ref x, idx==0?badge:null, -8f-idx*(CardH+CardGap));
                 idx++;
@@ -109,7 +151,9 @@ namespace Oisiku.Boxes
 
         // 한 주문 카드: [요리 아이콘] [재료 아이콘+수량] [재료 아이콘+수량] ...
         // 재료를 세로로 쌓지 않아 카드가 읽는 방향(왼쪽→오른쪽)과 주문 흐름이 일치한다.
-        const float IngredientCellW = 58f;
+        const float IngredientCellW = 76f;
+        static readonly Color RecipeCardBg = new Color(0.015f,0.015f,0.020f,0.94f);
+        static readonly Color RecipeCardSelected = new Color(0.14f,0.15f,0.17f,0.96f);
         static float CardWidth(RiceCakeTable.Row r)
         {
             int count = r != null && r.GramsPerTray != null ? r.GramsPerTray.Count : 0;
@@ -131,9 +175,9 @@ namespace Oisiku.Boxes
             var ids = r.GramsPerTray!=null ? new List<int>(r.GramsPerTray.Keys) : new List<int>();
             float cardW = CardWidth(r);
 
-            var card = NewPanel("Dish "+r.ID, dishContent, rounded, Hanji);
+            var card = NewPanel("Dish "+r.ID, dishContent, rounded, RecipeCardBg);
             card.raycastTarget = true;                                   // 클릭으로 추적
-            card.color = (r.ID==trackedId) ? new Color(0.28f,0.30f,0.33f,0.96f) : Hanji; // 추적 중 강조
+            card.color = (r.ID==trackedId) ? RecipeCardSelected : RecipeCardBg; // 추적 중 강조
             int capRid = r.ID;
             OnPointer(card.gameObject, EventTriggerType.PointerClick, _=>ToggleTrack(capRid));
             ForwardScroll(card.gameObject);
@@ -147,6 +191,21 @@ namespace Oisiku.Boxes
             var it = icon.rectTransform;
             it.anchorMin = it.anchorMax = new Vector2(0,0.5f); it.pivot = new Vector2(0,0.5f);
             it.anchoredPosition = new Vector2(CardPad, 0); it.sizeDelta = new Vector2(DishSize, DishSize);
+
+            // 요리 아이콘 바로 아래에 메뉴 전환 키를 고정한다.
+            var menuKey = NewPanel("MenuSwitchKey", dr, rounded, new Color(0.12f,0.12f,0.13f,0.96f));
+            var mkr = menuKey.rectTransform;
+            mkr.anchorMin = mkr.anchorMax = new Vector2(0,0.5f); mkr.pivot = new Vector2(0.5f,0.5f);
+            mkr.anchoredPosition = new Vector2(CardPad + DishSize * 0.5f, -43f); mkr.sizeDelta = new Vector2(26f,22f);
+            var mkText = NewText("Key", mkr, hudFont, Color.white, 12, TextAnchor.MiddleCenter);
+            mkText.text = "V";
+            mkText.rectTransform.anchorMin = Vector2.zero; mkText.rectTransform.anchorMax = Vector2.one;
+            mkText.rectTransform.offsetMin = Vector2.zero; mkText.rectTransform.offsetMax = Vector2.zero;
+            var menuLabel = NewText("MenuSwitchLabel", dr, hudFont, new Color(0.78f,0.78f,0.80f,1f), 11, TextAnchor.MiddleLeft);
+            menuLabel.text = "메뉴 전환";
+            var mlr = menuLabel.rectTransform;
+            mlr.anchorMin = mlr.anchorMax = new Vector2(0,0.5f); mlr.pivot = new Vector2(0,0.5f);
+            mlr.anchoredPosition = new Vector2(CardPad + DishSize + 2f, -43f); mlr.sizeDelta = new Vector2(64f,22f);
 
             float ix = CardPad + DishSize + 16f;
             // 재료는 요리 아이콘 오른쪽으로 한 줄. 각 셀은 아이콘 위·수량 아래의 짧은 정보 단위다.
@@ -163,12 +222,12 @@ namespace Oisiku.Boxes
                 var irt = ic.rectTransform;
                 irt.anchorMin = irt.anchorMax = new Vector2(0,0.5f); irt.pivot = new Vector2(0.5f,0.5f);
                 float cellX = ix + index*IngredientCellW + IngredientCellW*0.5f;
-                irt.anchoredPosition = new Vector2(cellX, 18f); irt.sizeDelta = new Vector2(IngSize+8f, IngSize+8f);
-                var qty = NewText("Quantity", dr, hudFont, Ink, 16, TextAnchor.MiddleLeft);
+                irt.anchoredPosition = new Vector2(cellX, 14f); irt.sizeDelta = new Vector2(IngSize, IngSize);
+                var qty = NewText("Quantity", dr, hudFont, Ink, 13, TextAnchor.MiddleLeft);
                 qty.rectTransform.anchorMin = qty.rectTransform.anchorMax = new Vector2(0,0.5f);
                 qty.rectTransform.pivot = new Vector2(0.5f,0.5f);
                 qty.rectTransform.anchoredPosition = new Vector2(cellX, -31f);
-                qty.rectTransform.sizeDelta = new Vector2(IngredientCellW-4f, 22f);
+                qty.rectTransform.sizeDelta = new Vector2(IngredientCellW-8f, 22f);
                 qty.alignment = TextAnchor.MiddleCenter;
                 qty.resizeTextForBestFit = true;
                 qty.resizeTextMinSize = 10; qty.resizeTextMaxSize = 16;
@@ -250,9 +309,9 @@ namespace Oisiku.Boxes
         };
 
         // 과제3: 모노톤 HUD 톤(배경/텍스트) — 현재 진행 중인 단계만 밝게, 나머지는 흐리게.
-        const float StepChipW=92f, StepChipH=86f, StepIconSize=36f;
-        static readonly Color StepBgActive = new Color(0.30f,0.30f,0.33f,0.92f);
-        static readonly Color StepBgDim    = new Color(0.14f,0.14f,0.16f,0.65f);
+        const float StepChipW=74f, StepChipH=64f, StepIconSize=30f;
+        static readonly Color StepBgActive = new Color(0.09f,0.09f,0.10f,0.94f);
+        static readonly Color StepBgDim    = new Color(0.04f,0.04f,0.05f,0.74f);
         static readonly Color StepTextActive = new Color(0.96f,0.96f,0.97f,1f);
         static readonly Color StepTextDim    = new Color(0.62f,0.62f,0.65f,1f);
         static readonly Color StepPlaceholderActive = new Color(0.78f,0.60f,0.24f,1f);
@@ -278,7 +337,7 @@ namespace Oisiku.Boxes
                 if(Application.isPlaying) Destroy(old); else DestroyImmediate(old);
             }
             stepsShown = 0; nextStep = 0f;
-            if(row==null || row.Steps==null || row.Steps.Length==0){ stepStrip.gameObject.SetActive(false); return; }
+            if(row==null || row.Steps==null || row.Steps.Length==0){ stepStrip.gameObject.SetActive(true); return; }
             stepStrip.gameObject.SetActive(true);
             var rounded = RoundedSprite();
             float x = 0f;
@@ -297,7 +356,7 @@ namespace Oisiku.Boxes
                 var icon = NewImage("Icon", crt, iconSprite, iconColor);
                 var irt = icon.rectTransform;
                 irt.anchorMin = irt.anchorMax = new Vector2(0.5f,1f); irt.pivot = new Vector2(0.5f,1f);
-                irt.anchoredPosition = new Vector2(0f,-10f); irt.sizeDelta = new Vector2(StepIconSize,StepIconSize);
+                irt.anchoredPosition = new Vector2(0f,-7f); irt.sizeDelta = new Vector2(StepIconSize,StepIconSize);
 
                 var numBadge = NewText("Num", crt, hudFont, active?StepTextActive:StepTextDim, 14, TextAnchor.UpperLeft);
                 numBadge.text = (i+1).ToString();
@@ -305,15 +364,49 @@ namespace Oisiku.Boxes
                 var nrt = numBadge.rectTransform; nrt.anchorMin = nrt.anchorMax = new Vector2(0,1); nrt.pivot = new Vector2(0,1);
                 nrt.anchoredPosition = new Vector2(6f,-4f); nrt.sizeDelta = new Vector2(20f,18f);
 
-                var label = NewText("T", crt, hudFont, active?StepTextActive:StepTextDim, 15, TextAnchor.MiddleCenter);
+                var label = NewText("T", crt, hudFont, active?StepTextActive:StepTextDim, 13, TextAnchor.MiddleCenter);
                 label.text = StepName(step);
                 var trt = label.rectTransform; trt.anchorMin = new Vector2(0,0); trt.anchorMax = new Vector2(1,0);
-                trt.pivot = new Vector2(0.5f,0); trt.anchoredPosition = new Vector2(0,6f); trt.sizeDelta = new Vector2(0,28f);
+                trt.pivot = new Vector2(0.5f,0); trt.anchoredPosition = new Vector2(0,3f); trt.sizeDelta = new Vector2(0,22f);
 
                 x += StepChipW + 8f;
-                chip.gameObject.SetActive(false); // 순차로 켜진다
+                chip.gameObject.SetActive(true); // 씬의 단계 HUD는 항상 표시한다
             }
             stepStrip.sizeDelta = new Vector2(Mathf.Max(0f,x-8f), StepChipH);
+
+            if(!nextStepHint)
+            {
+                var hint = NewPanel("NextStepHint", (RectTransform)canvas.transform, rounded,
+                    new Color(0.10f,0.10f,0.11f,0.96f));
+                nextStepHint = hint.gameObject;
+                var hrt = hint.rectTransform;
+                // 설명/확정 버튼은 레시피 카드가 있는 좌상단이 아니라
+                // 인벤토리 바로 위의 하단 중앙 고정 영역에 둔다.
+                hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f,0f); hrt.pivot = new Vector2(0.5f,0f);
+                hrt.anchoredPosition = new Vector2(0f,104f); hrt.sizeDelta = new Vector2(220f,32f);
+                var space = NewPanel("ConfirmKey", hrt, rounded, new Color(0.86f,0.87f,0.89f,1f));
+                var srt = space.rectTransform;
+                srt.anchorMin = srt.anchorMax = new Vector2(0f,0.5f); srt.pivot = new Vector2(0f,0.5f);
+                srt.anchoredPosition = new Vector2(8f,0f); srt.sizeDelta = new Vector2(48f,22f);
+                var sk = NewText("Key", srt, hudFont, new Color(0.08f,0.08f,0.09f,1f), 11, TextAnchor.MiddleCenter);
+                sk.text = "Space"; sk.rectTransform.anchorMin=Vector2.zero; sk.rectTransform.anchorMax=Vector2.one;
+                sk.rectTransform.offsetMin=Vector2.zero; sk.rectTransform.offsetMax=Vector2.zero;
+                nextStepKey = sk;
+                var nextText = NewText("Label", hrt, hudFont, Color.white, 13, TextAnchor.MiddleLeft);
+                nextText.text = "다음 단계";
+                var ntr = nextText.rectTransform;
+                ntr.anchorMin = ntr.anchorMax = new Vector2(0f,0.5f); ntr.pivot = new Vector2(0f,0.5f);
+                ntr.anchoredPosition = new Vector2(64f,0f); ntr.sizeDelta = new Vector2(96f,24f);
+                nextStepLabel = nextText;
+                OnPointer(hint.gameObject, EventTriggerType.PointerClick, _ =>
+                {
+                    var cabinet = counter && counter.kitchen && counter.kitchen.cooking
+                        ? counter.kitchen.cooking.Cabinet : null;
+                    cabinet?.ConfirmSelectionFromHud();
+                });
+                RegisterPressEffect(hint.gameObject, hint.gameObject.GetComponent<EventTrigger>());
+            }
+            nextStepHint.SetActive(false);
         }
     }
 }

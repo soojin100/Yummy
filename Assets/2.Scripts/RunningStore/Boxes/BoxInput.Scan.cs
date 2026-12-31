@@ -55,9 +55,11 @@ namespace Oisiku.Boxes
                     if(hits[i].distance<nearestHit){ hit=hits[i]; nearestHit=hits[i].distance; }
             }
             var c=hit.collider;
-            // 아이콘은 조준점(화면 정중앙)이 아니라 대상 오브젝트 "윗면"에 띄운다(시야/조준점 가림 방지).
+            // 이름/키 아이콘은 대상 전체 bounds의 최고점이 아니라 실제 조준 표면
+            // 바로 위에 둔다. 큰 조리대의 bounds 최고점을 쓰면 이름이 화면 상단으로 튄다.
             hitValid=true; scannedObject=c.transform;
-            hitPoint=new Vector3(hit.point.x, c.bounds.max.y, hit.point.z);
+            float lift=Mathf.Clamp(c.bounds.extents.y*.15f,.12f,.45f);
+            hitPoint=hit.point+Vector3.up*lift;
             if(staff && !bag.Occupied && !carriedMeal && hit.normal.y>.9f)
             {
                 floorMess=staff.AtFloor(hit.point);
@@ -95,10 +97,21 @@ namespace Oisiku.Boxes
                         stand=AimedCarton(fixture);
                         if(stand) box=stand.Occupant;
                     }
-                    string action=bag.Held?(stand?"좌클릭 쌓기":"빈칸 없음"):box?"좌클릭 "+box.Label+" 꺼내기":"빈 거치대";
-                    Prompt=fixture.slots.Length+"칸 · "+action+" · F 이동";
+                    string action=bag.Held
+                        ? (stand?"좌클릭 쌓기":"빈칸 없음")
+                        : box?"좌클릭 "+box.Label+" 꺼내기":"";
+                    Prompt=string.IsNullOrEmpty(action)
+                        ? ""
+                        : fixture.slots.Length+"칸 · "+action+" · F 이동";
                 }
-                else Prompt=FurnitureName(fixture.id)+" · E 작업 · F 이동";
+                else
+                {
+                    int station = fixture.id - ShopFixture.FirstStation;
+                    string action = kitchen && !kitchen.CanStartAt(station)
+                        ? "빈 쟁반을 들고 E"
+                        : "E 작업";
+                    Prompt=FurnitureName(fixture.id)+" · "+action+" · F 이동";
+                }
                 return;
             }
             shipment=c.GetComponentInParent<FurnitureParcel>();
@@ -133,6 +146,7 @@ namespace Oisiku.Boxes
             stand=c.GetComponentInParent<BoxStand>();
             if(slot && !bag.Occupied && !Pending()) Prompt=slot.Label+"   우클릭  떡 하나 집기";
             else if(slot && bag.Held && bag.Held.single) Prompt=slot.Label+"   좌클릭  떡 한 개 진열";
+            else if(slot && bag.Held && bag.Held.kind==BoxKind.Food) Prompt=slot.Label+"   좌클릭  쟁반에서 떡 한 개 진열";
             else if(slot) Prompt=!bag.Held && Pending()?"E  매장 주문 수령   "+slot.Label:slot.Label+"   좌클릭 꾹  진열   우클릭 꾹  회수";
             else if(bin) Prompt=bin.Accepts(bag.Held)?"E 꾹   "+bag.Held.Label+"  폐기":"버릴 상자를 선택하세요";
             else if(counter) Prompt=counter.Hint;
@@ -141,7 +155,7 @@ namespace Oisiku.Boxes
                 box=stand.Occupant;
                 if(box) Prompt=bag.Held?"빈 슬롯을 먼저 선택하세요":"좌클릭   "+box.Label+"  가져오기";
                 else if(bag.Held) Prompt="좌클릭   거치대에 놓기";
-                else Prompt="빈 거치대";
+                else Prompt="";
             }
             if(string.IsNullOrEmpty(Prompt) && TryFindDetachedInteraction(ray,out var detachedTarget,out var detachedName,out var detachedPrompt))
             {
@@ -153,9 +167,9 @@ namespace Oisiku.Boxes
             {
                 scannedObject=generic;
                 scannedName=genericName;
-                // 전용 상호작용 컴포넌트가 없는 가구는 이름과 외곽선만
-                // 제공한다. 실제로 없는 E/F 동작을 허위로 표시하지 않는다.
-                Prompt="가구 보기";
+                // 전용 상호작용 컴포넌트가 없는 가구에는 가짜 키를 만들지
+                // 않는다. 실제 상호작용이 있을 때만 설명 카드를 표시한다.
+                Prompt="";
             }
         }
 
@@ -189,12 +203,16 @@ namespace Oisiku.Boxes
                 if(!component || !RayHits(component,ray,3f,out var distance) || distance>=best) return;
                 best=distance;
                 selected=component.transform;
-                selectedName=candidateName;
+                selectedName=PrettyFurnitureName(candidateName);
                 selectedPrompt=candidatePrompt;
             }
             foreach(var value in FindObjectsByType<ShopFixture>(FindObjectsSortMode.None))
             {
-                string n=value.IsBasket?"장바구니 거치대":value.IsKitchen?FurnitureName(value.id):"가구";
+                // 가구 이름은 임의의 "가구" fallback이 아니라 FurnitureTable을
+                // 단일 기준으로 사용한다. 데이터에 없는 오브젝트는 카드 후보에서
+                // 제외해 이름만 뜨는 가짜 상호작용을 만들지 않는다.
+                string n=value.IsBasket?"장바구니 거치대":FurnitureName(value.id);
+                if(string.IsNullOrWhiteSpace(n) || n=="조리대") continue;
                 Consider(value,n,value.IsKitchen?"E 작업 · F 이동":"F 이동");
             }
             foreach(var value in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
@@ -210,7 +228,7 @@ namespace Oisiku.Boxes
             foreach(var value in FindObjectsByType<WasteBin>(FindObjectsSortMode.None))
                 Consider(value,"쓰레기통","E 폐기");
             foreach(var value in FindObjectsByType<BoxStand>(FindObjectsSortMode.None))
-                Consider(value,"상자 거치대",value.Occupant?"좌클릭 가져오기":"거치대에 놓기");
+                Consider(value,"진열대",value.Occupant?"좌클릭 가져오기":"진열대에 놓기");
             foreach(var value in FindObjectsByType<DiningTable>(FindObjectsSortMode.None))
                 Consider(value,"주문 식탁",value.Hint);
             foreach(var value in FindObjectsByType<CheckoutPiece>(FindObjectsSortMode.None))
@@ -232,7 +250,8 @@ namespace Oisiku.Boxes
             try
             {
                 var rows=FurnitureTable.Data.Rows;
-                return id>=0 && id<rows.Length && rows[id]!=null ? rows[id].Name : "조리대";
+                return id>=0 && id<rows.Length && rows[id]!=null
+                    ? PrettyFurnitureName(rows[id].Name) : "조리대";
             }
             catch { return "조리대"; }
         }
@@ -254,7 +273,30 @@ namespace Oisiku.Boxes
         {
             if(string.IsNullOrWhiteSpace(value)) return "가구";
             value=value.Replace("(Clone)","").Replace("_"," ").Replace("-"," ").Trim();
-            return value.Length==0?"가구":value;
+            if(value.Length==0) return "가구";
+            var key=value.ToLowerInvariant().Replace(" ","");
+            if(key.Contains("냉장") && (key.Contains("재료") || key.Contains("보관") || key.Contains("storage"))) return "냉장고";
+            if(key.Contains("냉동") && (key.Contains("재료") || key.Contains("보관") || key.Contains("storage"))) return "냉동고";
+            if(key.Contains("냉장") && (key.Contains("떡") || key.Contains("진열") || key.Contains("display"))) return "냉장 진열대";
+            if(key.Contains("냉동") && (key.Contains("떡") || key.Contains("진열") || key.Contains("display"))) return "냉동 진열대";
+            if(key.Contains("상온") || key.Contains("실온") || key.Contains("진열") || key.Contains("display") || key.Contains("shelf")) return "진열대";
+            if(key.Contains("상자거치대")) return "진열대";
+            if(key.Contains("cabinet") || key.Contains("storage")) return "재료 보관대";
+            if(key.Contains("counter") || key.Contains("checkout")) return "계산대";
+            if(key.Contains("table")) return "식탁";
+            if(key.Contains("stand")) return "진열대";
+            if(key.Contains("tray") && key.Contains("rack")) return "쟁반 운반대";
+            if(key.Contains("basket")) return "장바구니 거치대";
+            if(key.Contains("cart") || key.Contains("trolley")) return "운반대";
+            if(key.Contains("rack")) return "선반";
+            if(key.Contains("bin") || key.Contains("trash")) return "쓰레기통";
+            if(key.Contains("oven")) return "오븐";
+            if(key.Contains("steamer") || key.Contains("steam")) return "시루";
+            if(key.Contains("chop") || key.Contains("cut")) return "썰기 작업대";
+            if(key.Contains("blend") || key.Contains("grind")) return "분쇄기";
+            if(key.Contains("juice")) return "과즙기";
+            if(key.Contains("strawberry")) return "딸기 손질대";
+            return value;
         }
 
         static bool TryFindGenericFurniture(Transform hit,out Transform target,out string displayName)
@@ -294,6 +336,8 @@ namespace Oisiku.Boxes
                    collider.GetComponentInParent<CarryBox>() ||
                    collider.GetComponentInParent<DisplaySlot>() ||
                    collider.GetComponentInParent<IngredientContainer>() ||
+                   collider.GetComponentInParent<Oisiku.IngredientCabinet>() ||
+                   collider.GetComponentInParent<Oisiku.SeolgiCooking>() ||
                    collider.GetComponentInParent<WasteBin>() ||
                    collider.GetComponentInParent<TakeoutCounter>() ||
                    collider.GetComponentInParent<BoxStand>();

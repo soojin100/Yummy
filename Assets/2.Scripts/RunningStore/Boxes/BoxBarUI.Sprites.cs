@@ -8,7 +8,7 @@ namespace Oisiku.Boxes
         static Sprite roundedSprite;
         static Sprite inventorySlotSprite;
         static Sprite keycapSprite;
-        static Sprite RoundedSprite()
+        internal static Sprite RoundedSprite()
         {
             if(roundedSprite) return roundedSprite;
             var authored = Resources.Load<Sprite>("UI/RoundedPanel");

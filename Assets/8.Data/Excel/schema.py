@@ -59,6 +59,32 @@ TABLES = [
         ],
     },
     {
+        "sheet": "FurnitureTable",
+        "json": "FurnitureTable",
+        "key": "ID",
+        "csharp": "FurnitureTable.Row (Assets/2.Scripts/RunningStore/FurnitureTable.cs)",
+        "columns": [
+            ("ID",          "int",  {}),
+            ("Name",        "str",  {}),
+            ("Price",       "int",  {}),
+            ("Prefab",      "str",  {}),
+            ("Icon",        "str",  {"default": ""}),
+            ("Description", "str",  {"default": ""}),
+        ],
+    },
+    {
+        "sheet": "RiceCakeBomTable",
+        "json": "RiceCakeBomTable",
+        "key": "ID",
+        "csharp": "RiceCakeBomTable.Row (Assets/2.Scripts/Tables/RiceCakeBomTable.cs)",
+        "columns": [
+            ("ID",     "int",  {}),
+            ("Name",   "str",  {}),
+            ("BaseID", "int",  {}),
+            ("Items",  "json", {"default": "[]"}),
+        ],
+    },
+    {
         "sheet": "RecipeTable",
         "json": "RecipeTable",
         "key": "id",

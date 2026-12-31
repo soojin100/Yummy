@@ -67,6 +67,8 @@ namespace Oisiku
         private enum CameraMove { None, ToStation, ToPlayer }
         private CameraMove cameraMove;
         private float travelTime;
+        private bool cancellingCameraExit;
+        private float cancelStartProgress;
 
         [Header("조작 및 판정")]
         [SerializeField, Min(0.1f)] private float resultSeconds = 1f;
@@ -110,6 +112,9 @@ namespace Oisiku
         private int cutPoints;
 
         public bool IsCooking { get; private set; }
+        // ESC로 카메라를 되돌리는 동안에는 일시정지 상태여도 복귀 보간이
+        // 멈추지 않도록 StoreKitchen이 unscaledDeltaTime을 사용할 수 있게 한다.
+        public bool IsCameraMoving => cameraMove != CameraMove.None;
         public int Grade { get; private set; }
         private Step CurrentStep => sequence[stepIndex];
         private bool HasCurrentStep => sequence != null && sequence.Length > 0 &&
@@ -117,9 +122,10 @@ namespace Oisiku
 
         private void Awake()
         {
-            stage.Initialize();
-            panel.SetActive(false);
-            liveRating.transform.parent.gameObject.SetActive(false);
+            if (stage != null) stage.Initialize();
+            if (panel) panel.SetActive(false);
+            if (liveRating && liveRating.transform.parent)
+                liveRating.transform.parent.gameObject.SetActive(false);
         }
 
         // 한 판의 진행 상태는 작업대에서 나와도 유지한다.
@@ -137,7 +143,16 @@ namespace Oisiku
         public bool IsSteaming => steamRemaining > 0f;
         public int SecondsLeft => Mathf.CeilToInt(steamRemaining);
 
-        public Step NextStep(RiceCakeTable.Row recipe) => HasBatch ? CurrentStep : recipe.Steps[0];
+        public Step NextStep(RiceCakeTable.Row recipe)
+        {
+            if (HasCurrentStep) return CurrentStep;
+            // ESC/재료 선택 취소 직후에도 Required가 임시로 조회될 수 있다.
+            // 테이블이 아직 연결되지 않은 프레임에 Steps[0]을 직접 읽으면
+            // IndexOutOfRangeException으로 상호작용 전체가 멈춘다.
+            if (recipe != null && recipe.Steps != null && recipe.Steps.Length > 0)
+                return recipe.Steps[0];
+            return Step.MixFlour;
+        }
 
         public void BeginWork(RiceCakeTable.Row recipe)
         {
@@ -150,7 +165,7 @@ namespace Oisiku
                 stage.SetRecipe(recipe);
                 sequence = recipe.Steps;
                 if (sequence[sequence.Length - 1] is Step.ShapeRiceCake or Step.AssembleCake)
-                    chapssal.ReserveFilling(recipe, cabinet);
+                    chapssal?.ReserveFilling(recipe, cabinet);
                 columns = recipe.PiecesPerBox;
                 rows = recipe.BoxesPerTray;
                 batchColor = recipe.Tint;
@@ -162,12 +177,20 @@ namespace Oisiku
 
             IsCooking = true;
             hudWasVisible = storeHud && storeHud.activeSelf;
-            if (storeHud) storeHud.SetActive(false);
+            // 요리 중에도 authored HUD(좌상단 레시피/단계, 우상단 재화)는 유지한다.
+            // 예전에는 StoreUI 전체를 꺼서 새 단계 HUD 대신 구형 중앙 안내 패널만 남았다.
             cabinet.HideTray();
             doughIndex = 0;
-            stage.Enter(batchColor, WrapperCamera(CurrentStep));
+            if (stage == null || !stage.Enter(batchColor, WrapperCamera(CurrentStep)))
+            {
+                IsCooking = false;
+                sequence = null;
+                Debug.LogError("[SeolgiCooking] 조리 스테이지를 시작할 수 없습니다. 카메라/작업대 연결을 확인하세요.", this);
+                return;
+            }
             if (LayeredStep) PrepareDough();
             cameraMove = CameraMove.ToStation;
+            cancellingCameraExit = false;
             travelTime = 0f;
             BeginStep();
         }
@@ -179,13 +202,15 @@ namespace Oisiku
             float duration = entering ? zoomInSeconds : zoomOutSeconds;
             travelTime += deltaTime;
             float progress = Mathf.Clamp01(travelTime / Mathf.Max(0.05f, duration));
-            stage.SetCameraProgress(entering ? progress : 1f - progress);
+            stage.SetCameraProgress(entering
+                ? progress
+                : Mathf.Lerp(cancelStartProgress, 0f, progress));
             if (progress < 1f) return;
 
             cameraMove = CameraMove.None;
             if (entering)
             {
-                inputReady = !Mouse.current.leftButton.isPressed;
+                inputReady = !(Mouse.current?.leftButton.isPressed ?? false);
                 // 추가: 찹쌀피, 케이크, 과일 빚기의 드래그 입력을 활성화한다.
                 if (IsWrapperStep || IsCakeStep || (CurrentStep == Step.ShapeRiceCake && chapssal.IsFruitShaping) ||
                     (CurrentStep == Step.MixFlour && cabinet.HasTray) || choosingDough ||
@@ -194,12 +219,16 @@ namespace Oisiku
                     SelectingIngredient = true;
                     EnableIngredientCursor();
                 }
-                panel.SetActive(true);
-                liveRating.transform.parent.gameObject.SetActive(true);
+                // 구형 중앙 설명 패널은 발표 HUD에서 사용하지 않는다.
+                // 단계 아이콘 띠와 대상별 상호작용 카드가 유일한 안내 UI다.
+                if (panel) panel.SetActive(false);
+                if (liveRating && liveRating.transform.parent)
+                    liveRating.transform.parent.gameObject.SetActive(false);
             }
             else
             {
-                CompleteWork();
+                if (cancellingCameraExit) CompleteCancel();
+                else CompleteWork();
             }
         }
 
@@ -225,7 +254,7 @@ namespace Oisiku
         {
             choosingDough = LayeredStep && CurrentStep == Step.FillSteamer;
             stage.Show(CurrentStep);
-            inputReady = !Mouse.current.leftButton.isPressed;
+            inputReady = !(Mouse.current?.leftButton.isPressed ?? false);
             mistakes = 0;
             resultTime = 0f;
             tool = Vector2.zero;
@@ -335,6 +364,7 @@ namespace Oisiku
             }
 
             var mouse = Mouse.current;
+            if (mouse == null) return;
             bool held = mouse.leftButton.isPressed;
             if (!inputReady)
             {
@@ -518,6 +548,17 @@ namespace Oisiku
         public void CancelCooking()
         {
             if (!IsCooking) return;
+            // 절단선을 모두 끝낸 뒤 ESC를 누르면, 아직 꽃 장식/우클릭
+            // 마무리만 남은 상태라도 이미 완성된 떡을 취소해서는 안 된다.
+            // 기존에는 이 경로가 바로 취소되어 stage.Carry가 호출되지 않아
+            // 화면에서 떡이 사라졌다.
+            if (HasCurrentStep && CurrentStep == Step.Slice && completedCuts >= CutCount)
+            {
+                EndSelection();
+                resultTime = 0f;
+                CompleteWork();
+                return;
+            }
             if (SelectingIngredient) EndSelection();
             if (HasCurrentStep && IsWrapperStep) EndWrapper();
             if (HasCurrentStep && IsCakeStep) EndCake();
@@ -529,14 +570,26 @@ namespace Oisiku
             HideCookingGauge();
             if (CurrentStep == Step.MakeRedBeanPaste) chapssal?.ResetStove();
             if (CurrentStep == Step.ShapeRiceCake) chapssal?.EndShaping();
-            stage?.Exit();
-            if (storeHud) storeHud.SetActive(hudWasVisible);
+            // 현재 카메라 진행률에서 0까지 부드럽게 복귀한다. 작업대 앵커를
+            // 기준으로 새 역보간을 시작하면 ESC 순간 화면이 점프할 수 있다.
+            cancelStartProgress = stage != null ? stage.CameraProgress : 0f;
+            cancellingCameraExit = true;
+            cameraMove = CameraMove.ToPlayer;
+            travelTime = 0f;
             if (panel) panel.SetActive(false);
             if (liveRating && liveRating.transform.parent)
                 liveRating.transform.parent.gameObject.SetActive(false);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+
+        private void CompleteCancel()
+        {
+            stage?.Exit();
+            if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;
+            cancellingCameraExit = false;
+            cameraMove = CameraMove.None;
         }
 
         private void OnDestroy()

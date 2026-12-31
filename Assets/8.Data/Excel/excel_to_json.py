@@ -85,6 +85,15 @@ def _coerce(value, ctype, col, opts, sheet, rownum):
                     f"{where}: 허용되지 않은 값 '{s}'. 가능값: {', '.join(allowed)}")
         return s
 
+    if ctype == "json":
+        if _is_blank(value):
+            return [] if opts.get("default") == "[]" else {}
+        try:
+            parsed = json.loads(str(value))
+        except (TypeError, ValueError) as exc:
+            raise ConvertError(f"{where}: JSON 배열/객체로 변환할 수 없습니다 ({value!r}).") from exc
+        return parsed
+
     raise ConvertError(f"{where}: 알 수 없는 타입 '{ctype}'.")
 
 

@@ -25,7 +25,7 @@ namespace Oisiku
             if (completedCuts == 0) stage.ClearFlowers();
             if (completedCuts == CutCount)
             {
-                if (UnityEngine.InputSystem.Mouse.current.rightButton.wasPressedThisFrame)
+                if (UnityEngine.InputSystem.Mouse.current?.rightButton.wasPressedThisFrame == true)
                 {
                     stage.EndFlowers();
                     EndSelection();
@@ -40,11 +40,11 @@ namespace Oisiku
             if (!dragging)
             {
                 if (!clicked) return;
-                if (Mathf.Abs(along) > 0.09f || Mathf.Abs(distance) > 0.045f)
-                {
-                    liveRating.text = "초록 점에서 시작하세요";
-                    return;
-                }
+                // 시작점을 화면에서 몇 픽셀 차이로 맞추지 못하면
+                // 클릭이 완전히 무시되던 기존 판정을 제거한다.
+                // 절단선 평면 위에서 클릭했다면 현재 위치를 시작점으로
+                // 받아들여 드래그를 시작하고, 선 밖 이동은 아래의 진행 중
+                // 판정에서 계속 검사한다.
                 dragging = true;
                 lastOffset = distance;
             }

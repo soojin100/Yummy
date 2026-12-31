@@ -7,8 +7,10 @@ namespace Oisiku
     {
         private void GrindMugwort()
         {
-            bool left = Keyboard.current.aKey.wasPressedThisFrame;
-            bool right = Keyboard.current.dKey.wasPressedThisFrame;
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            bool left = keyboard.aKey.wasPressedThisFrame;
+            bool right = keyboard.dKey.wasPressedThisFrame;
             if (left || right)
             {
                 bool expectLeft = strokes % 2 == 0;

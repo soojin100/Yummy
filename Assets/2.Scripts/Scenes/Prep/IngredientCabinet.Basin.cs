@@ -16,6 +16,7 @@ namespace Oisiku
                 int grams = recipe.GramsForDough(entry.Key, index);
                 if (grams == 0) continue;
                 var item = System.Array.Find(ingredients, candidate => candidate.id == entry.Key);
+                if (item == null || table == null) continue;
                 item.label = table.GetData(item.id).Name;
                 remaining.Add(item);
             }
@@ -35,7 +36,8 @@ namespace Oisiku
 
         public void ArrangeAtBasin()
         {
-            for (int i = 0; i < remaining.Count; i++)
+            int count = Mathf.Min(remaining.Count, slots == null ? 0 : slots.Length);
+            for (int i = 0; i < count; i++)
                 Place(remaining[i], slots[i], Vector3.zero);
         }
 
@@ -83,6 +85,7 @@ namespace Oisiku
 
         private void MoveTopping(float t)
         {
+            if (!toppingShelf || pouring == null || !pouring.model) return;
             Vector3 end = toppingShelf.TransformPoint(ToppingPosition());
             pouring.model.position = Vector3.Lerp(start, end, t) + Vector3.up * (0.28f * Mathf.Sin(t * Mathf.PI));
         }
@@ -90,6 +93,7 @@ namespace Oisiku
         // 포장은 그릇 위에서 기울이고 내용물만 떨어뜨린다.
         private void PourIntoBowl(float t)
         {
+            if (!bowl || !portion || pouring == null || !pouring.model) return;
             float lift = Mathf.SmoothStep(0f, 1f, Mathf.Min(t, 1f - t) / 0.33f);
             float side = Mathf.Sign(bowl.InverseTransformPoint(start).x);
             Vector3 end = bowl.TransformPoint(new Vector3(side * 0.14f, 0.24f, 0f));

@@ -84,7 +84,37 @@ namespace Oisiku.Boxes
         {
             if(blocked || atCounter) return false;
             Scan();
+            var owner = kitchen ? kitchen : (shop ? shop.kitchen : FindFirstObjectByType<StoreKitchen>());
             if(carriedMeal) return true;
+            var cabinet=scannedObject ? scannedObject.GetComponentInParent<Oisiku.IngredientCabinet>() : null;
+            if(cabinet && owner)
+                return owner.Work(6);
+            var cookingTarget=scannedObject ? scannedObject.GetComponentInParent<Oisiku.SeolgiCooking>() : null;
+            if(cookingTarget && owner)
+            {
+                var cookingStation=owner.AimedStation();
+                if(cookingStation) return owner.Work(cookingStation.id-ShopFixture.FirstStation);
+                if(!owner.Started) return owner.Work(6);
+            }
+            // 조리대 상호작용은 BoxInput.Interact의 공통 진입점에서
+            // StoreKitchen.Work으로 넘겨야 한다. 기존에는 조리대가 Scan에서
+            // 잡혀도 이 분기 자체가 없어 E 안내만 뜨고 조리 모드에 들어가지 않았다.
+            if(fixture && fixture.IsKitchen && owner)
+                return owner.Work(fixture.id-ShopFixture.FirstStation);
+            // 조리대 위의 작업면 콜라이더가 ShopFixture의 자식이 아니거나
+            // 다른 장식 콜라이더가 레이를 먼저 받은 경우에도 E 입력을
+            // StoreKitchen의 동일한 조준 판정으로 연결한다. 별도 Update의
+            // wasPressedThisFrame 재검사에 의존하지 않는 단일 진입 경로다.
+            if(!fixture && owner)
+            {
+                var aimed=owner.AimedStation();
+                if(aimed) return owner.Work(aimed.id-ShopFixture.FirstStation);
+                if(!owner.Started && (Prompt.IndexOf("조리 시작",System.StringComparison.Ordinal)>=0 ||
+                    Prompt.IndexOf("E 작업",System.StringComparison.Ordinal)>=0))
+                {
+                    return owner.Work(6);
+                }
+            }
             if(bin && bag.Held && bag.Held.single)
             {
                 StopHold();

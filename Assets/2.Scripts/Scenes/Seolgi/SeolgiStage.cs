@@ -126,41 +126,85 @@ namespace Oisiku
         private Quaternion knifeRotation;
         private bool knifeVisible;
         private bool inUse;
+        public float CameraProgress { get; private set; }
         private float spin;
         private int currentMark;
         private Vector3 knifeScale;
 
+        Transform ResolveCameraAnchor(int index)
+        {
+            if(cameraAnchors == null || cameraAnchors.Length == 0) return null;
+            if(index >= 0 && index < cameraAnchors.Length && cameraAnchors[index])
+                return cameraAnchors[index];
+            // 레시피 단계가 앵커 배열보다 많을 수 있다. 새 좌표를 하드코딩하지
+            // 않고 현재 씬에 저작된 가장 가까운 앵커를 재사용한다.
+            int start=Mathf.Clamp(index,0,cameraAnchors.Length-1);
+            for(int distance=0; distance<cameraAnchors.Length; distance++)
+            {
+                int left=start-distance;
+                if(left>=0 && cameraAnchors[left]) return cameraAnchors[left];
+                int right=start+distance;
+                if(right<cameraAnchors.Length && cameraAnchors[right]) return cameraAnchors[right];
+            }
+            return null;
+        }
+
         // 카메라 위치와 회전은 설비별 자식 Transform에서만 읽는다.
-        public void Enter(Color color, SeolgiCooking.Step step)
+        public bool Enter(Color color, SeolgiCooking.Step step)
         {
             ClearHands();
-            int anchorIndex=(int)step;
-            activeAnchor = cameraAnchors != null && anchorIndex >= 0 && anchorIndex < cameraAnchors.Length
-                ? cameraAnchors[anchorIndex] : null;
+            if(!playerCamera)
+            {
+                var fallback=Camera.main;
+                if(fallback) playerCamera=fallback.transform;
+            }
+            if(!playerCamera)
+            {
+                Debug.LogError("[SeolgiStage] 조리 카메라가 연결되지 않았습니다.");
+                inUse=false;
+                return false;
+            }
+            activeAnchor = ResolveCameraAnchor((int)step);
             view = playerCamera.GetComponent<Camera>();
+            if(!view) view=Camera.main;
+            if(!view)
+            {
+                Debug.LogError("[SeolgiStage] 조리 카메라 컴포넌트를 찾지 못했습니다.");
+                inUse=false;
+                return false;
+            }
             savedFieldOfView = view.fieldOfView;
             savedPosition = playerCamera.localPosition;
             savedRotation = playerCamera.localRotation;
             savedWorldPosition = playerCamera.position;
             savedWorldRotation = playerCamera.rotation;
-            knifeRest = knife.localPosition;
-            knifeScale = knife.localScale;
-            knifeRotation = knife.localRotation;
-            knifeVisible = knife.gameObject.activeSelf;
+            if (knife)
+            {
+                knifeRest = knife.localPosition;
+                knifeScale = knife.localScale;
+                knifeRotation = knife.localRotation;
+                knifeVisible = knife.gameObject.activeSelf;
+            }
             inUse = true;
+            CameraProgress = 0f;
 
-            foreach (Renderer surface in flourSurfaces) Paint(surface, color);
-            if (step == SeolgiCooking.Step.Slice && recipe.IsLayered)
+            if (flourSurfaces != null)
+                foreach (Renderer surface in flourSurfaces) if (surface) Paint(surface, color);
+            if (step == SeolgiCooking.Step.Slice && recipe != null && recipe.IsLayered && slab)
             {
                 ApplyLayers(slab.GetComponent<Renderer>(), recipe);
-                foreach (var piece in pieces) ApplyLayers(piece.GetComponent<Renderer>(), recipe);
+                if (pieces != null)
+                    foreach (var piece in pieces) if (piece) ApplyLayers(piece.GetComponent<Renderer>(), recipe);
             }
+            return true;
         }
 
         // 같은 경로를 양방향으로 사용한다. 0은 플레이어 시점, 1은 작업대 앵커다.
         public void SetCameraProgress(float progress)
         {
             if(!playerCamera || !view || !activeAnchor) return;
+            progress = Mathf.Clamp01(progress);
+            CameraProgress = progress;
             float t = Mathf.SmoothStep(0f, 1f, progress);
             Vector3 position = Vector3.Lerp(savedWorldPosition, activeAnchor.position, t);
             position.y += cameraLift * 4f * t * (1f - t);
@@ -173,13 +217,21 @@ namespace Oisiku
         {
             if (!inUse) return;
 
-            playerCamera.SetLocalPositionAndRotation(savedPosition, savedRotation);
+            // SetCameraProgress moves the camera with world-space transforms.
+            // Restore in the same space; restoring the cached local transform
+            // here applies the parent transform a second time and can leave the
+            // player view offset or below the floor after ESC.
+            playerCamera.SetPositionAndRotation(savedWorldPosition, savedWorldRotation);
             view.fieldOfView = savedFieldOfView;
-            knife.SetLocalPositionAndRotation(knifeRest, knifeRotation);
-            knife.localScale = knifeScale;
-            knife.gameObject.SetActive(knifeVisible);
-            slab.SetActive(false);
-            foreach (Transform piece in pieces) piece.gameObject.SetActive(false);
+            CameraProgress = 0f;
+            if (knife)
+            {
+                knife.SetLocalPositionAndRotation(knifeRest, knifeRotation);
+                knife.localScale = knifeScale;
+                knife.gameObject.SetActive(knifeVisible);
+            }
+            if (slab) slab.SetActive(false);
+            if (pieces != null) foreach (Transform piece in pieces) if (piece) piece.gameObject.SetActive(false);
             HideCutGuide();
             foreach (Transform mark in cutMarks) mark.gameObject.SetActive(false);
             stepModels[(int)SeolgiCooking.Step.StackSugar].SetActive(false);

@@ -47,6 +47,10 @@ namespace Oisiku.Boxes
         internal Vector3 DeckOffset {get; private set;}
         internal Quaternion DeckRotation {get; private set;}
         SupplyPhone supplies;
+        // 손에 들었을 때 사용할 로컬 기준은 프리팹/씬에서 결정한다.
+        // 임의의 전역 회전값을 넣지 않고, 처음 집을 때의 authored 회전을 유지한다.
+        Quaternion carryLocalRotation=Quaternion.identity;
+        bool hasCarryLocalRotation;
 
         internal void PlaceDelivery(SupplyPhone source)
         {
@@ -182,9 +186,16 @@ namespace Oisiku.Boxes
                 colliders[i].enabled=false;
             }
             Freeze();
+            if(!hasCarryLocalRotation)
+            {
+                var worldRotation=transform.rotation;
+                var parentRotation=hand ? hand.rotation : Quaternion.identity;
+                carryLocalRotation=Quaternion.Inverse(parentRotation)*worldRotation;
+                hasCarryLocalRotation=true;
+            }
             transform.SetParent(hand,false);
             transform.localPosition=Vector3.zero;
-            transform.localRotation=Quaternion.identity;
+            transform.localRotation=carryLocalRotation;
         }
 
         internal void Put(BoxStand stand)

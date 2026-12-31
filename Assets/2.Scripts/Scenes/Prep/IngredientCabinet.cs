@@ -20,6 +20,10 @@ namespace Oisiku
             [System.NonSerialized] public Renderer[] parts;
             [System.NonSerialized] public string label;
             [System.NonSerialized] public int trayIndex;
+            [System.NonSerialized] public Vector3 restoreWorldPosition;
+            [System.NonSerialized] public Quaternion restoreWorldRotation;
+            [System.NonSerialized] public Vector3 restoreWorldScale;
+            [System.NonSerialized] public bool hasWorldRestore;
         }
 
         [Header("재료 서랍장")]
@@ -57,6 +61,11 @@ namespace Oisiku
         private Quaternion originalRotation;
         [SerializeField, Min(0.1f)] private float transferSeconds = 0.48f;
         private Ingredient movingItem;
+
+        public void HideWorldCaptions()
+        {
+            HideAllCaptions();
+        }
         private bool returning;
         private float transferTime;
         private Vector3 transferStart;
@@ -64,6 +73,7 @@ namespace Oisiku
         private Quaternion transferRotation;
         private float openFraction;
         private bool closing;
+        private bool finishOnClose;
         private int displayedRevision;
         public bool IsPicking => pickingRecipe != null;
         private int total;
@@ -82,6 +92,7 @@ namespace Oisiku
             shelfRevision = pantry.Revision;
             foreach (var item in ingredients)
             {
+                if (item == null || !item.model) continue;
                 if (item.model.parent == item.shelf)
                     item.model.gameObject.SetActive(pantry.GetGrams(item.id) > 0);
             }
@@ -89,18 +100,38 @@ namespace Oisiku
 
         // 추가: 서랍 안에서 고르는 중인 재료는 Enter로 확정하기 전까지 조리 시작으로 보지 않는다.
         public bool HasTray => remaining.Count > 0 && (!IsPicking || closing);
+        public bool CanConfirmSelection => IsPicking && !closing && remaining.Count == total;
         public string Progress => $"재료   {total - remaining.Count} / {total}";
+
+        public bool ConfirmSelectionFromHud()
+        {
+            if (!CanConfirmSelection) return false;
+            ConfirmTray();
+            return true;
+        }
 
         private void Awake()
         {
-            pickingPanel.gameObject.SetActive(false);
             if (checklist) checklist.text = "";       // 씬 저작 그람 placeholder 제거
             if (instruction) instruction.text = "";
-            drawerRest = drawer.localPosition;
-            flourScale = flour.localScale;
+            if (ingredients == null) ingredients = System.Array.Empty<Ingredient>();
+            if (pickingPanel) pickingPanel.gameObject.SetActive(false);
+            if (!drawer || !tray || !flour)
+                Debug.LogError("[IngredientCabinet] drawer/tray/flour 참조가 누락되었습니다.", this);
+            drawerRest = drawer ? drawer.localPosition : Vector3.zero;
+            flourScale = flour ? flour.localScale : Vector3.one;
             foreach (var item in ingredients)
             {
+                if (item == null || !item.model)
+                {
+                    Debug.LogWarning("[IngredientCabinet] 재료 모델 참조가 누락되어 해당 재료를 제외합니다.", this);
+                    continue;
+                }
                 item.shelf = item.model.parent;
+                item.restoreWorldPosition = item.model.position;
+                item.restoreWorldRotation = item.model.rotation;
+                item.restoreWorldScale = item.model.lossyScale;
+                item.hasWorldRestore = true;
                 item.parts = item.model.GetComponentsInChildren<Renderer>(true);
             }
             HideTray();
@@ -109,12 +140,16 @@ namespace Oisiku
 
         public void ShowTray()
         {
+            if (!tray) return;
             tray.gameObject.SetActive(true);
             foreach (var item in remaining)
                 Place(item, tray, TrayPosition(item.trayIndex));
         }
 
-        public void HideTray() => tray.gameObject.SetActive(false);
+        public void HideTray()
+        {
+            if (tray) tray.gameObject.SetActive(false);
+        }
 
         private void Place(Ingredient item, Transform parent, Vector3 position)
         {
@@ -129,7 +164,20 @@ namespace Oisiku
             if (parent == null) parent = item.shelf;
             if (parent == null)
             {
-                Debug.LogWarning($"[IngredientCabinet] 재료 {item.id}의 배치 부모가 없어 배치를 건너뜁니다.");
+                // 루트에 직접 직렬화된 재료는 부모가 없을 수 있다. 캐시가
+                // 늦게 준비된 경우에도 현재 월드 상태를 복원 기준으로 확정해
+                // ESC에서 경고를 반복하거나 재료를 유실하지 않는다.
+                if (!item.hasWorldRestore)
+                {
+                    item.restoreWorldPosition = item.model.position;
+                    item.restoreWorldRotation = item.model.rotation;
+                    item.restoreWorldScale = item.model.lossyScale;
+                    item.hasWorldRestore = true;
+                }
+                item.model.SetParent(null, true);
+                item.model.SetPositionAndRotation(item.restoreWorldPosition, item.restoreWorldRotation);
+                item.model.localScale = item.restoreWorldScale;
+                item.model.gameObject.SetActive(pantry == null || pantry.GetGrams(item.id) > 0);
                 return;
             }
             item.model.SetParent(parent, false);
