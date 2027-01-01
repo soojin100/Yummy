@@ -198,7 +198,11 @@ namespace Oisiku.Boxes
                 if(distance>=best) continue;
                 nearest=unit;best=distance;
             }
-            if(!nearest || !Go(nearest.Access,Step.Cook)){Recall();return;}
+            // Worktop transforms can be inside the counter volume. Use the same
+            // floor-ring approach as ingredient shelves instead of targeting the
+            // raw access point directly, otherwise the worker can remain in the
+            // selected station state without ever entering Step.Cook.
+            if(!nearest || !Approach(nearest.worktop,Step.Cook)){Recall();return;}
             workstation=nearest;
             nearest.cook=this;
         }

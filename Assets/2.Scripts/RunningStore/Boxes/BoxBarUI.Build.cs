@@ -110,14 +110,20 @@ namespace Oisiku.Boxes
                 dishRow.anchorMin = dishRow.anchorMax = new Vector2(0,1);
                 dishRow.pivot = new Vector2(0,1);
                 dishRow.anchoredPosition = new Vector2(24,-24);
-                var mask = dishRow.gameObject.AddComponent<RectMask2D>();
-                var hit = dishRow.gameObject.AddComponent<Image>();
+                var hit = dishRow.GetComponent<Image>();
+                if(!hit) hit = dishRow.gameObject.AddComponent<Image>();
                 hit.color = Color.clear;
                 hit.raycastTarget = true;
-                dishScroll = dishRow.gameObject.AddComponent<ScrollRect>();
+                if(!dishRow.GetComponent<RectMask2D>())
+                    dishRow.gameObject.AddComponent<RectMask2D>();
+                dishScroll = dishRow.GetComponent<ScrollRect>();
+                if(!dishScroll) dishScroll = dishRow.gameObject.AddComponent<ScrollRect>();
                 dishScroll.viewport = dishRow;
-                dishScroll.horizontal = false;
+                // Long recipes remain reachable by horizontal drag instead of being
+                // silently clipped behind the order viewport.
+                dishScroll.horizontal = true;
                 dishScroll.vertical = true;
+                dishScroll.movementType = ScrollRect.MovementType.Clamped;
                 dishContent = new GameObject("Order Content", typeof(RectTransform)).GetComponent<RectTransform>();
                 dishContent.SetParent(dishRow, false);
                 dishContent.anchorMin = dishContent.anchorMax = new Vector2(0,1);
@@ -143,8 +149,9 @@ namespace Oisiku.Boxes
             }
             var listHeight=Mathf.Max(CardH+12f, idx*(CardH+CardGap)+4f);
             dishRow.sizeDelta = new Vector2(viewportWidth, Mathf.Min(listHeight, CardH*3f+CardGap*2f+12f));
-            dishContent.sizeDelta = new Vector2(viewportWidth, listHeight);
+            dishContent.sizeDelta = new Vector2(Mathf.Max(viewportWidth, x), listHeight);
             dishScroll.verticalNormalizedPosition = 1f;
+            dishScroll.horizontalNormalizedPosition = 0f;
             // 과제3: 조리 단계 HUD는 화면 하단 중앙 고정(씬/프리팹에 authored된 anchor를 따름) — 여기서 재배치하지 않음.
             BuildStepStrip(trackedRow);
         }
@@ -249,6 +256,7 @@ namespace Oisiku.Boxes
                 brt.anchoredPosition = new Vector2(CardPad, CardPad);
             }
         }
+
         // 포인터 이벤트(진입/이탈/클릭)를 런타임에 붙인다.
         static void OnPointer(GameObject go, EventTriggerType type, UnityEngine.Events.UnityAction<BaseEventData> cb)
         {

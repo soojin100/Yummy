@@ -109,7 +109,30 @@ namespace Oisiku.Boxes
             }
             foreach (var box in FindObjectsByType<CarryBox>(FindObjectsSortMode.None))
                 if (box.kind == BoxKind.Ingredient && box.itemId.StartsWith("raw:"))
-                    Fill(box,Ingredients.First(row => box.itemId == "raw:"+row.ID));
+                {
+                    var row = Ingredients.FirstOrDefault(candidate => box.itemId == "raw:" + candidate.ID);
+                    if (row != null) Fill(box, row);
+                    else Debug.LogWarning($"[StoreKitchen] 등록되지 않은 재료 상자를 건너뜁니다: {box.itemId}", box);
+                }
+        }
+
+        // 일부 RiceShopScene 조리 모델은 시각 프리팹만 연결하고
+        // ShopFixture를 직렬화하지 않은 이전 구성을 포함할 수 있다.
+        // 이미 연결된 stations 배열을 기준으로 누락된 컴포넌트만 보정한다.
+        void EnsureStationFixtures()
+        {
+            if (stations == null) return;
+            int count = Mathf.Min(stations.Length, stationNames.Length);
+            for (int i = 0; i < count; i++)
+            {
+                var worktop = stations[i];
+                if (!worktop) continue;
+                var fixture = worktop.GetComponentInParent<ShopFixture>();
+                if (!fixture) fixture = worktop.gameObject.AddComponent<ShopFixture>();
+                fixture.id = ShopFixture.FirstStation + i;
+                if (!fixture.worktop) fixture.worktop = worktop;
+                ShopFixture.Stations.Add(fixture);
+            }
         }
 
         // 일부 RiceShopScene 조리 모델은 시각 프리팹만 연결하고

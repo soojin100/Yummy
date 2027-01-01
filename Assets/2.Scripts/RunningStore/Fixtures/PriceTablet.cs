@@ -72,7 +72,14 @@ namespace Oisiku.Boxes
             if(!Input.GetKeyDown(KeyCode.Tab)) return;
 #endif
             if(shown){Close();return;}
-            if(player.CarryingMeal || player.blocked || player.atCounter || counter.day.Phase==DayPhase.Closing) return;
+            // `atCounter` is also used as the shared input-lock flag while the
+            // player is cooking or serving.  Treating that flag as a blanket
+            // tablet lock made Tab silently do nothing in the normal shop
+            // position, even though the authored Tablet prefab was present.
+            // Only active modal gameplay owns the lock; an idle counter state
+            // must still allow the tablet to open.
+            if(player.CarryingMeal || counter.Serving || (kitchen && kitchen.Busy) ||
+               (player.blocked && !player.atCounter) || counter.day.Phase==DayPhase.Closing) return;
             Prices.Discover(counter.shelfRoot);
             ids.Clear();ids.AddRange(Prices.Ids);ids.Sort(System.StringComparer.Ordinal);
             index=Mathf.Clamp(index,0,Mathf.Max(0,ids.Count-1));
@@ -97,7 +104,10 @@ namespace Oisiku.Boxes
         }
         const int Home=5, Recipes=6, Sales=7, Stock=8, Mail=9, Cart=10;
         static string[] Titles()=>new[]{T("Pad.Title.Prices"),T("Pad.Title.Market"),T("Pad.Title.Market"),T("Pad.Title.Expansion"),T("Pad.Title.Staff"),T("Pad.Title.Home"),T("Pad.Title.Recipes"),T("Pad.Title.Sales"),T("Pad.Title.Stock"),T("Pad.Title.Mail"),T("Pad.Title.Cart")};
-        static readonly string[] appKeys={"PadMarket","PadRecipes","PadPrices","PadStaff","PadExpansion","PadSales","PadStock","PadMail"};
+        // The main-authored Home uses Tab0/1/3/4 for the four management cards
+        // (Prices, Market, Expansion, Staff). Keep these authored text keys instead
+        // of creating replacement Pad* buttons at runtime.
+        static readonly string[] appKeys={"Tab1","PadRecipes","Tab0","Tab4","Tab3","PadSales","PadStock","PadMail"};
         static readonly int[] appTargets={1,Recipes,0,4,3,Sales,Stock,Mail};
         static readonly string[] padPages={"Prices","Supply","Furniture","Expansion","Staff","PadHome","PadRecipePage","PadSalesPage","PadStockPage","PadMailPage","PadCartPage"};
         SupplyPhone phone;

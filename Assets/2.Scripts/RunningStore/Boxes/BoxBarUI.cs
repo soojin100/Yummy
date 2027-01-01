@@ -76,6 +76,10 @@ namespace Oisiku.Boxes
         TakeoutCounter counter;
         PriceTablet tablet;
         ShopLayout layout;
+        bool tabletWasOpen;
+        RectTransform tabletRoot;
+        Vector3 tabletBaseScale = Vector3.one;
+        bool tabletScaleCaptured;
 
         void PositionFocusNameCard(RectTransform card)
         {
@@ -130,6 +134,7 @@ namespace Oisiku.Boxes
                 // 이름 기반 바인딩은 최초의 authored 항목 하나만 고정하고 중복 항목은 건드리지 않는다.
                 if(!panels.ContainsKey(t.name)) panels.Add(t.name,t.gameObject);
             }
+            ConfigureAuthoredContainment();
             foreach(var text in canvas.GetComponentsInChildren<Text>(true))
             {
                 if(IsUnderYummy(text.transform)) continue; // HUD 요소는 자동숨김/라벨 시스템에서 제외
@@ -200,6 +205,91 @@ namespace Oisiku.Boxes
             return null;
         }
 
+        void ConfigureAuthoredContainment()
+        {
+            // Keep the restored Tablet and authored explanation panels bound to
+            // the components already authored in the prefab. Do not add masks,
+            // EventTriggers, or replacement objects at runtime: that made the
+            // editor hierarchy differ from the Play hierarchy and hid prefab
+            // regressions.
+            string[] bounded = {
+                "Tablet", "PadHome", "PadRecipePage", "PadCartPage", "PadSalesPage",
+                "PadStockPage", "PadMailPage", "FocusStack", "FocusNameCard",
+                "FocusActionCard0", "FocusActionCard1", "FocusActionCard2",
+                "Yummy Tip", "Yummy Dishes", "NextStepHint"
+            };
+            foreach(var name in bounded)
+            {
+                if(!panels.TryGetValue(name, out var go) || !go) continue;
+                var rect = go.GetComponent<RectTransform>();
+                if(name == "Tablet" && rect)
+                {
+                    tabletRoot = rect;
+                    if(!tabletScaleCaptured)
+                    {
+                        tabletBaseScale = rect.localScale;
+                        tabletScaleCaptured = true;
+                    }
+                }
+                foreach(var text in go.GetComponentsInChildren<Text>(true))
+                {
+                    text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    text.verticalOverflow = VerticalWrapMode.Truncate;
+                    text.resizeTextForBestFit = false;
+                }
+                foreach(var text in go.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    text.textWrappingMode = TextWrappingModes.Normal;
+                    text.overflowMode = TextOverflowModes.Ellipsis;
+                    text.enableAutoSizing = false;
+                }
+            }
+
+            if(canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay && !canvas.worldCamera)
+                canvas.worldCamera = input && input.view ? input.view : Camera.main;
+        }
+
+        void FitTabletToAvailableArea()
+        {
+            if(!tabletRoot || !tabletRoot.parent) return;
+            var parent = tabletRoot.parent as RectTransform;
+            if(!parent) return;
+            var contentSize = tabletRoot.rect.size;
+            var available = parent.rect.size - new Vector2(48f,48f);
+            if(contentSize.x <= 0f || contentSize.y <= 0f || available.x <= 0f || available.y <= 0f) return;
+            var factor = Mathf.Min(1f, available.x / contentSize.x, available.y / contentSize.y);
+            tabletRoot.localScale = tabletBaseScale * factor;
+        }
+
+        void MaintainTabletFocus(bool open)
+        {
+            var events = EventSystem.current;
+            if(!events) return;
+            var tabletRoot = panels.TryGetValue("Tablet", out var tabletGo) ? tabletGo : null;
+            if(!open)
+            {
+                var selected = events.currentSelectedGameObject;
+                if(selected && tabletRoot && selected.transform.IsChildOf(tabletRoot.transform))
+                    events.SetSelectedGameObject(null);
+                return;
+            }
+
+            // Select only on the closed -> open edge, or when the selected control was
+            // lost. This keeps mouse hover and user navigation intact after opening.
+            var current = events.currentSelectedGameObject;
+            if(tabletWasOpen && current && current.activeInHierarchy) return;
+            if(!tabletRoot) return;
+            var selectables = tabletRoot.GetComponentsInChildren<Selectable>(true);
+            Selectable first = null;
+            foreach(var selectable in selectables)
+            {
+                if(!selectable || !selectable.isActiveAndEnabled || !selectable.interactable) continue;
+                if(selectable.gameObject.name == "Close") { first = selectable; break; }
+                if(first == null) first = selectable;
+            }
+            if(first) events.SetSelectedGameObject(first.gameObject);
+        }
+
         Font FindAuthoredHudFont()
         {
             if(!canvas) return null;
@@ -242,8 +332,21 @@ namespace Oisiku.Boxes
         void RegisterInteraction(GameObject go,string key,System.Action onClickOverride=null)
         {
             if(!go) return;
+            // Authored uGUI Buttons already own the correct submit/click path.
+            // Reuse it instead of adding an EventTrigger component to every button
+            // at runtime, which otherwise makes the hierarchy differ in Play Mode.
+            var authoredButton=go.GetComponent<Button>();
+            if(authoredButton)
+            {
+                if(onClickOverride!=null) authoredButton.onClick.AddListener(()=>onClickOverride());
+                else if(key!=null) authoredButton.onClick.AddListener(()=>clicked=key);
+                return;
+            }
             var trigger=go.GetComponent<EventTrigger>();
-            if(!trigger) trigger=go.AddComponent<EventTrigger>();
+            // Non-Button authored controls must already own their EventTrigger.
+            // Never add interaction components during Play Mode: doing so makes
+            // the hierarchy/component list differ after debugging.
+            if(!trigger) return;
             var clickEntry=new EventTrigger.Entry{eventID=EventTriggerType.PointerClick};
             if(onClickOverride!=null) clickEntry.callback.AddListener(_=>onClickOverride());
             else clickEntry.callback.AddListener(_=>clicked=key);
@@ -338,11 +441,17 @@ namespace Oisiku.Boxes
                 var key=FindChildWithPrefix(slots[i],"KeyNumber")?.GetComponent<Text>();
                 if(!icon || !key) return false;
                 var background=slots[i].GetComponent<Image>();
-                var outline=slots[i].GetComponent<Outline>() ?? slots[i].gameObject.AddComponent<Outline>();
-                outline.effectColor=new Color(0.96f,0.78f,0.28f,0.95f);
-                outline.effectDistance=new Vector2(2.5f,-2.5f);
-                outline.useGraphicAlpha=true;
-                outline.enabled=false;
+                // Selection highlighting is optional, but it must be authored
+                // on the inventory prefab. Do not add an Outline component at
+                // runtime because that changes the hierarchy after Play.
+                var outline=slots[i].GetComponent<Outline>();
+                if(outline)
+                {
+                    outline.effectColor=new Color(0.96f,0.78f,0.28f,0.95f);
+                    outline.effectDistance=new Vector2(2.5f,-2.5f);
+                    outline.useGraphicAlpha=true;
+                    outline.enabled=false;
+                }
                 icons[i]=icon; backgrounds[i]=background; baseColors[i]=background ? background.color : Color.white;
                 keys[i]=key; outlines[i]=outline; slotObjects[i]=slots[i].gameObject;
             }
@@ -779,6 +888,11 @@ namespace Oisiku.Boxes
         internal bool AuthoredButton(string key)
         {
             visible.Add(key);
+            // PriceTablet calls this only for the authored Home app cards. Keep
+            // every mapped card visible when the modal reopens; do not create a
+            // replacement button or alter the prefab hierarchy.
+            if(controls.TryGetValue(key,out var control) && control)
+                control.SetActive(true);
             return clicked==key;
         }
         internal bool HasPanel(string key)=>panels.ContainsKey(key);
@@ -911,6 +1025,9 @@ namespace Oisiku.Boxes
                 if(!initialized) return;
             }
             bool tabletOpen=tablet && tablet.IsOpen;
+            FitTabletToAvailableArea();
+            MaintainTabletFocus(tabletOpen);
+            tabletWasOpen=tabletOpen;
             SetGameplayHudVisible(!tabletOpen);
             if(Time.unscaledTime>=nextDish){ nextDish=Time.unscaledTime+0.4f; RefreshDishCards(); }
 #if ENABLE_INPUT_SYSTEM

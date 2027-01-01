@@ -487,7 +487,8 @@ namespace Oisiku
         {
             score = Mathf.Clamp(score, 0, Ratings.Length - 1);
             lowestScore = Mathf.Min(lowestScore, score);
-            liveRating.transform.parent.gameObject.SetActive(false);
+            if (liveRating && liveRating.transform.parent)
+                liveRating.transform.parent.gameObject.SetActive(false);
             title.text = string.Empty;
             feedback.text = LayeredStep ? $"{DoughLabel}   {Ratings[score]}" : Ratings[score];
             if (LayeredStep && CurrentStep == Step.MixFlour) stage.StoreDough(doughIndex);
@@ -611,8 +612,8 @@ namespace Oisiku
             if (SelectingIngredient) EndSelection();
             if (HasCurrentStep && IsWrapperStep) EndWrapper();
             if (HasCurrentStep && IsCakeStep) EndCake();
-            if (CurrentStep == Step.MakeRedBeanPaste) chapssal.ResetStove();
-            if (CurrentStep == Step.ShapeRiceCake) chapssal.EndShaping();
+            if (CurrentStep == Step.MakeRedBeanPaste) chapssal?.ResetStove();
+            if (CurrentStep == Step.ShapeRiceCake) chapssal?.EndShaping();
             if (gameObject.scene.isLoaded) stage.Exit();
             if (storeHud) storeHud.SetActive(hudWasVisible);
             IsCooking = false;

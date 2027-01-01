@@ -46,16 +46,22 @@ namespace Oisiku.Boxes
             }
             else
             {
-                carton.TryRemove(1);
+                if (!carton.TryRemove(1))
+                {
+                    bag.RemoveHeld(one);
+                    one.DisposeBox();
+                    return;
+                }
                 one.SetContents(carton.itemId,carton.itemName,carton.kind,carton.storage,carton.grade,1);
             }
-            if(shop && shop.pricing && shop.pricing.Recipe(one.itemId) is { } recipe)
+            var phone = shop ? shop.GetComponent<SupplyPhone>() : null;
+            if(shop && shop.pricing && phone && shop.pricing.Recipe(one.itemId) is { } recipe)
             {
                 var tint=new MaterialPropertyBlock();
                 tint.SetColor("_BaseColor",recipe.Tint);
                 tint.SetColor("_Color",recipe.Tint);
-                if(shop.GetComponent<SupplyPhone>().carton)
-                    obj.GetComponent<Renderer>().sharedMaterial=shop.GetComponent<SupplyPhone>().carton;
+                if(phone.carton)
+                    obj.GetComponent<Renderer>().sharedMaterial=phone.carton;
                 obj.GetComponent<Renderer>().SetPropertyBlock(tint);
                 if(recipe.IsLayered && shop.pricing.cooking)
                     shop.pricing.cooking.ApplyLayers(obj.GetComponent<Renderer>(),recipe);

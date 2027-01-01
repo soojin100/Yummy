@@ -167,9 +167,16 @@ namespace Oisiku.Boxes
                 Status="장바구니 회수 중";
                 return;
             }
+            // Ingredient deliveries must not starve behind the cart/display loop.
+            // Once tables and baskets are clear, give a pending cold/ambient
+            // shipment the first actionable slot so storage jobs complete.
+            if(Desk.kitchen && Handles(ServerDuty.Ingredients))
+            {
+                FindIngredients();
+                if(step != Step.Search) return;
+            }
             if(!Handles(ServerDuty.Cakes))
             {
-                if(Desk.kitchen && Handles(ServerDuty.Ingredients)) FindIngredients();
                 return;
             }
             var slots=Desk.shelfRoot.GetComponentsInChildren<DisplaySlot>();

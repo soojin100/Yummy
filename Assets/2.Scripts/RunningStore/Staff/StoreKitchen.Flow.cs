@@ -6,16 +6,16 @@ namespace Oisiku.Boxes
 {
     public sealed partial class StoreKitchen
     {
-        internal Recipe RecipeAt(int index)=>menu[index];
+        internal Recipe RecipeAt(int index)=>menu != null && index >= 0 && index < menu.Length ? menu[index] : null;
         internal bool SelectRecipe(int index)
         {
-            if(Started || Busy || index<0 || index>=menu.Length) return false;
+            if(menu == null || Started || Busy || index<0 || index>=menu.Length) return false;
             selected=index;
             return true;
         }
         internal void Cycle()
         {
-            if (!Started) selected = (selected + 1) % menu.Length;
+            if (!Started && menu != null && menu.Length > 0) selected = (selected + 1) % menu.Length;
         }
 
         internal int Required => !Started ? 6 : Station(cooking.NextStep(Current));

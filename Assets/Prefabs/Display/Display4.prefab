@@ -270,5 +270,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03989c31363cd784581e0ec55ba79dab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Oisiku.Boxes.BoxStand
-  anchor: {fileID: 0}
+  anchor: {fileID: 3695598385490900719}
   initialBox: {fileID: 0}

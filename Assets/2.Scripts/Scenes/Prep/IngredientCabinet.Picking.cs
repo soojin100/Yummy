@@ -392,16 +392,18 @@ namespace Oisiku
             IEnumerable<Ingredient> candidates = fromShelf ? ingredients : remaining;
             foreach (var item in candidates)
             {
+                if (item == null || !item.model || item.parts == null) continue;
                 if (fromShelf)
                 {
                     if (item.model.parent != item.shelf) continue;
                     // 작은 재료는 이름표를 눌러도 선택할 수 있다.
-                    var tag = (RectTransform)item.caption.transform.parent;
-                    if (RectTransformUtility.RectangleContainsScreenPoint(tag, screenPosition)) return item;
+                    var tag = item.caption ? item.caption.transform.parent as RectTransform : null;
+                    if (tag && RectTransformUtility.RectangleContainsScreenPoint(tag, screenPosition)) return item;
                 }
                 if (!item.model.gameObject.activeInHierarchy) continue;
                 foreach (var part in item.parts)
                 {
+                    if (!part) continue;
                     if (!part.bounds.IntersectRay(ray, out float distance) || distance >= nearest) continue;
                     nearest = distance;
                     result = item;
