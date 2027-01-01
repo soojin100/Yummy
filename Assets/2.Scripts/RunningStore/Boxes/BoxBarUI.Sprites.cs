@@ -8,7 +8,7 @@ namespace Oisiku.Boxes
         static Sprite roundedSprite;
         static Sprite inventorySlotSprite;
         static Sprite keycapSprite;
-        static Sprite RoundedSprite()
+        internal static Sprite RoundedSprite()
         {
             if(roundedSprite) return roundedSprite;
             var authored = Resources.Load<Sprite>("UI/RoundedPanel");
@@ -116,7 +116,11 @@ namespace Oisiku.Boxes
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<Text>();
             t.font = f; t.fontSize = size; t.color = color; t.alignment = anchor;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            // Runtime order/focus labels must stay inside their authored card bounds.
+            // The RectTransform supplies the containment width; never let a translated
+            // label expand outside the panel.
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
             t.raycastTarget = false;
             return t;
         }

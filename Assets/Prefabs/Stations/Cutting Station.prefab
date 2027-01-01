@@ -462,7 +462,7 @@ GameObject:
   - component: {fileID: 5061171443862937994}
   - component: {fileID: 4062148156807219068}
   m_Layer: 0
-  m_Name: Mochi 10
+  m_Name: Chapssal 10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1542,7 +1542,7 @@ GameObject:
   - component: {fileID: 5787500741571692352}
   - component: {fileID: 8181283329433283219}
   m_Layer: 0
-  m_Name: Mochi 7
+  m_Name: Chapssal 7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1722,7 +1722,7 @@ GameObject:
   - component: {fileID: 6185971481927025623}
   - component: {fileID: 7363779577567081038}
   m_Layer: 0
-  m_Name: Mochi 17
+  m_Name: Chapssal 17
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2033,7 +2033,7 @@ GameObject:
   - component: {fileID: 4687046307937634667}
   - component: {fileID: 1320436394502027473}
   m_Layer: 0
-  m_Name: Mochi 2
+  m_Name: Chapssal 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2301,7 +2301,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8100321292362399922}
   m_Layer: 0
-  m_Name: Mochi Board
+  m_Name: Chapssal Board
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2901,7 +2901,7 @@ GameObject:
   - component: {fileID: 5321492196345948130}
   - component: {fileID: 1949738501838333802}
   m_Layer: 0
-  m_Name: Mochi 12
+  m_Name: Chapssal 12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3171,7 +3171,7 @@ GameObject:
   - component: {fileID: 4479486260182042618}
   - component: {fileID: 314001122575453681}
   m_Layer: 0
-  m_Name: Mochi 1
+  m_Name: Chapssal 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4028,7 +4028,7 @@ GameObject:
   - component: {fileID: 8332724410547670790}
   - component: {fileID: 1179889134430339536}
   m_Layer: 0
-  m_Name: Mochi 21
+  m_Name: Chapssal 21
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4158,7 +4158,7 @@ GameObject:
   - component: {fileID: 7582413359020607021}
   - component: {fileID: 73336656189370163}
   m_Layer: 0
-  m_Name: Mochi 14
+  m_Name: Chapssal 14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4248,7 +4248,7 @@ GameObject:
   - component: {fileID: 3959028432050498471}
   - component: {fileID: 2851088138730594353}
   m_Layer: 0
-  m_Name: Mochi 4
+  m_Name: Chapssal 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4518,7 +4518,7 @@ GameObject:
   - component: {fileID: 2766961525974380047}
   - component: {fileID: 1963448618000583529}
   m_Layer: 0
-  m_Name: Mochi 6
+  m_Name: Chapssal 6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4608,7 +4608,7 @@ GameObject:
   - component: {fileID: 4063730788804710776}
   - component: {fileID: 669359877804193316}
   m_Layer: 0
-  m_Name: Mochi 3
+  m_Name: Chapssal 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4758,7 +4758,7 @@ GameObject:
   - component: {fileID: 4185246776518742622}
   - component: {fileID: 5778287777263102556}
   m_Layer: 0
-  m_Name: Mochi 19
+  m_Name: Chapssal 19
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5689,7 +5689,7 @@ GameObject:
   - component: {fileID: 3300981124009828322}
   - component: {fileID: 1381872516259186567}
   m_Layer: 0
-  m_Name: Mochi 5
+  m_Name: Chapssal 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5959,7 +5959,7 @@ GameObject:
   - component: {fileID: 60804384659567031}
   - component: {fileID: 7701582164554785408}
   m_Layer: 0
-  m_Name: Mochi 24
+  m_Name: Chapssal 24
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6445,7 +6445,7 @@ GameObject:
   - component: {fileID: 8781685520496172630}
   - component: {fileID: 2078005078904546631}
   m_Layer: 0
-  m_Name: Mochi 9
+  m_Name: Chapssal 9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6625,7 +6625,7 @@ GameObject:
   - component: {fileID: 170448006016880940}
   - component: {fileID: 7720900542818499039}
   m_Layer: 0
-  m_Name: Mochi 16
+  m_Name: Chapssal 16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6805,7 +6805,7 @@ GameObject:
   - component: {fileID: 1860720028741734489}
   - component: {fileID: 6346397804446879966}
   m_Layer: 0
-  m_Name: Mochi 13
+  m_Name: Chapssal 13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7165,7 +7165,7 @@ GameObject:
   - component: {fileID: 8760437595111764342}
   - component: {fileID: 7274145385983003916}
   m_Layer: 0
-  m_Name: Mochi 11
+  m_Name: Chapssal 11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7253,7 +7253,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6100601288082668862}
   m_Layer: 0
-  m_Name: Camera Anchor - Mochi
+  m_Name: Camera Anchor - Chapssal
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7466,7 +7466,7 @@ GameObject:
   - component: {fileID: 478673584347717030}
   - component: {fileID: 2900474907507067801}
   m_Layer: 0
-  m_Name: Mochi 18
+  m_Name: Chapssal 18
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7826,7 +7826,7 @@ GameObject:
   - component: {fileID: 8894128341111565530}
   - component: {fileID: 272708818610793080}
   m_Layer: 0
-  m_Name: Mochi 8
+  m_Name: Chapssal 8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8095,7 +8095,7 @@ GameObject:
   - component: {fileID: 5856684799108395598}
   - component: {fileID: 2713504742875401535}
   m_Layer: 0
-  m_Name: Mochi Display
+  m_Name: Chapssal Display
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8594,7 +8594,7 @@ GameObject:
   - component: {fileID: 5843681886416315711}
   - component: {fileID: 6896138167958110062}
   m_Layer: 0
-  m_Name: Mochi 23
+  m_Name: Chapssal 23
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8684,7 +8684,7 @@ GameObject:
   - component: {fileID: 4640622922133080201}
   - component: {fileID: 4050223754590268992}
   m_Layer: 0
-  m_Name: Mochi 15
+  m_Name: Chapssal 15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9585,7 +9585,7 @@ GameObject:
   - component: {fileID: 1650401404568828860}
   - component: {fileID: 5548977076245566964}
   m_Layer: 0
-  m_Name: Mochi 22
+  m_Name: Chapssal 22
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10236,7 +10236,7 @@ GameObject:
   - component: {fileID: 2756629202996632821}
   - component: {fileID: 6233540421481300805}
   m_Layer: 0
-  m_Name: Mochi 20
+  m_Name: Chapssal 20
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

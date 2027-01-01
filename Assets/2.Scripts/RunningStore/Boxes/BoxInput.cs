@@ -23,7 +23,7 @@ namespace Oisiku.Boxes
         public string HintKey => targetingTrouble ? "X" : floorMess!=null ? "Z" : trayRack && trayRack.mobile && !trayRack.Driver && !bag.Occupied && AtCartHandle() ? "E" : ParseKey(FocusAction.Length>0 ? FocusAction : Prompt);
         bool hitValid; Vector3 hitPoint;
         static readonly (string tok,string key)[] HintToks =
-            {("좌클릭","LMB"),("우클릭","RMB"),("E","E"),("F","F"),("G","G"),("R","R")};
+            {("좌클릭","LMB"),("우클릭","RMB"),("E","E"),("F","F"),("G","G"),("Q","Q"),("R","R"),("X","X"),("Z","Z")};
         static string ParseKey(string p)
         {
             if(string.IsNullOrEmpty(p)) return "";
@@ -37,6 +37,11 @@ namespace Oisiku.Boxes
         CarryBox box,source;
         CheckoutPiece piece;
         public bool CarryingMeal=>carriedMeal;
+        // StoreKitchen은 같은 프레임에 다시 레이캐스트하지 않고 BoxInput이
+        // 이미 확정한 조리대 대상을 사용한다. 안내와 E 입력의 대상이 달라지는
+        // 문제를 막기 위한 읽기 전용 연결이다.
+        internal int AimedKitchenStation => fixture && fixture.IsKitchen
+            ? fixture.id-ShopFixture.FirstStation : -1;
         DiningTable table,delivery;
         CheckoutTray carriedMeal;
         ShopLayout layout;
@@ -52,12 +57,14 @@ namespace Oisiku.Boxes
         bool recover;
 
         TakeoutCounter shop;
+        StoreKitchen kitchen;
         ShopFixture fixture;
         IngredientContainer rawShelf;
         void Awake()
         {
             bag=GetComponent<FiveBoxInventory>();
             shop=FindFirstObjectByType<TakeoutCounter>();
+            kitchen=FindFirstObjectByType<StoreKitchen>();
             if(!view) view=GetComponentInChildren<Camera>();
             if(!view) view=Camera.main;
         }
@@ -105,6 +112,12 @@ namespace Oisiku.Boxes
 
         void Update()
         {
+            // 씬 프리팹의 stripped Camera 참조가 끊겨도 입력·레이·조리
+            // 진입이 서로 다른 카메라 상태를 보지 않도록 하나의 fallback을
+            // 매 프레임 초기에 복구한다.
+            if(!view) view=Camera.main;
+            if(!view) view=FindFirstObjectByType<Camera>();
+            if(!kitchen) kitchen=FindFirstObjectByType<StoreKitchen>();
             targetingTrouble=false;
             focusTarget=null;FocusName="";FocusAction="";FocusPrompt.Clear();
             if(blocked || atCounter || Time.timeScale==0){LetGo();StopHold();Prompt="";return;}
@@ -160,6 +173,10 @@ namespace Oisiku.Boxes
             {
                 Scan();
                 if(trayRack && trayRack.mobile && !bag.Occupied){HoldCart();return;}
+                // E는 소지 음식의 홀드 처리보다 먼저 공통 상호작용으로
+                // 소비해야 한다. 그렇지 않으면 조리대 앞에서 E를 눌러도
+                // 음식 먹기 분기로 빠져 조리 진입이 막힌다.
+                if(readE && Interact()) return;
             }
             if(lift)
             {
@@ -251,6 +268,25 @@ namespace Oisiku.Boxes
                 else if(slot)
                 {
                     if(!bag.Occupied && rightDown){TakeOne(slot,null);return;}
+                    // 완성품 쟁반은 진열대에 클릭 한 번으로 한 개를 옮긴다.
+                    // 기존에는 쟁반을 든 상태가 아래의 홀드 경로로만 들어가서
+                    // 클릭해도 아무 변화가 없고, F(가구 이동)와 상태가 섞였다.
+                    // 실패하면 소지품을 건드리지 않아 교환/소실처럼 보이지 않는다.
+                    if(bag.Held && !bag.Held.single && bag.Held.kind==BoxKind.Food && leftDown)
+                    {
+                        var tray=bag.Held;
+                        if(slot.MoveOne(tray,false))
+                        {
+                            if(tray.Quantity<=0)
+                            {
+                                bag.RemoveHeld(tray);
+                                tray.DisposeBox();
+                            }
+                            Say("진열대에 떡 1개를 놓았습니다");
+                        }
+                        else Say(slot.Error(tray,false));
+                        return;
+                    }
                     if(bag.Held && bag.Held.single && (leftDown || rightDown))
                     {
                         var one=bag.Held;
@@ -271,7 +307,6 @@ namespace Oisiku.Boxes
                 else if(leftDown && stand && bag.Held)
                     Say(bag.TryPlace(stand)?"거치대에 놓았습니다":"거치대를 확인하세요");
             }
-            if(readE && eDown) Interact();
             if(active is DisplaySlot || active is IngredientContainer) Advance(recover?right:left);
             else if(readE) TickHold(eHeld);
         }

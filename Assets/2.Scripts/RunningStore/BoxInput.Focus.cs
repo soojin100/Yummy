@@ -21,7 +21,15 @@ namespace Oisiku.Boxes
     {
         internal string TargetName { get; private set; } = "";
         internal readonly List<InteractionActionData> Actions = new();
-        internal bool Visible => TargetName.Length > 0 || Actions.Count > 0;
+        internal bool Visible
+        {
+            get
+            {
+                for(int i=0;i<Actions.Count;i++)
+                    if(!string.IsNullOrEmpty(Actions[i].Key)) return true;
+                return false;
+            }
+        }
 
         internal void Clear()
         {
@@ -39,7 +47,7 @@ namespace Oisiku.Boxes
             // 연결한다. 키 토큰을 경계로 분해해야 각 행동이 독립 카드와
             // 독립 키 아이콘을 갖는다.
             var parts = Regex.Split(rawActions.Replace("·", "|"),
-                @"(?=(?:좌클릭|우클릭|[EFGRXZ])\s)");
+                @"(?=(?:좌클릭|우클릭|[EFGQRXZ])\s)");
             foreach (var raw in parts)
             {
                 var part = raw.Trim().Trim('|').Trim();
@@ -57,6 +65,7 @@ namespace Oisiku.Boxes
             if (action.StartsWith("E", StringComparison.Ordinal)) return "E";
             if (action.StartsWith("F", StringComparison.Ordinal)) return "F";
             if (action.StartsWith("G", StringComparison.Ordinal)) return "G";
+            if (action.StartsWith("Q", StringComparison.Ordinal)) return "Q";
             if (action.StartsWith("R", StringComparison.Ordinal)) return "R";
             if (action.StartsWith("X", StringComparison.Ordinal)) return "X";
             if (action.StartsWith("Z", StringComparison.Ordinal)) return "Z";
@@ -85,6 +94,23 @@ namespace Oisiku.Boxes
         int packIndex;
         HoverOutline outline;
         readonly List<MeshRenderer> focusParts=new();
+        internal bool HasFocusTarget => focusTarget;
+        // 조준 레이가 바닥/허공으로 빠져도 손에 든 물건의 이름·설명 카드는
+        // 유지한다. 소지 중인 물건은 월드 포인트가 없어도 고정 HUD에 표시된다.
+        internal bool HasFocusPoint => focusTarget || hitValid || (bag && bag.Held && bag.Held.kind!=BoxKind.Basket);
+        internal Vector3 FocusPoint
+        {
+            get
+            {
+                if(hitValid) return hitPoint;
+                if(!focusTarget) return hitPoint;
+                var renderers=focusTarget.GetComponentsInChildren<Renderer>(true);
+                if(renderers.Length==0) return focusTarget.position;
+                var bounds=renderers[0].bounds;
+                for(int i=1;i<renderers.Length;i++) bounds.Encapsulate(renderers[i].bounds);
+                return new Vector3(bounds.center.x,bounds.max.y,bounds.center.z);
+            }
+        }
 
         void LateUpdate()
         {
@@ -126,10 +152,13 @@ namespace Oisiku.Boxes
             if(blocked || atCounter || !view) return;
             if(!hitValid)
             {
-                if(bag.Held && bag.Held.single)
+                if(bag.Held && bag.Held.kind!=BoxKind.Basket)
                 {
-                    FocusName=bag.Held.itemName;
-                    FocusAction=bag.Held.ingredients?"우클릭  한 팩 내려놓기":"E 꾹  떡 먹기";
+                    FocusName=bag.Held.Label;
+                    var heldAction = bag.Held.ingredients && !bag.Held.single ? "E  상자 열기" :
+                        bag.Held.single ? (bag.Held.ingredients ? "우클릭  한 팩 내려놓기" : "E 꾹  떡 먹기") : "";
+                    FocusAction = "Q  내려놓기   ·   G  던지기" +
+                        (heldAction.Length>0 ? "   ·   "+heldAction : "");
                     FocusPrompt.Set(FocusName, FocusAction);
                 }
                 return;
@@ -194,7 +223,12 @@ namespace Oisiku.Boxes
                 else if(counter){target=counter.transform;name="계산대";action=Prompt;}
                 else if(shipment){target=shipment.transform;name=shipment.label+" 배송 상자";action=Prompt;}
                 else if(piece){target=piece.transform;name="포장할 떡";action=Prompt;}
-                else if(stand){target=stand.transform;name="상자 거치대";action=Prompt;}
+                else if(stand)
+                {
+                    target=stand.transform;
+                    name="진열대";
+                    action=box ? "좌클릭  "+box.Label+" 가져오기" : bag.Held ? "좌클릭  진열대에 놓기" : "";
+                }
             }
             // Some authored fixtures expose the interaction prompt through a
             // child collider while the gameplay component is on a sibling/root.
@@ -206,14 +240,33 @@ namespace Oisiku.Boxes
                 action=Prompt;
             }
             var held=bag.Held;
-            if(held && held.single)
+            if(held && held.kind!=BoxKind.Basket)
             {
-                if(!target) name=held.itemName;
-                action=bin?"E  "+held.itemName+" 버리기":held.ingredients?"우클릭  한 팩 내려놓기":(slot?"우클릭  진열   ·   ":"")+"E 꾹  떡 먹기";
+                if(!target) name=held.Label;
+                string heldAction;
+                if(held.single)
+                {
+                    heldAction = bin ? "E  "+held.itemName+" 버리기" :
+                        held.ingredients ? "우클릭  한 팩 내려놓기" :
+                        (slot ? "우클릭  진열   ·   " : "") + "E 꾹  떡 먹기";
+                }
+                else
+                {
+                    heldAction = "";
+                }
+                // Q/G are real global actions for every non-basket carried box.
+                // The previous branch replaced them with the target prompt for
+                // multi-item boxes, so the UI lied about the available controls.
+                var carryActions = "Q  내려놓기   ·   G  던지기";
+                action = string.IsNullOrWhiteSpace(action)
+                    ? carryActions + (heldAction.Length>0 ? "   ·   "+heldAction : "")
+                    : carryActions + "   ·   " + action + (heldAction.Length>0 ? "   ·   "+heldAction : "");
             }
             else if(held && target) action=Prompt;
             if(active==bin && bin && source) action=Prompt;
-            focusTarget=target;FocusName=name;FocusAction=action;
+            focusTarget=target;
+            FocusName=PrettyFurnitureName(name);
+            FocusAction=action;
             FocusPrompt.Set(FocusName, FocusAction);
         }
     }

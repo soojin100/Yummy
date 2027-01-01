@@ -9,6 +9,9 @@ namespace Oisiku.Boxes
     [DisallowMultipleComponent]
     public sealed class PriceTablet : MonoBehaviour
     {
+        // Tablet은 주문·가격·재료·가구·직원 관리에 사용하는 실제 게임 UI다.
+        // 새 HUD와 충돌하지 않도록 기본은 닫힌 상태로 두고, Tab 입력으로만 연다.
+        static readonly bool LegacyTabletDisabled=false;
         public TakeoutCounter counter;
         public BoxInput player;
         readonly List<string> ids=new List<string>();
@@ -29,6 +32,7 @@ namespace Oisiku.Boxes
         string[] tabs=>new[]{T("Tablet.Tab.Prices"),T("Tablet.Tab.Supply"),T("Tablet.Tab.Furniture"),T("Tablet.Tab.Expansion"),T("Tablet.Tab.Staff")};
         int tab;
         int index;
+        public bool IsOpen => shown;
         bool shown;
         StorePricing Prices=>counter.pricing;
         internal static string ReputationStars(int reputation)
@@ -49,6 +53,11 @@ namespace Oisiku.Boxes
         }
         void Update()
         {
+            if(LegacyTabletDisabled)
+            {
+                if(shown) Close();
+                return;
+            }
             if(!counter || !player || !counter.day || !Prices) return;
             if(counter.day.Phase==DayPhase.Report || counter.day.Phase==DayPhase.Closing){Close();return;}
 #if ENABLE_INPUT_SYSTEM
@@ -63,7 +72,14 @@ namespace Oisiku.Boxes
             if(!Input.GetKeyDown(KeyCode.Tab)) return;
 #endif
             if(shown){Close();return;}
-            if(player.CarryingMeal || player.blocked || player.atCounter || counter.day.Phase==DayPhase.Closing) return;
+            // `atCounter` is also used as the shared input-lock flag while the
+            // player is cooking or serving.  Treating that flag as a blanket
+            // tablet lock made Tab silently do nothing in the normal shop
+            // position, even though the authored Tablet prefab was present.
+            // Only active modal gameplay owns the lock; an idle counter state
+            // must still allow the tablet to open.
+            if(player.CarryingMeal || counter.Serving || (kitchen && kitchen.Busy) ||
+               (player.blocked && !player.atCounter) || counter.day.Phase==DayPhase.Closing) return;
             Prices.Discover(counter.shelfRoot);
             ids.Clear();ids.AddRange(Prices.Ids);ids.Sort(System.StringComparer.Ordinal);
             index=Mathf.Clamp(index,0,Mathf.Max(0,ids.Count-1));
@@ -88,7 +104,10 @@ namespace Oisiku.Boxes
         }
         const int Home=5, Recipes=6, Sales=7, Stock=8, Mail=9, Cart=10;
         static string[] Titles()=>new[]{T("Pad.Title.Prices"),T("Pad.Title.Market"),T("Pad.Title.Market"),T("Pad.Title.Expansion"),T("Pad.Title.Staff"),T("Pad.Title.Home"),T("Pad.Title.Recipes"),T("Pad.Title.Sales"),T("Pad.Title.Stock"),T("Pad.Title.Mail"),T("Pad.Title.Cart")};
-        static readonly string[] appKeys={"PadMarket","PadRecipes","PadPrices","PadStaff","PadExpansion","PadSales","PadStock","PadMail"};
+        // The main-authored Home uses Tab0/1/3/4 for the four management cards
+        // (Prices, Market, Expansion, Staff). Keep these authored text keys instead
+        // of creating replacement Pad* buttons at runtime.
+        static readonly string[] appKeys={"Tab1","PadRecipes","Tab0","Tab4","Tab3","PadSales","PadStock","PadMail"};
         static readonly int[] appTargets={1,Recipes,0,4,3,Sales,Stock,Mail};
         static readonly string[] padPages={"Prices","Supply","Furniture","Expansion","Staff","PadHome","PadRecipePage","PadSalesPage","PadStockPage","PadMailPage","PadCartPage"};
         SupplyPhone phone;
@@ -125,9 +144,15 @@ namespace Oisiku.Boxes
         bool modern=true;
         internal void RefreshUI(BoxBarUI ui)
         {
-            modern=ui.HasPanel("PadHome");
+            // PadHome만 있다고 modern으로 판정하면, 구형 Tablet.prefab이
+            // 로드된 씬에서도 존재하지 않는 Mat* 위젯을 계속 조회한다.
+            // 실제 modern 상점 화면의 첫 authored 위젯까지 존재할 때만
+            // modern 경로를 사용하고, 아니면 프리팹에 있는 legacy 화면을 사용한다.
+            modern=ui.HasPanel("PadHome") && ui.HasPanel("MatRaw");
             ui.Panel("Tablet",shown);
             if(!shown) return;
+            ui.BringPanelToFront("Tablet");
+            ui.SetGameplayHudVisible(false);
             if(!modern){LegacyUI(ui);return;}
             if(!phone) phone=counter.GetComponent<SupplyPhone>();
             if(ui.Button("Close",T("Tablet.Close"))){Close();return;}

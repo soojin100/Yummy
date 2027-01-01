@@ -49,7 +49,8 @@ namespace Oisiku.Boxes
                 if((wireRack && (part.name=="Wire" || part.name=="Crossbar")) ||
                     !part.sharedMesh || !part.TryGetComponent<MeshRenderer>(out var renderer) ||
                     !renderer.enabled || renderer.forceRenderingOff ||
-                    (part.GetComponentInParent<CarryBox>() is CarryBox owner && !target.IsChildOf(owner.transform)))
+                    (part.GetComponentInParent<CarryBox>() is CarryBox owner &&
+                     target != owner.transform && !target.IsChildOf(owner.transform)))
                     parts.RemoveAt(i);
             }
         }

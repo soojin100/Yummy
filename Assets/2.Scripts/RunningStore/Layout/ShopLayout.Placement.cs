@@ -177,7 +177,9 @@ namespace Oisiku.Boxes
             if(rack && (rack.Driver || rack.Reserved)) return true;
             var b=t.GetComponent<BoxStand>();
             var table=t.GetComponent<DiningTable>();
-            if((s && s.Reserved>0) || (b && (b.reservedBy || (!b.fixture && b.Occupant))) || (table && !table.Free)) return true;
+            // 내용물이 있는 진열대는 이동 중 원본 전체를 비활성화하므로
+            // 떡이 사라진 것처럼 보인다. 비어 있을 때만 이동 대상으로 허용한다.
+            if((s && (s.Reserved>0 || s.Count>0)) || (b && (b.reservedBy || (!b.fixture && b.Occupant))) || (table && !table.Free)) return true;
             foreach(var a in FindObjectsByType<CustomerController>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             foreach(var a in FindObjectsByType<StoreWorker>(FindObjectsSortMode.None)) if(a.Uses(t)) return true;
             return false;

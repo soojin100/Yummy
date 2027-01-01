@@ -11,10 +11,11 @@ namespace Oisiku.Boxes
         static void Run()
         {
             var layout=Object.FindFirstObjectByType<ShopLayout>();
-            if(!Application.isPlaying || !layout || layout.gameObject.scene.name!="DisplayDemo" ||
-                !layout.desk || layout.desk.day.Day!=1 || layout.desk.day.Phase!=DayPhase.Preparation ||
+            if(!Application.isPlaying || !layout || !layout.gameObject.scene.IsValid() ||
+                !layout.desk || !layout.desk.day || !layout.desk.GetComponent<SupplyPhone>() ||
+                layout.desk.day.Day!=1 || layout.desk.day.Phase!=DayPhase.Preparation ||
                 layout.desk.day.Balance!=50000 || layout.Carrying)
-            { Debug.LogWarning("새 DisplayDemo에서 Play 직후 실행하세요.");return; }
+            { Debug.LogWarning("ShopLayout이 있는 새 매장에서 Play 직후 실행하세요.");return; }
             layout.StartCoroutine(Check(layout));
         }
 
@@ -29,6 +30,12 @@ namespace Oisiku.Boxes
             var player=Object.FindFirstObjectByType<BoxInput>();
             var staff=d.GetComponent<ShopStaff>();
             var supply=d.GetComponent<SupplyPhone>();
+            if (!player || !player.GetComponent<FiveBoxInventory>() || !staff || !supply ||
+                !d.shelfRoot || !d.basketRack || !d.returns || !d.entrance || !d.customers || !d.pricing)
+            {
+                Debug.LogError("GridPlayCheck failed: store references are incomplete.");
+                yield break;
+            }
             supply.delay=.1f;
             layout.OrderFurniture(4);
             yield return new WaitForSeconds(.45f);

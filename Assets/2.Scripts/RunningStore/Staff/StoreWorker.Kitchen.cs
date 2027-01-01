@@ -198,7 +198,11 @@ namespace Oisiku.Boxes
                 if(distance>=best) continue;
                 nearest=unit;best=distance;
             }
-            if(!nearest || !Go(nearest.Access,Step.Cook)){Recall();return;}
+            // Worktop transforms can be inside the counter volume. Use the same
+            // floor-ring approach as ingredient shelves instead of targeting the
+            // raw access point directly, otherwise the worker can remain in the
+            // selected station state without ever entering Step.Cook.
+            if(!nearest || !Approach(nearest.worktop,Step.Cook)){Recall();return;}
             workstation=nearest;
             nearest.cook=this;
         }
@@ -220,9 +224,10 @@ namespace Oisiku.Boxes
                 float duration = batch.Steps[stage] switch
                 {
                     Oisiku.SeolgiCooking.Step.FillSteamer => batch.SteamTime,
-                    Oisiku.SeolgiCooking.Step.Bake => batch.BakeTime,
-                    Oisiku.SeolgiCooking.Step.팥앙금 => batch.PasteSeconds,
-                    Oisiku.SeolgiCooking.Step.떡빚기 => batch.BeatCount * 60f / batch.BeatBPM,
+                // 추가: 직원도 찹쌀피를 메뉴에 설정된 오븐 시간만큼 익힌다.
+                Oisiku.SeolgiCooking.Step.Bake or Oisiku.SeolgiCooking.Step.BakeWrapper => batch.BakeTime,
+                    Oisiku.SeolgiCooking.Step.MakeRedBeanPaste => batch.PasteSeconds,
+                    Oisiku.SeolgiCooking.Step.ShapeRiceCake => batch.BeatCount * 60f / batch.BeatBPM,
                     _ => 3f
                 };
                 next = Time.time + Mathf.Max(1, duration);

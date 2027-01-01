@@ -21,15 +21,30 @@ namespace Oisiku
 
         private void CutAlongLine(Vector2 pointer, bool clicked, bool held)
         {
+            // 추가: 마지막 칼질 이후에는 꽃을 놓고 우클릭으로 조리를 마친다.
+            if (completedCuts == 0) stage.ClearFlowers();
+            if (completedCuts == CutCount)
+            {
+                if (UnityEngine.InputSystem.Mouse.current?.rightButton.wasPressedThisFrame == true)
+                {
+                    stage.EndFlowers();
+                    EndSelection();
+                    // 추가: 여러 번의 절단 점수를 공통 평균으로 계산한다.
+                    FinishStep(CookingMethods.AverageScore(cutPoints, CutCount));
+                }
+                else stage.DragFlower(pointer, clicked, held);
+                return;
+            }
+
             if (!stage.TryCutPosition(pointer, out float along, out float distance)) return;
             if (!dragging)
             {
                 if (!clicked) return;
-                if (Mathf.Abs(along) > 0.09f || Mathf.Abs(distance) > 0.045f)
-                {
-                    liveRating.text = "초록 점에서 시작하세요";
-                    return;
-                }
+                // 시작점을 화면에서 몇 픽셀 차이로 맞추지 못하면
+                // 클릭이 완전히 무시되던 기존 판정을 제거한다.
+                // 절단선 평면 위에서 클릭했다면 현재 위치를 시작점으로
+                // 받아들여 드래그를 시작하고, 선 밖 이동은 아래의 진행 중
+                // 판정에서 계속 검사한다.
                 dragging = true;
                 lastOffset = distance;
             }
@@ -51,7 +66,7 @@ namespace Oisiku
             stage.DrawCut(cutProgress, distance);
 
             float meanError = cutError / Mathf.Max(0.01f, cutProgress);
-            int score = Mathf.Clamp(4 - Mathf.FloorToInt(meanError / 0.011f) - mistakes, 0, 4);
+            int score = CookingMethods.ErrorScore(meanError, 0.011f, mistakes);
             if (cutProgress < 0.97f)
             {
                 liveRating.text = $"{cutProgress:P0}   ·   {Ratings[score]}";
@@ -63,8 +78,10 @@ namespace Oisiku
             stage.CompleteCut(completedCuts, columns, rows);
             if (completedCuts == CutCount)
             {
-                EndSelection();
-                FinishStep(Mathf.RoundToInt((float)cutPoints / CutCount));
+                // 추가: 칼질에 사용한 버튼을 놓은 뒤 장식 입력을 받는다.
+                inputReady = !held;
+                stage.BeginFlowers();
+                liveRating.text = "오른쪽 꽃을 백설기 위로 드래그   ·   우클릭으로 완료";
                 return;
             }
 

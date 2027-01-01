@@ -49,6 +49,9 @@ namespace Oisiku
 
         public void Blend(float progress, bool running, float heat, float deltaTime, bool cooling)
         {
+            // 추가: 케이크처럼 꼭지 제거를 건너뛴 경우에도 믹서기 안의 딸기와 즙을 연결한다.
+            if (!chunks) chunks = rotor.parent.Find("Jar/Fruit chunks");
+            if (!juice) juice = rotor.parent.Find("Jar/Juice");
             if (running) spin += deltaTime * 640f;
             rotor.localRotation = Quaternion.Euler(0f, spin, 0f);
             chunks.localRotation = Quaternion.Euler(0f, spin * 0.55f, 0f);

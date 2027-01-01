@@ -385,12 +385,32 @@
       "text": "굽기"
     },
     {
-      "key": "BoxBar.Step.팥앙금",
+      "key": "BoxBar.Step.MakeRedBeanPaste",
       "text": "가스레인지 · 팥앙금"
     },
     {
-      "key": "BoxBar.Step.떡빚기",
+      "key": "BoxBar.Step.ShapeRiceCake",
       "text": "절단대 · 떡 빚기"
+    },
+    {
+      "key": "BoxBar.Step.MixWrapperDough",
+      "text": "딸기 손질대 · 반죽"
+    },
+    {
+      "key": "BoxBar.Step.BakeWrapper",
+      "text": "오븐 · 찹쌀피 익히기"
+    },
+    {
+      "key": "BoxBar.Step.KneadAndFlattenWrapper",
+      "text": "딸기 손질대 · 치대고 펴기"
+    },
+    {
+      "key": "BoxBar.Step.MixBerryCream",
+      "text": "딸기 손질대 · 딸기 크림치즈 섞기"
+    },
+    {
+      "key": "BoxBar.Step.AssembleCake",
+      "text": "절단대 · 틀 채우기와 딸기 장식"
     }
   ]
 }
